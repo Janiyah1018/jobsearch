@@ -1,0 +1,41 @@
+<!doctype html><html><body>
+<form>
+<label id="q-label" for="question_1[]">Which of the following locations are you open to living and working in Summer 2027?*</label>
+<div class="select-shell"><div class="select__control">
+ <div class="select__value-container select__value-container--is-multi" id="vc">
+  <div class="select__placeholder">Select...</div>
+  <div class="select__input-container"><input class="select__input" id="question_1[]" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-required="true" aria-labelledby="q-label" type="text" value=""></div>
+ </div></div>
+ <div id="menu" role="listbox" style="display:none"></div>
+</div>
+<input required tabindex="-1" aria-hidden="true" id="req" value="" style="opacity:0;height:1px;width:1px">
+<button type="submit">Submit application</button>
+</form>
+<script>
+const ALL = ["Austin, TX", "New York City, NY", "San Francisco, CA"];
+const chosen = [];
+const inp = document.getElementById('question_1[]'), menu = document.getElementById('menu'), vc = document.getElementById('vc');
+function render() {
+  const q = inp.value.toLowerCase();
+  menu.innerHTML = '';
+  ALL.filter(o => !chosen.includes(o) && o.toLowerCase().includes(q)).forEach((o, i) => {
+    const d = document.createElement('div'); d.setAttribute('role', 'option'); d.id = 'react-select-option-' + i; d.textContent = o;
+    d.addEventListener('mousedown', ev => { ev.preventDefault(); chosen.push(o); inp.value = '';
+      const chip = document.createElement('div'); chip.className = 'select__multi-value'; chip.innerHTML = '<div class="select__multi-value__label"></div>';
+      chip.firstChild.textContent = o; vc.insertBefore(chip, vc.querySelector('.select__input-container'));
+      const ph = vc.querySelector('.select__placeholder'); if (ph) ph.remove();
+      document.getElementById('req').value = chosen.join(','); render(); });
+    d.addEventListener('click', ev => {});
+    menu.appendChild(d);
+  });
+}
+inp.addEventListener('focus', () => { menu.style.display = 'block'; render(); });
+inp.addEventListener('click', () => { menu.style.display = 'block'; render(); });
+inp.addEventListener('input', render);
+// react-select: deleting in an EMPTY search input removes the last chip
+function popChip() { if (!chosen.length) return; chosen.pop(); const c = vc.querySelectorAll('.select__multi-value'); c[c.length - 1].remove(); }
+inp.addEventListener('beforeinput', e => { if (inp.value === '' && /^delete/.test(e.inputType || '')) popChip(); });
+inp.addEventListener('keydown', e => { if (inp.value === '' && (e.key === 'Backspace' || e.key === 'Delete')) popChip(); });
+inp.addEventListener('keydown', e => { if (e.key === 'Escape') menu.style.display = 'none'; if (e.key === 'ArrowDown') { menu.style.display = 'block'; render(); } });
+inp.addEventListener('blur', () => setTimeout(() => menu.style.display = 'none', 100));
+</script></body></html>

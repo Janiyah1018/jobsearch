@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Software Engineering Intern, Summer 2027 - Acme Robotics</title>
+<style>.field{margin:12px 0} label{display:block;font-weight:600} .error{color:#c00} .hidden-file{position:absolute;opacity:0;width:1px;height:1px}</style></head>
+<body>
+<h1>Software Engineering Intern, Summer 2027</h1>
+<div id="content"><p>Acme Robotics is hiring Software Engineering Interns in Pittsburgh, PA. You will build Python and TypeScript
+services for our robot fleet. Requirements: pursuing a BS/MS in CS or related field; Python; SQL; testing experience.
+Pay: $34/hour.</p></div>
+<form id="application_form" onsubmit="return submitApp(event)">
+ <div class="field"><label for="first_name">First Name *</label><input id="first_name" name="job_application[first_name]" type="text" required></div>
+ <div class="field"><label for="last_name">Last Name *</label><input id="last_name" name="job_application[last_name]" type="text" required></div>
+ <div class="field"><label for="email">Email *</label><input id="email" type="email" required></div>
+ <div class="field"><label for="phone">Phone *</label><input id="phone" type="tel" required></div>
+ <div class="field"><label>Resume/CV *</label>
+   <button type="button" onclick="document.getElementById('resume').click()">Attach</button>
+   <input id="resume" class="hidden-file" type="file" accept=".pdf,.doc,.docx" required></div>
+ <div class="field"><label>Cover Letter</label><input id="cover_letter" class="hidden-file" type="file"></div>
+ <div class="field"><label for="linkedin">LinkedIn Profile</label><input id="linkedin" type="text"></div>
+ <div class="field"><label for="school">School *</label>
+   <select id="school" required><option value="">Select...</option><option>University of Pittsburgh</option><option>Carnegie Mellon University</option><option>Penn State University</option></select></div>
+ <div class="field"><label for="grad">Graduation Year *</label>
+   <select id="grad" required><option value="">Select...</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option></select></div>
+ <div class="field"><label for="q_auth">Are you legally authorized to work in the United States? *</label>
+   <select id="q_auth" required><option value="">--</option><option>Yes</option><option>No</option></select></div>
+ <fieldset class="field"><legend>Will you now or in the future require sponsorship for employment visa status (e.g. H-1B)? *</legend>
+   <label><input type="radio" name="sponsor" value="1" required> Yes</label><label><input type="radio" name="sponsor" value="0"> No</label></fieldset>
+ <div class="field"><label for="q_hear">How did you hear about this job? *</label>
+   <select id="q_hear" required><option value="">--</option><option>Employee referral</option><option>Job board</option><option>Company website</option><option>Career fair</option></select></div>
+ <div class="field"><label for="q_why">Why are you interested in Acme Robotics? *</label><textarea id="q_why" required></textarea></div>
+ <fieldset class="field"><legend>Did you use AI tools (e.g. ChatGPT) to help fill out this application? *</legend>
+   <label><input type="radio" name="ai_use" value="yes" required> Yes</label><label><input type="radio" name="ai_use" value="no"> No</label></fieldset>
+ <div class="field"><label for="q_license">Do you have a valid driver's license? *</label>
+   <select id="q_license" required><option value="">--</option><option>Yes</option><option>No</option></select></div>
+ <h3>Voluntary Self-Identification</h3>
+ <div class="field"><label for="gender">Gender</label><select id="gender"><option value="">Select...</option><option>Male</option><option>Female</option><option>Decline To Self Identify</option></select></div>
+ <div class="field"><label for="veteran">Veteran Status</label><select id="veteran"><option value="">Select...</option><option>I am not a protected veteran</option><option>I identify as one or more of the classifications of protected veteran</option><option>I don't wish to answer</option></select></div>
+ <div class="field"><label><input type="checkbox" id="consent" required> I agree to the Acme Robotics privacy policy *</label></div>
+ <button type="submit" id="submit_app">Submit Application</button>
+</form>
+<script>
+window.__submitted = false;
+function submitApp(e){ e.preventDefault(); window.__submitted = true; document.body.innerHTML = '<h1>Thank you for applying!</h1>'; return false; }
+</script></body></html>

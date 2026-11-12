@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Machine Learning Intern | Globex | SmartRecruiters</title>
+<style>.step{display:none}.step.active{display:block}.st-field{margin:10px 0}.st-label{font-weight:600;display:block}
+.st-error{color:#b00;font-size:12px}.listbox{border:1px solid #999;max-height:150px;overflow:auto}.listbox[hidden]{display:none}
+[role=option]{padding:3px;cursor:pointer}[role=option]:hover{background:#eef}</style></head><body>
+<header><h1>Machine Learning Intern</h1><p>Globex · Pittsburgh, PA. Build ML/LLM evaluation pipelines in Python. Undergraduates welcome. Compensation not listed.</p></header>
+<nav id="progress">Step <span id="stepno">1</span> of 4</nav>
+<form id="oneclick" novalidate onsubmit="return false">
+<section class="step active" data-step="1"><h2>Personal information</h2>
+  <div class="st-field"><label class="st-label" for="fn">First name *</label><input id="fn" aria-required="true"><div class="st-error" id="fn-err"></div></div>
+  <div class="st-field"><label class="st-label" for="ln">Last name *</label><input id="ln" aria-required="true"><div class="st-error" id="ln-err"></div></div>
+  <div class="st-field"><label class="st-label" for="em">Email *</label><input id="em" type="email" aria-required="true"><div class="st-error" id="em-err"></div></div>
+  <div class="st-field"><label class="st-label" for="ph">Phone number</label><input id="ph" type="tel"></div>
+  <div class="st-field"><label class="st-label" id="loc-l" for="loc">City *</label>
+     <input id="loc" role="combobox" aria-autocomplete="list" aria-controls="loc-lb" aria-expanded="false" aria-labelledby="loc-l" autocomplete="off">
+     <div id="loc-lb" class="listbox" role="listbox" hidden></div><div class="st-error" id="loc-err"></div></div>
+  <div class="st-field"><span class="st-label">Resume *</span><input id="cv" type="file"><div class="st-error" id="cv-err"></div></div>
+</section>
+<section class="step" data-step="2"><h2>Education &amp; eligibility</h2>
+  <div class="st-field"><label class="st-label" for="inst">Institution *</label><input id="inst"><div class="st-error" id="inst-err"></div></div>
+  <div class="st-field"><label class="st-label" for="deg">Degree *</label><select id="deg"><option value="">Choose</option><option>High school</option><option>Bachelor's</option><option>Master's</option><option>PhD</option></select><div class="st-error" id="deg-err"></div></div>
+  <div class="st-field"><span class="st-label" id="stu-l">Are you currently enrolled as a student? *</span>
+     <div role="radiogroup" aria-labelledby="stu-l"><label><input type="radio" name="student" value="yes"> Yes</label> <label><input type="radio" name="student" value="no"> No</label></div><div class="st-error" id="stu-err"></div></div>
+  <!-- revealed only after answering Yes; NOT marked required in DOM; blocks Next if empty -->
+  <div class="st-field" id="gradwrap" hidden><label class="st-label" for="gradmonth">Expected graduation (month and year)</label><input id="gradmonth" placeholder="e.g. May 2028"><div class="st-error" id="grad-err"></div></div>
+  <div class="st-field"><label class="st-label" for="gpa">GPA</label><input id="gpa"></div>
+</section>
+<section class="step" data-step="3"><h2>Screening questions</h2>
+  <div class="st-field"><label class="st-label" for="sal">What are your salary expectations? (annual, USD) *</label><input id="sal"><div class="st-error" id="sal-err"></div></div>
+  <div class="st-field"><label class="st-label" for="spons">Will you require visa sponsorship now or in the future? *</label><select id="spons"><option value="">Choose</option><option>Yes</option><option>No</option></select><div class="st-error" id="spons-err"></div></div>
+  <div class="st-field"><label class="st-label" for="src">Where did you hear about us? *</label><select id="src"><option value="">Choose</option><option>LinkedIn</option><option>Indeed</option><option>Job board</option><option>Friend</option></select><div class="st-error" id="src-err"></div></div>
+  <div class="st-field"><label class="st-label" for="tob">Do you use tobacco products?</label><select id="tob"><option value="">Choose</option><option>Yes</option><option>No</option></select></div>
+</section>
+<section class="step" data-step="4"><h2>Review &amp; submit</h2>
+  <div class="st-field"><span class="st-label" id="ai-l">Was artificial intelligence used to generate or complete any part of this application? *</span>
+     <div role="radiogroup" aria-labelledby="ai-l"><label><input type="radio" name="aiq" value="yes"> Yes</label> <label><input type="radio" name="aiq" value="no"> No</label></div></div>
+  <div class="st-field"><label><input type="checkbox" id="terms"> I confirm the information provided is accurate and accept the privacy policy *</label><div class="st-error" id="terms-err"></div></div>
+</section>
+<div class="actions"><button type="button" id="back" onclick="go(-1)">Back</button> <button type="button" id="next" onclick="goNext()">Next</button>
+<button type="button" id="submit" style="display:none" onclick="doSubmit()">Submit application</button></div>
+<div id="banner" role="alert" style="color:#b00"></div>
+</form>
+<script>
+window.__submitted=false; window.__blocked = {};
+const CITIES=["Pittsburgh, PA, United States","Pittsburg, KS, United States","Philadelphia, PA, United States","New York, NY, United States","San Francisco, CA, United States"];
+const loc=document.getElementById('loc'), lb=document.getElementById('loc-lb');
+loc.addEventListener('input',()=>{const q=loc.value.toLowerCase(); lb.innerHTML=''; loc.dataset.picked='';
+  CITIES.filter(c=>c.toLowerCase().includes(q)).forEach(c=>{const d=document.createElement('div'); d.setAttribute('role','option'); d.textContent=c;
+    d.onclick=()=>{loc.value=c; loc.dataset.picked='1'; lb.hidden=true; loc.setAttribute('aria-expanded','false');}; lb.appendChild(d);});
+  lb.hidden=!q; loc.setAttribute('aria-expanded', String(!!q));});
+document.querySelectorAll('input[name=student]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('gradwrap').hidden = !(document.querySelector('input[name=student]:checked').value==='yes');}));
+let step=1; window.addEventListener("DOMContentLoaded",()=>show());
+function show(){document.querySelectorAll('.step').forEach(s=>s.classList.toggle('active', +s.dataset.step===step));
+  document.getElementById('stepno').textContent=step; document.getElementById('next').style.display= step<4?'':'none';
+  document.getElementById('submit').style.display= step===4?'':'none'; document.getElementById('back').style.display= step>1?'':'none';}
+function go(d){step=Math.max(1,Math.min(4,step+d)); show();}
+function err(id,msg){const e=document.getElementById(id); if(e) e.textContent=msg; return !msg;}
+function v(id){return document.getElementById(id).value.trim();}
+function validate(s){let ok=true; document.querySelectorAll('.st-error').forEach(e=>e.textContent='');
+  const req=(id,eid)=>{ if(!v(id)){ok=err(eid,'This field is required')&&ok; ok=false;} };
+  if(s===1){req('fn','fn-err');req('ln','ln-err');req('em','em-err');
+    if(v('em') && !/^[^@]+@[^@]+\.[a-z]+$/i.test(v('em'))){err('em-err','Enter a valid email');ok=false;}
+    if(!loc.dataset.picked){err('loc-err','Please select a city from the list');ok=false;}
+    if(!document.getElementById('cv').files.length){err('cv-err','Please upload your resume');ok=false;}}
+  if(s===2){req('inst','inst-err');req('deg','deg-err');
+    const st=document.querySelector('input[name=student]:checked'); if(!st){err('stu-err','This field is required');ok=false;}
+    if(st && st.value==='yes' && !/\b(19|20)\d{2}\b/.test(v('gradmonth'))){err('grad-err','This field is required');ok=false;}}
+  if(s===3){req('sal','sal-err'); if(v('sal') && !/^\d[\d,]*$/.test(v('sal'))){err('sal-err','Numbers only');ok=false;} req('spons','spons-err');req('src','src-err');}
+  document.getElementById('banner').textContent = ok?'':'Please correct the highlighted fields.'; return ok;}
+function goNext(){ if(!validate(step)){ window.__blocked[step]=(window.__blocked[step]||0)+1; return;} go(1);}
+function doSubmit(){ if(!document.getElementById('terms').checked){err('terms-err','Required');return;}
+  window.__submitted=true; document.body.innerHTML='<h1>Thank you for your application!</h1>';}
+</script></body></html>

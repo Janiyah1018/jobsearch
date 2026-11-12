@@ -1,0 +1,89 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Lever location typeahead mock</title>
+<style>
+.application-field{position:relative;max-width:420px}
+.dropdown-container{display:none;position:absolute;z-index:10;left:0;right:0;background:#1f2937;color:#e5e7eb;border-radius:6px}
+.dropdown-location{padding:8px 12px;cursor:pointer}
+.dropdown-location:hover{background:#374151}
+.dropdown-loading-results,.dropdown-no-results{padding:8px 12px}
+.required{color:red}
+</style></head><body>
+<form id="application-form" onsubmit="return false;">
+  <li class="application-question">
+    <label class="application-label">Current location <span class="required">✱</span></label>
+    <div class="application-field">
+      <input class="location-input" data-qa="location-input" id="location-input" type="text" maxlength="100" name="location" required>
+      <input id="selected-location" type="hidden" name="selectedLocation" value="">
+      <div class="momentum-body flex flex-column items-start width-full height-auto bg-gray-800 text-gray-200 rounded dropdown-container">
+        <div class="dropdown-results width-full cursor-pointer"></div>
+        <div class="dropdown-no-results width-full break-word py1 px2 pointer-events-none" style="display:none">No location found. Try entering a different location</div>
+        <div class="dropdown-loading-results width-full break-word height-full py1 px2 pointer-events-none" style="display:none">
+          <div class="theme-inverse items-center">Loading</div>
+        </div>
+      </div>
+    </div>
+  </li>
+  <li class="application-question">
+    <label class="application-label">Current company</label>
+    <div class="application-field"><input type="text" data-qa="org-input" name="org"></div>
+  </li>
+</form>
+<script>
+const DATA = [
+  {name: "Pittsburgh, PA, USA", id: "pa"},
+  {name: "Pitt, OH, USA", id: "oh"},
+  {name: "Pittsburgh, ND, USA", id: "nd"},
+  {name: "Pitts, AR, USA", id: "ar"},
+  {name: "San Francisco, CA, USA", id: "sf"},
+];
+const input = document.getElementById("location-input");
+const hidden = document.getElementById("selected-location");
+const box = document.querySelector(".dropdown-container");
+const results = document.querySelector(".dropdown-results");
+const loading = document.querySelector(".dropdown-loading-results");
+const none = document.querySelector(".dropdown-no-results");
+let timer = null;
+
+function showLoading() {
+  box.style.display = "flex";
+  results.innerHTML = "";
+  none.style.display = "none";
+  loading.style.display = "block";
+}
+function showResults(items) {
+  loading.style.display = "none";
+  results.innerHTML = "";
+  if (!items.length) {
+    none.style.display = "block";
+    return;
+  }
+  none.style.display = "none";
+  items.forEach((it, i) => {
+    const d = document.createElement("div");
+    d.className = "break-word dropdown-location width-full py1 px2";
+    d.id = "location-" + i;
+    d.textContent = it.name;
+    d.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      input.value = it.name;
+      hidden.value = JSON.stringify({name: it.name, id: it.id});
+      box.style.display = "none";
+    });
+    results.appendChild(d);
+  });
+}
+input.addEventListener("input", () => {
+  hidden.value = "";
+  const q = input.value.trim().toLowerCase();
+  if (!q) { box.style.display = "none"; return; }
+  showLoading();
+  clearTimeout(timer);
+  // ~700ms Loading delay mirrors Lever's async typeahead
+  timer = setTimeout(() => {
+    const hits = DATA.filter(d => d.name.toLowerCase().includes(q) || q.includes("pitt") && d.name.toLowerCase().includes("pitt"));
+    const filtered = DATA.filter(d => d.name.toLowerCase().includes(q));
+    showResults(filtered.length ? filtered : []);
+  }, 700);
+});
+</script>
+</body></html>

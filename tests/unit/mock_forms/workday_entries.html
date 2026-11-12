@@ -1,0 +1,35 @@
+<!doctype html><html><head><title>My Experience - Workday style</title></head><body>
+<h2>My Experience</h2>
+<section id="we"><h3>Work Experience</h3><div class="items"></div>
+  <button type="button" data-automation-id="add-button" onclick="addWork()">Add</button></section>
+<section id="ed"><h3>Education</h3><div class="items"></div>
+  <button type="button" data-automation-id="add-button" onclick="addEdu()">Add</button></section>
+<section id="web"><h3>Websites</h3><div class="items"></div>
+  <button type="button" onclick="window.__websiteAdds++">Add</button></section>
+<label for="city">City *</label><input id="city" name="city" required>
+<button type="button" onclick="window.__submitted = true">Submit</button>
+<script>
+window.__submitted = false; window.__websiteAdds = 0;
+function addWork() {
+  const box = document.querySelector('#we .items'); const n = box.children.length + 1;
+  const d = document.createElement('div');
+  d.innerHTML = `<h4>Work Experience ${n}</h4>
+    <label for="jt${n}">Job Title *</label><input id="jt${n}" required>
+    <label for="co${n}">Company *</label><input id="co${n}" required>
+    <label for="lo${n}">Location</label><input id="lo${n}">
+    <label><input type="checkbox" id="cur${n}"> I currently work here</label>
+    <label for="fr${n}">From</label><input id="fr${n}" placeholder="MM/YYYY">
+    <label for="to${n}">To</label><input id="to${n}" placeholder="MM/YYYY">`;
+  box.appendChild(d);
+  document.querySelector('#we button').textContent = 'Add Another';
+}
+function addEdu() {
+  const box = document.querySelector('#ed .items'); const n = box.children.length + 1;
+  const d = document.createElement('div');
+  d.innerHTML = `<h4>Education ${n}</h4><label for="sc${n}">School or University *</label><input id="sc${n}" required>
+    <label for="dg${n}">Degree</label><input id="dg${n}">`;
+  box.appendChild(d);
+  document.querySelector('#ed button').textContent = 'Add Another';
+}
+</script>
+</body></html>

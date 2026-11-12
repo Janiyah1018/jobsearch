@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Data Analyst Intern - Northwind (Lever)</title>
+<style>.application-question{margin:10px 0}.application-label{font-weight:600}.required{color:red}</style></head><body>
+<div class="posting-headline"><h2>Data Analyst Intern</h2><div>Remote, US · Internship</div></div>
+<div class="section"><p>Northwind is looking for a Data Analyst Intern to work with SQL, Python and dashboards. Students graduating 2027-2029 welcome.</p></div>
+<form id="application-form" onsubmit="return go(event)">
+ <h4>Submit your application</h4>
+ <ul>
+  <li class="application-question"><div class="application-label">Resume/CV<span class="required">✱</span></div>
+    <div class="application-field"><input type="file" name="resume" id="resume-upload-input" required></div></li>
+  <li class="application-question"><div class="application-label">Full name<span class="required">✱</span></div>
+    <div class="application-field"><input type="text" name="name" required></div></li>
+  <li class="application-question"><div class="application-label">Email<span class="required">✱</span></div>
+    <div class="application-field"><input type="email" name="email" required></div></li>
+  <li class="application-question"><div class="application-label">Phone</div><div class="application-field"><input type="text" name="phone"></div></li>
+  <li class="application-question"><div class="application-label">Current company</div><div class="application-field"><input type="text" name="org"></div></li>
+  <li class="application-question"><div class="application-label">LinkedIn URL</div><div class="application-field"><input type="text" name="urls[LinkedIn]"></div></li>
+  <li class="application-question"><div class="application-label">GitHub URL</div><div class="application-field"><input type="text" name="urls[GitHub]"></div></li>
+ </ul>
+ <div class="custom-question">
+  <div class="application-label">Which of these tools have you used? (select all that apply)</div>
+  <ul><li><label><input type="checkbox" name="cards[tools]" value="SQL"> SQL</label></li>
+      <li><label><input type="checkbox" name="cards[tools]" value="Python"> Python</label></li>
+      <li><label><input type="checkbox" name="cards[tools]" value="Tableau"> Tableau</label></li>
+      <li><label><input type="checkbox" name="cards[tools]" value="SAS"> SAS</label></li></ul>
+  <div class="application-label">What is your expected graduation date? (MM/YYYY)<span class="required">✱</span></div>
+  <input type="text" name="cards[grad]" placeholder="MM/YYYY" required pattern="\d{2}/\d{4}">
+  <div class="application-label">What is your desired hourly rate (USD)?<span class="required">✱</span></div>
+  <input type="text" name="cards[rate]" required>
+  <div class="application-label">Have you previously worked for Northwind?<span class="required">✱</span></div>
+  <ul><li><label><input type="radio" name="cards[prev]" value="Yes" required> Yes</label></li><li><label><input type="radio" name="cards[prev]" value="No"> No</label></li></ul>
+ </div>
+ <div class="application-label">Additional information</div>
+ <textarea name="comments" placeholder="Add a cover letter or anything else you want to share."></textarea>
+ <button type="submit" class="template-btn-submit">Submit application</button>
+</form>
+<script>window.__submitted=false;
+function go(e){e.preventDefault(); window.__submitted=true; document.body.innerHTML='<h2>Application submitted!</h2><p>Thank you for applying to Northwind. We have received your application.</p>'; return false;}</script>
+</body></html>

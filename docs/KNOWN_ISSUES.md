@@ -1,0 +1,80 @@
+# 待修问题（src 尚未改）
+
+代码仍冻结。下列修复目前只存在于试跑脚本（`/workspace/realtest/e2e-2026-11-11/apply/*/run_*.py`）或只是已记录的缺陷。解冻后按条目改 `src` 并补测试。不要在没有确认页的岗位上重试 Submit。
+
+## P1 / Workday / 填表
+
+### 1. 专业回退顺序是 Statistics > CS > Math
+
+**现状：** `rules.MAJOR_FALLBACK` 仍是 "Machine Learning"；没有 ML 选项时 `answer_planner` 仍强制填 Machine Learning，必填项会空着或填不上。  
+**应改：** 精确匹配 Statistics & Machine Learning（或同类写法）→ 有 ML 则选 ML → 否则 Statistics → Computer Science → Mathematics。  
+**证据：** Enova Discipline 选了 "Statistics & Decision Theory"（2026-11-12）；HP、Dow Jones 的 Field of Study 在没有 ML 时选了 Statistics。批次 3 的 Nex 也曾因没有 ML 而停下，由 Ryan 手选同一 Statistics 项后才提交。NVIDIA / Dow Jones / HP 的 run 脚本已按此顺序覆盖，`src` 没有。
+
+### 2. Workday「得知来源」不要选分组里的第一个叶子
+
+**现状：** `WorkdayFiller` 在没有 Other 时会选 Job Board 分组下的第一个叶子。  
+**应改：** 优先 LinkedIn、Indeed、Other、Job Board - Other；禁止 51 Job / 104 / Bosszhipin / MOKA 等。覆盖必须打在 Workday 填充路径上，不只是通用 `FormFiller`。  
+**证据：** NVIDIA AI Ops Intern（JR2029119，2026-11-12 00:25 ET，America/New_York）已提交为 "Job Board > 51 Job"。`result.json` 的 `post_run_notes` 写明：run 脚本的覆盖没打到 `WorkdayFiller`。
+
+### 3. 分页字段 ID 重复导致门禁漏检
+
+**现状：** Workday 每一步重新使用 `wd0`、`wd1`…… 门禁若按 key 只留最后一次填写，会丢掉前一页的失败。  
+**应改：** 按「步骤 + 标签」保留每一页答案；提交前检查所有步骤的必填和失败项。  
+**证据：** 同上，NVIDIA 第 1 步 How Did You Hear 的填写 `ok=False`（chips 为空），被后续步骤的 `wd0` 覆盖，门禁没拦住错误来源。
+
+### 4. `run_workday` 重试循环可能绕过门禁直接点 Submit
+
+**现状：** 步骤未前进时，循环继续点 `pageFooterNextButton`。该按钮在 Review 页就是 Submit。若页面已到 Review、代码仍以为停在 Self Identify，会不经 `confirm_submit` 就提交。  
+**应改：** 整个程序只留一条提交通道。每次点击前重新判断是否已在 Review；是则必须门禁已通过、按钮只匹配到一个、该岗位尚未点过 Submit；点完要等确认 URL `/jobTasks/completed/application` 或确认文案。  
+**证据：** Dow Jones Summer 2027 SWE Intern，2026-11-12 12:02 ET 正式提交走的是这条重试路径，不是 `run_dow_jones.py` 的门禁。11:59 ET 干跑的同一套答案已通过门禁。见该次 `result.json` 的 `incident` 字段。HP / Dow Jones 试跑脚本后来加了页脚按钮拦截，`src` 没有。
+
+### 5. 退伍军人自我认同的匹配过宽
+
+**现状：** 规划器可能把 "I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN" 当成否。  
+**应改：** 只选精确选项 `I AM NOT A VETERAN`（或同等 "I am not a veteran"）。  
+**证据：** HP IQ UNI4803 干跑 run10 误选了 "IDENTIFY AS A VETERAN" 那一项；提交前在 `run_hp_v2.py` 里改成精确正则，Review 读回为 I AM NOT A VETERAN 后于 14:20 ET 提交。
+
+### 6. 空白工作经历条会让运行崩溃
+
+**现状：** `setup_entries` 点 Add 后，页面可能多出一条空白工作经历。试跑脚本的清理若发现不是恰好三段，会 `RuntimeError` 并中止。  
+**应改：** 删除确认空的多余条，不要因为多一个空面板而崩溃；清理失败应记待决定或可恢复错误，而不是整次崩溃。  
+**证据：** HP run11（干跑）和 run13（正式，约 14:16 ET）报错 `work entries not exactly PwC/SDIC/HCII after cleanup: [..., '']`。
+
+### 7. 项目自带门禁覆盖不了「未知题」
+
+**现状：** `confirm_submit` 是可选回调；`src` 没有统一的「未知必填题必须待决定、不得提交」检查。试跑里各份 `run_*.py` 各自实现门禁。LLM 或规则对没见过的必填题作答后，项目代码仍可能提交。  
+**证据：** Clay 第一次干跑把两个夏季窗口都选了，只被**该次脚本**的门禁拦住。HP 第 4 步「档期 / 是否对全职感兴趣」 initially 不在站立规则里，跑到待决定后才用 run 覆盖作答。NVIDIA 来源错误也没被项目门禁抓住（与第 3 条叠加）。参考仓库评估里建议：翻页前做必填项扫一遍，并只留一条受保护的 Submit 通道（见 `REFERENCE_PROJECTS_REVIEW.md`）。
+
+### 8. 试跑修复都在 run 脚本里，不在 src
+
+上面 1–7 以及通勤三类题、竞业一律 No 等，正式代码都还没改。box 与电脑上的 `src/apply` 在试跑结束时是对齐的，都不含这些修复。
+
+### 9. 单元测试因缺少 Playwright 自带 Chromium 而失败
+
+`.venv` 重建后，Playwright 记录的浏览器路径 `/home/box/.cache/ms-playwright/chromium-1254/chrome-linux64/chrome` 不存在。pytest 缓存里 154 条用例中有 23 条 lastfailed（均为会启动浏览器的用例），其余 131 条可视为通过。有界面的系统 Chrome（`/home/box/.apply-v2-profile`）仍可用来跑申请，不受影响。修复：安装 Playwright Chromium，或让测试使用已验证可用的 Chrome 通道。
+
+## P2 资格判断漏筛
+
+本轮 P2 排出了前 15，人工读 JD 后从排名中拿掉了以下岗位（它们本来会被交给 P1）。`eligibility.py` 尚未改。
+
+### 10. 签证措辞：明确排除 F-1 / OPT / CPT 时应判不合格
+
+「不赞助签证」目前只打标、不是硬性淘汰（CPT 实习通常仍可投）。但 JD 若把 F-1/OPT/CPT **点名**为不接受的 sponsorship，应直接不合格。  
+**证据（人工复核后移除）：**
+
+- Addepar Data Engineering Intern 与 AI Engineering Intern：JD 写 "without requiring current or future visa sponsorship (e.g. H-1B, F-1/OPT)"。
+- CVS Health 两份 Innovation & Technology Internship（Undergrad / Graduate）："sponsorship not available ... includes participation in CPT, OPT, and F-1 Visa programs"（研究生岗另外还是 Master's-only）。
+
+### 11. 非暑期 + 现场：远程判断有误
+
+非暑期（春季/冬季等）且非远程、非匹兹堡的岗位应淘汰。Vital Lyfe Software Engineering Internship - Spring 2027 写明 "100% onsite in Torrance, CA (remote or hybrid work will not be considered)"，`eligibility.py` 误判为远程，进了排名（原第 14），人工复核后移除。
+
+### 12. 产品经理等非 SWE/AI/Data 方向
+
+DriveWealth "AI CAP Product Manager Intern - Summer 2027" 被排到第 9，不在约定的 SWE / AI / Data 方向里，人工判断剔除。预过滤应按标题排除 PM / Product Manager 实习。该 JD 同时还有不赞助签证、不支持 work authorization 的措辞。
+
+## 其他已知限制（不是新发现的代码缺陷）
+
+- Ashby / Workday 的公开 JD API 不含申请表上的成绩单等字段；这类题要到 P1 才拦下来（例如更早的 Armadin）。
+- Greenhouse embed 拉取 JD 偶发 `IndexError`（本轮 Databricks、Coinbase）；Wells Fargo Workday JD 返回 HTTP 406。失败的岗位不会进入申请列表。
+- Lever 整平台排除，不修 Lever 填表。

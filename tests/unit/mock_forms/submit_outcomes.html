@@ -1,0 +1,21 @@
+<!doctype html><html><head><title>Apply - Mock (Lever style)</title></head><body>
+<h2>Submit your application</h2>
+<form id="f" onsubmit="event.preventDefault(); window.__clicks++; outcome();">
+  <label for="nm">Full name *</label><input id="nm" name="name" required>
+  <label for="em">Email *</label><input id="em" name="email" required>
+  <button type="submit">Submit application</button>
+</form>
+<div id="out"></div>
+<script>
+window.__clicks = 0;
+function outcome() {
+  const mode = new URLSearchParams(location.search).get('mode');
+  if (mode === 'verify-error')
+    document.getElementById('out').innerHTML = '<div class="error-message">There was an error verifying your application. Please try again.</div>';
+  else if (mode === 'hcaptcha')
+    document.getElementById('out').innerHTML = '<div style="position:absolute;top:50px;left:50px"><iframe title="Main content of the hCaptcha challenge" src="https://newassets.hcaptcha.com/captcha/v1/abc/static/hcaptcha.html#frame=challenge&id=x" width="400" height="600"></iframe></div>';
+  else
+    document.getElementById('out').innerHTML = '<h3>Application submitted!</h3>';
+}
+</script>
+</body></html>

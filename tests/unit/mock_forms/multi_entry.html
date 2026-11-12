@@ -1,0 +1,29 @@
+<!doctype html><html><head><title>Apply - Mock Co (Greenhouse style)</title></head><body>
+<h1>Software Engineering Intern</h1>
+<form id="f" onsubmit="event.preventDefault(); window.__submitted = true; document.body.insertAdjacentHTML('beforeend','<h2>Thank you for applying!</h2>');">
+  <label for="fn">First Name *</label><input id="fn" name="first_name" required>
+  <label for="ln">Last Name *</label><input id="ln" name="last_name" required>
+  <label for="em">Email *</label><input id="em" name="email" type="email" required>
+  <h3>Work Experience</h3>
+  <div id="exp">
+    <div class="entry">
+      <label>Company <input name="company[]"></label>
+      <label>Title <input name="title[]"></label>
+      <label>Start date (MM/YYYY) <input name="start[]" placeholder="MM/YYYY"></label>
+      <label>End date (MM/YYYY) <input name="end[]" placeholder="MM/YYYY"></label>
+      <label>Description <textarea name="desc[]"></textarea></label>
+    </div>
+  </div>
+  <button type="button" id="add-exp" onclick="const t=document.querySelector('#exp .entry').cloneNode(true); t.querySelectorAll('input,textarea').forEach(e=>{e.value=''; delete e.dataset.applyId;}); document.getElementById('exp').appendChild(t);">+ Add another</button>
+  <h3>Education</h3>
+  <div id="edu">
+    <div class="entry">
+      <label>School <input name="school[]"></label>
+      <label>Degree <input name="degree[]"></label>
+    </div>
+  </div>
+  <button type="button" id="add-edu" onclick="const t=document.querySelector('#edu .entry').cloneNode(true); t.querySelectorAll('input').forEach(e=>{e.value=''; delete e.dataset.applyId;}); document.getElementById('edu').appendChild(t);">+ Add another</button>
+  <br><button type="submit">Submit Application</button>
+</form>
+<script>window.__submitted = false;</script>
+</body></html>
