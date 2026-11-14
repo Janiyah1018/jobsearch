@@ -121,3 +121,15 @@ def test_curly_apostrophes_and_requires_us_person():
     assert _st("Software Engineering Intern (Summer 2027)",
                "Position Role Type: Onsite U.S. Citizen, U.S. Person, or Immigration Status Requirements: This job requires a U.S. Person.").status == e.INELIGIBLE
     assert _st("Software Intern", "Currently pursuing a Bachelor\u2019s or Master\u2019s degree").status == e.ELIGIBLE
+
+
+def test_rank_keeps_one_per_company_title():
+    from datetime import date
+    from apply.p2 import rank
+    base = dict(skill_coverage=0.5, text_similarity=0.3, grad_year_score=0.6, location="Aurora, IL", ats="workday",
+                listed_age="1d", applied_dates=[])
+    cands = [dict(base, company="Entegris", role="Data Engineering Intern - Summer 2027", url="u1"),
+             dict(base, company="Entegris", role="Data Engineering Intern – Summer 2027", url="u2"),
+             dict(base, company="Entegris", role="Software Intern", url="u3")]
+    out = rank.rank(cands, 10, 2, today=date(2026, 11, 14))
+    assert [c["url"] for c in out] == ["u1", "u3"]

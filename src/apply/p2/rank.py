@@ -144,14 +144,21 @@ def rank(cands: list[dict], top_n: int = 50, per_company: int = 2, today: date |
         c["rank_score"] = round(final_score(keyword, tfidf, grad, loc_s, f, fresh), 3)
     pool = [c for c in cands if c["cap_ok"]]
     pool.sort(key=lambda c: (-c["rank_score"], c["location_rank"], -c["feasibility"]))
-    out, seen = [], {}
+    out, seen, titles = [], {}, set()
     for c in pool:
         k = c.get("company", "").lower()
+        # the same role re-posted under another requisition / location (Entegris, T-Mobile, Motorola 2026-11-14):
+        # one application per company + title
+        tk = (k, re.sub(r"\W+", " ", (c.get("role") or c.get("title") or "").lower()).strip())
+        if tk[1] and tk in titles:
+            c["cap_note"] = (c.get("cap_note") or "") + " duplicate company+title in this run"
+            continue
         n = c.get("cap_limit", per_company)
         used = c.get("tracker_applied", 0)
         if used + seen.get(k, 0) >= n:
             continue
         seen[k] = seen.get(k, 0) + 1
+        titles.add(tk)
         out.append(c)
         if len(out) >= top_n:
             break
