@@ -14,15 +14,6 @@ def test_gate_ignores_stale_late_advance_fills():
     assert final_gate.gate_problems(filled, {})        # without the stale mark it still blocks
 
 
-def _snap(fields):
-    return Snapshot(url="u", title="t", heading="Application Questions", doc="", fields=fields, buttons=[], page_errors=[],
-                    captcha=False, text="")
-
-
-def _fld(key, label, typ="text", req=True, value="", errors=None):
-    return Field(key, 0, key, typ, label, req, value, [], list(errors or []))
-
-
 def test_create_account_click_that_does_nothing_is_retried(tmp_path):
     """Salesforce 2026-11-14 run 1: Create Account click had no effect and no error -> FAILED. Now: click again."""
     res, st, xlsx, recorded = _run(tmp_path, "&createnoop=1")

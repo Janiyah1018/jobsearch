@@ -20,6 +20,7 @@ from .accounts import Credentials, generate_password, is_password_rejection, sha
 from .form_reader import Field, Snapshot
 from .submit_guard import SubmitBlocked, SubmitGuard
 from . import final_gate
+from . import stuck_fallback
 
 log = logging.getLogger("apply.workday")
 
@@ -1341,10 +1342,30 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
             snap, step = read_step(page)
         history: list[str] = []
         advanced = to_review = False
-        for attempt in range(MAX_RETRIES + 1):
+        fb_used_here = 0
+        last_try = MAX_RETRIES + (stuck_fallback.FALLBACK_PER_STEP if stuck_fallback.enabled() else 0)
+        for attempt in range(last_try + 1):
             info["attempts"] = attempt + 1
-            harvest_options(page, snap)
-            actions = planner.plan(snap, attempt, history)
+            if attempt > MAX_RETRIES:
+                # stuck-page fallback: normal retries are used up. Capped per step and per job; its proposals pass the
+                # same rules (enforce) and this loop's pending / sweep / on_review checks. It never clicks anything.
+                if len(res.stuck_fallback) >= stuck_fallback.FALLBACK_PER_JOB or fb_used_here >= stuck_fallback.FALLBACK_PER_STEP:
+                    break
+                fb_used_here += 1
+                snap, cur = read_step(page)
+                if cur and cur != step:
+                    advanced = info["advanced"] = True
+                    break
+                harvest_options(page, snap)
+                actions, fb = stuck_fallback.propose(planner, snap, step, history, _errors(page), res.filled, pending, attempt)
+                res.stuck_fallback.append(fb)
+                info["stuck_fallback"] = True
+                if not actions or all(a.action == "skip" for a in actions):
+                    fb["outcome"] = "no fix proposed"
+                    break
+            else:
+                harvest_options(page, snap)
+                actions = planner.plan(snap, attempt, history)
             for a in actions:
                 f = snap.field(a.key)
                 pk = f"{step}:{f.label if f else a.key}:{f.entry_index if f else ''}"
@@ -1387,7 +1408,8 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                            and f"{step}:{f.label}:{f.entry_index}" not in pending]
                 if missing:
                     desc = "; ".join((f"{f.section}: " if f.section else "") + f.label[:60] for f in missing)[:600]
-                    if attempt < MAX_RETRIES:
+                    if attempt < last_try and (attempt < MAX_RETRIES or (
+                            len(res.stuck_fallback) < stuck_fallback.FALLBACK_PER_JOB and fb_used_here < stuck_fallback.FALLBACK_PER_STEP)):
                         history.append(f"pre-Next sweep on '{step}', required still empty: {desc}")
                         snap = fresh
                         continue
@@ -1450,7 +1472,10 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
             snap = new_snap
         if to_review:
             continue
+        if res.stuck_fallback and res.stuck_fallback[-1].get("step") == step and "outcome" not in res.stuck_fallback[-1]:
+            res.stuck_fallback[-1]["outcome"] = "advanced" if (advanced or to_review) else "still stuck"
         if not advanced:
             res.errors.append(f"Workday step '{step}' did not advance: {history[-1][:400]}")
+            _shot(page, run_dir, f"stuck-step{step_no}")
             return done(rules.FAILED)
     return done(rules.FAILED, "too many Workday steps")

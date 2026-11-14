@@ -82,6 +82,14 @@ def build(res, started: float, ended: float, llm_stats=None, model: str = "", jo
         "pages_traversed": len(pages),
         "pages": [{"page": p.get("page"), "heading": p.get("heading"), "attempts": p.get("attempts"),
                    "advanced": p.get("advanced"), "final": p.get("final", False)} for p in pages],
+        "gate_problems": list(getattr(res, "gate_problems", []) or [])[:20],
+        "errors": [str(e)[:400] for e in (getattr(res, "errors", []) or [])][-10:],
+        "stuck_fallback": {
+            "uses": len(getattr(res, "stuck_fallback", []) or []),
+            "advanced": sum(1 for x in (getattr(res, "stuck_fallback", []) or []) if x.get("outcome") == "advanced"),
+            "records": list(getattr(res, "stuck_fallback", []) or []),
+        },
+        "late_advances": sum(1 for p in pages if p.get("late_advance")),
         "intervention": dict(INTERVENTION_NONE),
     }
 

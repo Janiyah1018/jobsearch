@@ -50,6 +50,7 @@ class RunResult:
     llm: dict = field(default_factory=dict)
     blocked_requests: list[str] = field(default_factory=list)
     gate_problems: list[str] = field(default_factory=list)
+    stuck_fallback: list[dict] = field(default_factory=list)  # Workday stuck-page fallback uses (stuck_fallback.py)
     submit_clicked: bool = False
     submit_clicked_at: str = ""
     confirmation_text: str = ""
