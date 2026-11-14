@@ -5,6 +5,7 @@
 | 项 | 对应 KNOWN_ISSUES | 状态 | 提交 | 同步到电脑 |
 |---|---|---|---|---|
 | 1 唯一受保护的 Submit 通道 | #4 | 完成，165 passed | `19cdac7` | 待同步（电脑离线） |
+| 2 项目级最终门禁（按步骤+标签） | #3、#7（部分） | 完成，175 passed | `f809808` | 待同步（电脑离线） |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
 
@@ -14,3 +15,11 @@
 - `runner.py`：通用翻页器的 Submit 也走 guard；非最终页上唯一按钮是 Submit 时不点；Workday 崩溃时若已点过记 UNCONFIRMED。
 - 测试：`tests/unit/test_submit_guard.py`（guard 单测 + Workday mock：Review 仍显示 Self Identify 时不经门禁绝不点；门禁通过只点一次；无确认 → UNCONFIRMED 且同一岗位目录再跑被锁拦下）。mock 增加 `stale=1`、`noconfirm=1`。
 - Playwright Chromium 现已在 `~/.cache/ms-playwright/chromium-1254`，单元测试全部能跑（KNOWN_ISSUES #9 已不复现）。
+
+## Item 2 — 项目级最终门禁（KNOWN_ISSUES #3，#7 部分）
+
+- 新增 `src/apply/final_gate.py`：每次 Submit 之前（通用翻页器和 Workday Review 都会跑），在调用方的 `confirm_submit` **之前**先跑，不再依赖各个 `run_*.py` 自己写门禁。
+- 答案按「步骤（Workday）或页码 + 标签 + key」保留，Workday 每步重用 `wd0`… 不会再把第 1 步的失败覆盖掉；同一步内以最后一次尝试为准。
+- 拦截条件：任何步骤还有必填的待决定项；任何字段最后一次填写 `ok=False`。拦下记 PENDING，原因写入 `res.errors` 和 `res.gate_problems`。
+- #7 里「LLM 对没见过的必填题作答」尚未单独识别（无法可靠区分「已知题」），仍靠规划器把缺事实的必填题标 pending；这一部分留待后续。
+- 测试：`tests/unit/test_final_gate.py`（NVIDIA 同 key 覆盖场景等 5 条）。
