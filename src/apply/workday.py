@@ -19,6 +19,7 @@ from . import rules
 from .accounts import Credentials, generate_password, is_password_rejection, shared_credentials
 from .form_reader import Field, Snapshot
 from .submit_guard import SubmitBlocked, SubmitGuard
+from . import final_gate
 
 log = logging.getLogger("apply.workday")
 
@@ -805,6 +806,9 @@ def _submit_review(page, ctx, res, run_dir: Path, done, guard: SubmitGuard, conf
     if guard.locked:
         res.resubmit_safe = False
         return done(rules.FAILED, f"{guard.lock.name} lock exists: Submit was clicked before for this job; not resubmitting")
+    if not final_gate.check(res, pending):  # every step's answers, tracked per step + label (keys repeat per step)
+        res.pending_items = list(pending.values())
+        return done(rules.PENDING, "project final gate: pending or failed answers on an earlier step")
     if confirm_submit is not None:
         res.pending_items = list(pending.values())
         if not confirm_submit(res, page):

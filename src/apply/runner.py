@@ -22,6 +22,7 @@ from .answer_planner import AnswerPlanner, Context, extract_resume_text
 from .form_filler import FormFiller
 from .form_reader import Snapshot, locator, read_page
 from .submit_guard import SubmitBlocked, SubmitGuard
+from . import final_gate
 
 log = logging.getLogger("apply.runner")
 LEVER_SKIP_REASON = "Lever is skipped: the platform bot check rejects automated sessions."
@@ -48,6 +49,7 @@ class RunResult:
     screenshot: str = ""
     llm: dict = field(default_factory=dict)
     blocked_requests: list[str] = field(default_factory=list)
+    gate_problems: list[str] = field(default_factory=list)
     submit_clicked: bool = False
     submit_clicked_at: str = ""
     confirmation_text: str = ""
@@ -265,6 +267,8 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
                 if guard.locked:
                     res.resubmit_safe = False
                     return done(rules.FAILED, f"{guard.lock.name} lock exists: Submit was clicked before for this job; not resubmitting")
+                if not final_gate.check(res, pending):
+                    return done(rules.PENDING)
                 if confirm_submit is not None:
                     res.pending_items = list(pending.values())
                     if not confirm_submit(res, page):
