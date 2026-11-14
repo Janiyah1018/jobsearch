@@ -52,3 +52,19 @@ def test_field_desc_names_the_entry_block():
     f = Field(key="k", frame_index=0, apply_id="k", type="text", label="Job Title", required=True, value="", options=[], errors=[])
     f.section, f.entry_kind, f.entry_index = "Work Experience 2", "experience", 1
     assert _field_desc(f) == "Work Experience 2: Job Title"
+
+
+def test_failure_on_a_remounted_field_is_cleared_by_a_later_ok_fill():
+    from apply.final_gate import gate_problems
+    filled = [{"page": 1, "attempt": 1, "label": "Name", "key": "a1", "ok": False, "note": "timeout"},
+              {"page": 1, "attempt": 2, "label": "Name", "key": "b1", "ok": True}]
+    assert gate_problems(filled, {}) == []
+    # same attempt, other key: does NOT clear (two experience entries with the same label)
+    same = [{"page": 1, "attempt": 1, "label": "Company", "key": "e0", "ok": False},
+            {"page": 1, "attempt": 1, "label": "Company", "key": "e1", "ok": True}]
+    assert len(gate_problems(same, {})) == 1
+    # two failures, one later OK -> one still blocks
+    two = [{"page": 1, "attempt": 1, "label": "Company", "key": "e0", "ok": False},
+           {"page": 1, "attempt": 1, "label": "Company", "key": "e1", "ok": False},
+           {"page": 1, "attempt": 2, "label": "Company", "key": "f0", "ok": True}]
+    assert len(gate_problems(two, {})) == 1

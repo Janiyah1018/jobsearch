@@ -26,14 +26,36 @@ def latest_answers(filled: Iterable[dict]) -> dict[tuple, dict]:
     return out
 
 
+def _superseded(latest: dict[tuple, dict]) -> set[tuple]:
+    """A failed fill whose field was re-rendered with a NEW key (tab switch / React remount) and then filled OK in a
+    strictly later attempt on the same step/page with the same label. One later OK fill clears at most one failure,
+    so two failed same-label entries need two later OK fills."""
+    ok_later: dict[tuple, list] = {}
+    for (where, label, key), e in latest.items():
+        if e.get("ok", True) and e.get("attempt"):
+            ok_later.setdefault((where, label), []).append((int(e["attempt"]), key))
+    out: set[tuple] = set()
+    for slot, e in sorted(latest.items(), key=lambda kv: int(kv[1].get("attempt") or 0)):
+        if e.get("ok", True) or not e.get("attempt"):
+            continue
+        cands = ok_later.get(slot[:2], [])
+        hit = next((c for c in cands if c[0] > int(e["attempt"]) and c[1] != slot[2]), None)
+        if hit:
+            cands.remove(hit)
+            out.add(slot)
+    return out
+
+
 def gate_problems(filled: Iterable[dict], pending: dict) -> list[str]:
     problems: list[str] = []
     for p in (pending or {}).values():
         if p.get("required"):
             where = p.get("step") or f"page {p.get('page')}"
             problems.append(f"required item pending on {where}: {str(p.get('field'))[:80]} ({str(p.get('reason'))[:80]})")
-    for (where, label, _key), e in latest_answers(filled).items():
-        if not e.get("ok", True):
+    latest = latest_answers(filled)
+    stale = _superseded(latest)
+    for (where, label, _key), e in latest.items():
+        if not e.get("ok", True) and (where, label, _key) not in stale:
             problems.append(f"fill failed on {where}: {label[:80]} -> {str(e.get('note') or e.get('actual') or '')[:80]}")
     return problems
 
