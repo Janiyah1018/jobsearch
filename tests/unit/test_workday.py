@@ -126,6 +126,10 @@ def test_full_flow_creates_account_verifies_and_submits_once(tmp_path):
     assert st["source"] == "Other Job Board"                    # Job board category -> leaf
     assert st["export"] == rules.EXPORT_CITIZENSHIP_ANSWER and st["embargo"] == "No"
     assert res.screenshot and Path(res.screenshot).exists()
+    import json as _json
+    m = _json.loads((tmp_path / "run" / "metrics.json").read_text())   # per-job metrics written by the runner
+    assert m["outcome"] == "SUBMITTED" and m["llm_requests"] >= 1 and m["pages_traversed"] >= 5
+    assert m["intervention"]["kind"] == "none" and m["duration_s"] > 0
 
 
 def test_password_rejected_for_complexity_uses_generated_and_records_it(tmp_path):

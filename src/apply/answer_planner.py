@@ -93,15 +93,19 @@ class LLMStats:
     seconds: float = 0.0
 
     backend: str = "openai"
+    requests: list = field(default_factory=list)  # one dict per LLM request (tokens, seconds, est. cost)
 
     def as_dict(self) -> dict:
         d = self.__dict__.copy()
+        d.pop("requests", None)
         if self.backend == "deepseek":
-            # price per 1M tokens is not hard-coded for deepseek-flash; set DEEPSEEK_PRICE_IN / _CACHED / _OUT (USD) to estimate
-            keys = (("DEEPSEEK_PRICE_IN", None), ("DEEPSEEK_PRICE_CACHED", None), ("DEEPSEEK_PRICE_OUT", None))
-        else:
-            # gpt-5.4 list price (USD per 1M tokens, Nov 2026): input 2.50, cached 0.25, output 15.00; override via env
-            keys = (("OPENAI_PRICE_IN", 2.5), ("OPENAI_PRICE_CACHED", 0.25), ("OPENAI_PRICE_OUT", 15.0))
+            # per-request cost with peak/off-peak pricing lives in metrics.py; this is the sum of those (None if unknown)
+            costs = [r.get("cost_usd") for r in self.requests]
+            d["est_cost_usd"] = round(sum(costs), 6) if costs and all(c is not None for c in costs) else None
+            d["seconds"] = round(self.seconds, 1)
+            return d
+        # gpt-5.4 list price (USD per 1M tokens, Nov 2026): input 2.50, cached 0.25, output 15.00; override via env
+        keys = (("OPENAI_PRICE_IN", 2.5), ("OPENAI_PRICE_CACHED", 0.25), ("OPENAI_PRICE_OUT", 15.0))
         prices = [os.environ.get(k, v) for k, v in keys]
         if any(x is None for x in prices):
             d["est_cost_usd"] = None
@@ -163,6 +167,12 @@ class OpenAIJSONClient:
             cached = (getattr(details, "cached_tokens", 0) or 0) if details else 0
             cached = cached or (getattr(u, "prompt_cache_hit_tokens", 0) or 0)  # DeepSeek's field name
             self.stats.cached_tokens += cached
+            from .metrics import request_cost
+            self.stats.requests.append({
+                "at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t0)), "model": self.model,
+                "prompt_tokens": u.prompt_tokens or 0, "cached_tokens": cached, "completion_tokens": u.completion_tokens or 0,
+                "seconds": round(time.time() - t0, 2),
+                "cost_usd": request_cost(self.model, u.prompt_tokens or 0, cached, u.completion_tokens or 0, t0)})
         return json.loads(resp.choices[0].message.content or "{}")
 
 

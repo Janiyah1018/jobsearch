@@ -22,7 +22,7 @@ from .answer_planner import AnswerPlanner, Context, extract_resume_text
 from .form_filler import FormFiller
 from .form_reader import Snapshot, locator, read_page
 from .submit_guard import SubmitBlocked, SubmitGuard
-from . import final_gate
+from . import final_gate, metrics
 
 log = logging.getLogger("apply.runner")
 LEVER_SKIP_REASON = "Lever is skipped: the platform bot check rejects automated sessions."
@@ -162,7 +162,15 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
             res.resubmit_safe = False
         if status in (rules.FAILED, rules.CAPTCHA, rules.LOGIN_REQUIRED, rules.BLOCKED) and not res.screenshot:
             res.screenshot = _shot(pg, run_dir, f"debug-{status.lower()}")
-        return res.finish(status)
+        res.finish(status)
+        try:  # per-job metrics (duration, LLM requests, tokens, cost, outcome); never affects the run
+            stats = planner.stats
+            metrics.write(run_dir, metrics.build(res, t0, time.time(), stats,
+                                                 getattr(getattr(planner, "client", None), "model", ""),
+                                                 job={"label": (ctx.job_context or "").split("\n", 1)[0][:200]}))
+        except Exception as e:  # noqa: BLE001
+            log.warning("metrics.json not written: %s", e)
+        return res
 
     def wall(s: Snapshot, where: str) -> Optional[RunResult]:
         """End cleanly on bot protection or an interactive captcha (unattended runs never solve these)."""
