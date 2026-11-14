@@ -7,6 +7,7 @@
 | 1 唯一受保护的 Submit 通道 | #4 | 完成，165 passed | `19cdac7` | 待同步（电脑离线） |
 | 2 项目级最终门禁（按步骤+标签） | #3、#7（部分） | 完成，175 passed | `f809808` | 待同步（电脑离线） |
 | 3 Workday「得知来源」选项 | #2 | 完成，相关用例全过 | `6467f43` | 待同步（电脑离线） |
+| 4 专业回退 + 退伍军人精确选项 | #1、#5 | 完成，178 passed | `d6be190` | 待同步（电脑离线） |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
 
@@ -31,3 +32,10 @@
 - `rules.source_leaf()`：进入「Job Board」这类分组后，按 通用 Other / Job Board 叶子 > LinkedIn > Indeed 选；找不到安全叶子就退出，不再选第一个叶子。
 - `WorkdayFiller._prompt_source()`：覆盖打在 Workday 填充路径上。依次尝试规划值、Job Board、LinkedIn、Indeed、Other；若最终 chip 是禁选来源或什么都没选上，记 `ok=False`，item 2 的最终门禁会拦下，不会提交。
 - 测试：`test_source_jobsite.py` 新增 2 条（原「只有 LinkedIn 时返回 None」改为返回 LinkedIn，符合后来的口径）；Workday mock 新增 `src51=1`（分组叶子前三个是 51 Job / 104 / Bosszhipin），`test_workday.py` 验证选 Indeed 并只提交一次。
+
+## Item 4 — 专业回退与退伍军人（KNOWN_ISSUES #1、#5）
+
+- `rules.major_choice()`：精确 Statistics & Machine Learning（或同时含 Statistics 与 ML 的写法）> Machine Learning > Statistics > Computer Science > Mathematics；同一类里选最短（最通用）的一项。`major_next()` 给可搜索下拉框逐级换搜索词。`major_value_ok()` 放宽为这条链上的值。
+- 规划器：有选项时直接按链选；没有选项时先填 Machine Learning，由填充器逐级回退（通用 `form_filler` 和 Workday `_prompt` 都改了）；有选项但链上一个都没有时记待决定，不再硬填 Machine Learning。
+- 退伍军人：`rules.not_veteran_option()` 只认 `I AM NOT A VETERAN`（或 `No, I am not a veteran`），含 identify 的一律不选；没有这一项而模型选了「identify as a veteran / I am a veteran」时，必填记待决定、选填跳过。
+- 测试：`test_rules.py` 2 条、`test_github_transcript.py`（专业用例按新口径更新 + 退伍军人 1 条）、Workday mock `noml=1`（无 ML → Statistics，提交一次）。
