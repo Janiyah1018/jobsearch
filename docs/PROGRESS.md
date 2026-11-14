@@ -1,6 +1,6 @@
 # 解冻改代码进度（checkpoint）
 
-基线：`1e4d183`（item 1 之前）。每完成一项：跑单元测试 → 提交 → 更新本文件 → 同步 `src/` 与 `docs/` 到电脑（SHA256 核对，不留 `.bak`，不同步 tests）。
+基线：`1e4d183`（item 1 之前）。电脑 LAPTOP-8FD3GGJG 本轮一直离线，所有同步待做，清单见文末「待同步」。每完成一项：跑单元测试 → 提交 → 更新本文件 → 同步 `src/` 与 `docs/` 到电脑（SHA256 核对，不留 `.bak`，不同步 tests）。
 
 | 项 | 对应 KNOWN_ISSUES | 状态 | 提交 | 同步到电脑 |
 |---|---|---|---|---|
@@ -8,6 +8,7 @@
 | 2 项目级最终门禁（按步骤+标签） | #3、#7（部分） | 完成，175 passed | `f809808` | 待同步（电脑离线） |
 | 3 Workday「得知来源」选项 | #2 | 完成，相关用例全过 | `6467f43` | 待同步（电脑离线） |
 | 4 专业回退 + 退伍军人精确选项 | #1、#5 | 完成，178 passed | `d6be190` | 待同步（电脑离线） |
+| 5 多出的空白经历条：删除而不崩溃 | #6 | 完成，全套 179 passed | `cbfbd51` | 待同步（电脑离线） |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
 
@@ -39,3 +40,10 @@
 - 规划器：有选项时直接按链选；没有选项时先填 Machine Learning，由填充器逐级回退（通用 `form_filler` 和 Workday `_prompt` 都改了）；有选项但链上一个都没有时记待决定，不再硬填 Machine Learning。
 - 退伍军人：`rules.not_veteran_option()` 只认 `I AM NOT A VETERAN`（或 `No, I am not a veteran`），含 identify 的一律不选；没有这一项而模型选了「identify as a veteran / I am a veteran」时，必填记待决定、选填跳过。
 - 测试：`test_rules.py` 2 条、`test_github_transcript.py`（专业用例按新口径更新 + 退伍军人 1 条）、Workday mock `noml=1`（无 ML → Statistics，提交一次）。
+
+## Item 5 — 空白工作经历条（KNOWN_ISSUES #6）
+
+- `workday.trim_blank_entries()`：`setup_entries` 补齐后，扫描编号大于目标数（经历 3、教育 1）的面板；所有文本框、textarea 为空、没有 chip、没有勾选的才删除。非空的多余面板只记一条说明、留在原处，交给该步的必填检查和最终门禁（不再 `RuntimeError` 整次崩溃）。
+- 测试：Workday mock `dupadd=1`（第 3 次 Add 时多出一个空白「Work Experience 4」），验证被删掉、经历恰好 PwC / SDIC / CMU HCII、只提交一次。全套单元测试 179 passed（11 分 38 秒）。
+
+> 21:47 ET 左右 box 被恢复过一次：`.venv`、`runs/`、Playwright 浏览器缓存丢失，本文件的 item 5 记录也丢了（已补写）。已重建 `.venv`（pytest、playwright、openai、openpyxl、pypdf）并重装 Playwright Chromium。
