@@ -22,3 +22,10 @@ def test_adopt_jd_pay_only_replaces_the_default():
                    salary=rules.choose_salary("AI", {"amount": 21, "unit": "hour", "source": "Levels.fyi"}), job_context="", resume_path="x.pdf")
     adopt_jd_pay(hint, "$20 - $25 per hour")
     assert hint.salary.amount == 21
+
+
+def test_disability_question_is_not_a_major_question():
+    q = ("Do you have a disability or chronic condition (physical, visual, auditory, cognitive, mental, emotional, or other) "
+         "that substantially limits one or more of your major life activities, including mobility?")
+    assert not rules.is_major_question(q)
+    assert rules.is_major_question("What is your major?") and rules.is_major_question("Field of Study")

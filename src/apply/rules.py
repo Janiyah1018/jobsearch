@@ -305,8 +305,13 @@ MAJOR_EXACT = "Statistics & Machine Learning"
 MAJOR_FALLBACK = "Machine Learning"
 
 
+_NOT_MAJOR_Q = re.compile(r"major life activit|disabilit|chronic condition|impairment|major (medical|illness)|major in(cident|jur)", re.I)
+
+
 def is_major_question(text: str) -> bool:
-    return bool(_MAJOR_Q.search(text or ""))
+    """Academic major / field of study. Not disability self-ID ("limits one or more of your major life activities")."""
+    t = text or ""
+    return bool(_MAJOR_Q.search(t)) and not _NOT_MAJOR_Q.search(t)
 
 
 # No exact major option: Machine Learning (or closest ML), else Statistics > Computer Science > Mathematics (Ryan, 2026-11-12)
