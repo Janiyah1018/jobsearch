@@ -241,9 +241,26 @@ AI_USE_PENDING = "AI-use question: never answered automatically (FORM_ANSWERS ru
 WOTC_DOB_PENDING = "date of birth on a WOTC/tax-credit questionnaire: never filled automatically (FORM_ANSWERS rule)"
 
 
+# Personal-record facts that are in neither all info nor FORM_ANSWERS (Apache Industrial 2026-11-14: the planner answered
+# "Have you ever been convicted of a crime?" = No on its own). Ryan answers these himself until he sets a standing answer.
+# WOTC tax-credit screening ("convicted of a felony and released ...") keeps its own No rule.
+_PERSONAL_RECORD_Q = re.compile(
+    r"\b(convicted|conviction|criminal (record|history|offen[cs]e|charges?)|felony|felonies|misdemeanou?r|"
+    r"pled (guilty|no contest)|pleaded (guilty|no contest)|drug (test|screen)|controlled substance)", re.I)
+PERSONAL_RECORD_PENDING = "personal record question (criminal history / drug test): no standing answer, Ryan answers"
+
+
+def is_personal_record_question(label: str) -> bool:
+    t = label or ""
+    # "convicted of a felony" wording is still owned by the WOTC No rule (test_wotc_six_questions_all_no / L.L.Bean)
+    return bool(_PERSONAL_RECORD_Q.search(t)) and not _WOTC_SCREEN.search(t) and not is_wotc_context(t)
+
+
 def forced_pending_reason(label: str, context: str = "") -> Optional[str]:
     if is_ai_use_question(label):
         return AI_USE_PENDING
+    if is_personal_record_question(label) and not is_wotc_context(context):
+        return PERSONAL_RECORD_PENDING
     if is_ssn_question(label):
         return "SSN: never filled automatically (FORM_ANSWERS rule)"
     if is_dob_question(label) and (is_wotc_context(label) or is_wotc_context(context)):
