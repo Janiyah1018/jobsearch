@@ -36,3 +36,10 @@ def test_computer_and_information_science_is_the_cs_fallback():
     assert rules.major_choice(["Computer and Information Science", "Statistics", "History"]) == "Statistics"
     assert rules.major_choice(["Computer and Information Science", "History"]) == "Computer and Information Science"
     assert not rules.major_value_ok("Information Technology")
+
+
+def test_postgraduate_intent_is_not_a_graduation_date_question():
+    q = "Do you intend to enroll in a postgraduate degree following completion of this internship term?"
+    assert not rules.is_grad_question(q, None, ["Select One", "Yes", "No", "Maybe/TBD"])
+    assert rules.is_grad_question("Please input your anticipated graduation date")
+    assert rules.is_grad_question("Expected graduation date (undergraduate)")

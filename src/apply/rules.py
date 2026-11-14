@@ -1018,8 +1018,17 @@ def month_like_options(options: list[str]) -> bool:
     return n >= 6
 
 
+_NOT_GRAD_DATE_Q = re.compile(
+    r"post-?graduat\w*|graduate (degree|school|studies|program)|(enroll|pursue|pursuing|attend)\w* (in )?(a )?(post-?graduate|graduate|master|ph\.?d)",
+    re.I)
+
+
 def _explicit_grad(label: str) -> bool:
-    return bool(_GRAD_EXPLICIT_Q.search(label or "") or _CLASS_YEAR_Q.search(label or ""))
+    """A graduation-DATE question. Not 'Do you intend to enroll in a postgraduate degree...?' (Salesforce)."""
+    lab = label or ""
+    if _NOT_GRAD_DATE_Q.search(lab) and not re.search(r"(graduation|graduating) (date|year|month|class)|class of", lab, re.I):
+        return False
+    return bool(_GRAD_EXPLICIT_Q.search(lab) or _CLASS_YEAR_Q.search(lab))
 
 
 def is_grad_question(label: str, entry_kind: Optional[str] = None, options: Optional[list[str]] = None,
