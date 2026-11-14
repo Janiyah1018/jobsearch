@@ -165,3 +165,8 @@
 - W4 `6aadfb2`：`docs/RUNBOOK_STUCK_JOB.md`（AGENTS 已链接）、`python -m apply.job_runner`（默认干跑）、`python -m apply.wd_peek`（只读）。
 - 本轮没有提交任何申请，也没有做真实 Workday 干跑。
 - 同步到电脑（不含 tests，SHA256 核对）：`src/apply/{rules,answer_planner,form_reader,workday,final_gate,runner,metrics,stuck_fallback,job_runner,wd_peek}.py`、`memory/FORM_ANSWERS.md`、`AGENTS.md`、`docs/{AGENTS,RUNBOOK_STUCK_JOB,KNOWN_ISSUES,PROGRESS}.md`、`docs/platforms/workday.md`。
+
+## P2 资格判断修正 + 试跑 3（2026-11-14 晚，Ryan「ok」）
+
+- [x] P2 修正 `f9b3d2c`：在读 MS/PhD 才可投（含 "graduate degree"、"M.S. or PhD"；BS/MS/PhD、Bachelor's or Master's、PhD preferred、「本科生也会考虑」仍合格并加 flag）；加拿大等非美国地点（省份缩写、城市、"eligible to work in Canada"；Ontario, CA / London, KY 等美国地名不误伤）；出口管制「岗位需接触受管制信息」/ 仅限美国公民或绿卡 / 需取得 clearance 或出口许可（"may require" 只是 flag）。证据：`/workspace/realtest/e2e-2026-11-15/p2_fix/`（260 份缓存 JD 前后对比；试跑 2 候选重跑去掉 8 个：原定 6 个 + Salesforce AI Research Incubator（试跑 2 已提交，JD 要求在读研究生）+ REGENT Mission；Category Labs #30 JD 写明本科生也考虑，保留并加 flag）。
+- [ ] 试跑 3：目录 `/workspace/realtest/e2e-2026-11-15/`（进度见下方 checkpoint）
