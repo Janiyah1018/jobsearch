@@ -16,7 +16,8 @@ LOGIN_REQUIRED = "LOGIN_REQUIRED"
 FAILED = "FAILED"
 SUBMITTED = "SUBMITTED"
 BLOCKED = "BLOCKED"  # site bot protection (DataDome, Cloudflare, "access denied", anti-bot submit rejection)
-ALL_STATUSES = {READY_TO_SUBMIT, PENDING, CAPTCHA, LOGIN_REQUIRED, FAILED, SUBMITTED, BLOCKED}
+UNCONFIRMED = "UNCONFIRMED"  # Submit was clicked but no confirmation was seen: 未提交, resubmit_safe=False, never retried
+ALL_STATUSES = {READY_TO_SUBMIT, PENDING, CAPTCHA, LOGIN_REQUIRED, FAILED, SUBMITTED, BLOCKED, UNCONFIRMED}
 
 RYAN_SUBMITTED = "已提交"
 RYAN_PENDING = "待决定"
@@ -29,7 +30,7 @@ def map_status(status: str) -> str:
         return RYAN_SUBMITTED
     if status in (READY_TO_SUBMIT, PENDING):
         return RYAN_PENDING
-    if status in (FAILED, CAPTCHA, LOGIN_REQUIRED, BLOCKED):
+    if status in (FAILED, CAPTCHA, LOGIN_REQUIRED, BLOCKED, UNCONFIRMED):
         return RYAN_NOT_SUBMITTED
     raise ValueError(f"unknown status: {status}")
 

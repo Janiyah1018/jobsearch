@@ -9,7 +9,9 @@ const S = JSON.parse(localStorage.getItem('wd') || '{}');
 if (Q.has('minlen')) S.minlen = +Q.get('minlen');
 if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true};
 if (Q.has('ai')) S.ai = true;
-if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
+if (Q.has('stale')) S.stale = true;
+if (Q.has('noconfirm')) S.noconfirm = true;
+if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
 S.submits = S.submits || 0; S.creates = S.creates || 0;
 const save = () => localStorage.setItem('wd', JSON.stringify(S));
 save();
@@ -143,8 +145,9 @@ function stepHtml(n) {
 }
 function wizard() {
   const n = S.step || 0;
-  h(`<div data-automation-id="progressBar">${STEPS.map((s, i) => `<span ${i === n ? 'data-automation-id="progressBarActiveStep"' : ''}>${s}</span>`).join(' > ')}</div>
-     <h2>${STEPS[n]}</h2><div id="form">${stepHtml(n)}</div>
+  const ai = (n === 5 && S.stale) ? 4 : n;  // stale=1: Review keeps showing "Self Identify" (the Dow Jones retry-loop case)
+  h(`<div data-automation-id="progressBar">${STEPS.map((s, i) => `<span ${i === ai ? 'data-automation-id="progressBarActiveStep"' : ''}>${s}</span>`).join(' > ')}</div>
+     <h2>${STEPS[ai]}</h2><div id="form">${stepHtml(n)}</div>
      <button data-automation-id="pageFooterNextButton">${n === 5 ? 'Submit' : 'Save and Continue'}</button>`);
   wire();
   if (n === 1) {
@@ -158,7 +161,7 @@ function wizard() {
     app.querySelector('input[type=file]').onchange = (e) => { app.querySelector('.fname').textContent = e.target.files[0].name; };
   }
   app.querySelector('[data-automation-id=pageFooterNextButton]').onclick = () => {
-    if (n === 5) { S.submits += 1; save(); h('<h2>Application Submitted</h2><p>Thank you for applying. Your application was successfully submitted.</p>'); return; }
+    if (n === 5) { S.submits += 1; save(); if (S.noconfirm) { h('<p>Processing</p>'); return; } h('<h2>Application Submitted</h2><p>Thank you for applying. Your application was successfully submitted.</p>'); return; }
     const missing = [...app.querySelectorAll('.ff')].filter(c => /\*$/.test(c.querySelector('label').textContent)).filter(c => {
       const i = c.querySelector('input[type=text], textarea'); const b = c.querySelector('button[aria-haspopup]'); const r = c.querySelectorAll('input[type=radio]');
       const cb = c.querySelector('input[type=checkbox]'); const chips = c.querySelector('.chips'); const f = c.querySelector('input[type=file]'); const d = c.querySelectorAll('[data-automation-id$="-input"]');

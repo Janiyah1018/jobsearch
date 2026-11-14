@@ -21,6 +21,7 @@ from .browser import first_page, open_context
 from .answer_planner import AnswerPlanner, Context, extract_resume_text
 from .form_filler import FormFiller
 from .form_reader import Snapshot, locator, read_page
+from .submit_guard import SubmitBlocked, SubmitGuard
 
 log = logging.getLogger("apply.runner")
 LEVER_SKIP_REASON = "Lever is skipped: the platform bot check rejects automated sessions."
@@ -132,6 +133,7 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
         install_submit_guard(page, res.blocked_requests)
     filler = FormFiller(page, ctx.resume_path)
     pending: dict[str, dict] = {}  # field key -> item
+    guard = SubmitGuard(run_dir)  # the only object allowed to click Submit
 
     cur = {"page": page}  # the active tab (an Apply button may open a new one)
 
@@ -146,6 +148,8 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
         res.final_url = pg.url
         res.llm = planner.stats.as_dict()
         res.seconds = round(time.time() - t0, 1)
+        if guard.clicked:
+            res.submit_clicked = True
         if res.submit_clicked and status != rules.SUBMITTED:
             res.resubmit_safe = False
         if status in (rules.FAILED, rules.CAPTCHA, rules.LOGIN_REQUIRED, rules.BLOCKED) and not res.screenshot:
@@ -164,10 +168,11 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
     if workday.is_workday(url):
         try:
             return workday.run_workday(page, url, ctx, planner, res, run_dir, done, submit, confirm_submit,
-                                       credentials, on_account_created, get_verification_link, pending, prefer_signin=prefer_signin)
+                                       credentials, on_account_created, get_verification_link, pending, prefer_signin=prefer_signin,
+                                       guard=guard)
         except Exception as e:  # never leave an unknown state: a clicked Submit is not provably unsubmitted
             log.exception("workday run crashed")
-            return done(rules.FAILED, f"workday crash: {e!r}"[:400])
+            return done(rules.UNCONFIRMED if guard.clicked else rules.FAILED, f"workday crash: {e!r}"[:400])
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=45000)
     except Exception as e:
@@ -257,18 +262,25 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
                 if pending:
                     res.errors.append("submit=True but pending items remain; not submitting")
                     return done(rules.PENDING)
+                if guard.locked:
+                    res.resubmit_safe = False
+                    return done(rules.FAILED, f"{guard.lock.name} lock exists: Submit was clicked before for this job; not resubmitting")
                 if confirm_submit is not None:
                     res.pending_items = list(pending.values())
                     if not confirm_submit(res, page):
                         res.errors.append("submit declined at final review gate")
                         return done(rules.PENDING)
+                guard.approve("final page gate passed")
                 return _submit(page, before, res, run_dir, done, get_verification_code, captcha_wait_s,
-                               job_label=(ctx.job_context or "").split("\n", 1)[0][:200])
+                               job_label=(ctx.job_context or "").split("\n", 1)[0][:200], guard=guard)
 
             btn = before.nav_button()
             if not btn:
                 res.errors.append(f"no Next/Submit button found on page {page_no}")
                 return done(rules.FAILED)
+            if btn.kind == "submit":  # only _submit() via the guard may press Submit
+                res.errors.append(f"page {page_no}: the only navigation button is Submit but the page is not final; not clicking")
+                return done(rules.PENDING if pending else rules.FAILED)
             locator(page, btn.frame_index, btn.apply_id).click(timeout=10000)
             _wait_settle(page)
             after = read_page(page)
@@ -398,7 +410,8 @@ def _confirmation_shot(page, run_dir: Path, res: RunResult, job_label: str) -> s
 
 
 def _submit(page, snap: Snapshot, res: RunResult, run_dir: Path, done, get_code=None,
-            captcha_wait_s: int = 0, timeout_s: int = 45, job_label: str = "") -> RunResult:
+            captcha_wait_s: int = 0, timeout_s: int = 45, job_label: str = "",
+            guard: Optional[SubmitGuard] = None) -> RunResult:
     """Click Submit once, then watch for confirmation, an email code prompt, a captcha, or validation errors.
 
     get_code(since_epoch, length) -> code | None   (e.g. email_codes.wait_for_code)
@@ -408,11 +421,19 @@ def _submit(page, snap: Snapshot, res: RunResult, run_dir: Path, done, get_code=
     if not btn:
         res.errors.append("submit button not found")
         return done(rules.FAILED)
+    if guard is None:
+        raise SubmitBlocked("_submit needs the run's SubmitGuard")
     before_text = snap.text + " " + snap.title
     submit_epoch = time.time()
+    try:
+        guard.click_submit(locator(page, btn.frame_index, btn.apply_id))
+    except SubmitBlocked as e:
+        if not guard.clicked:
+            return done(rules.FAILED, f"Submit refused by the guard: {e}")
+    except Exception as e:  # lock already written: the click may have gone through
+        log.warning("Submit click raised: %s", e)
     res.submit_clicked = True
     res.submit_clicked_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    locator(page, btn.frame_index, btn.apply_id).click(timeout=10000)
     deadline = time.time() + timeout_s
     code_entered = False
     captcha_seen = False
@@ -463,7 +484,10 @@ def _submit(page, snap: Snapshot, res: RunResult, run_dir: Path, done, get_code=
             res.errors.append(f"email verification code entered ({how})")
             page.wait_for_timeout(800)
             resubmit = next((b for b in reversed(after.buttons) if b.kind == "submit"), btn)
-            locator(page, resubmit.frame_index, resubmit.apply_id).click(timeout=10000)
+            try:
+                guard.click_submit(locator(page, resubmit.frame_index, resubmit.apply_id), continuation=True)
+            except SubmitBlocked as e:
+                return done(rules.UNCONFIRMED, f"code entered but the continuation click was refused: {e}")
             code_entered = True
             deadline = time.time() + timeout_s
             continue
@@ -474,12 +498,12 @@ def _submit(page, snap: Snapshot, res: RunResult, run_dir: Path, done, get_code=
         errs = after.page_errors + [f"{f.label}: {e}" for f in after.fields for e in f.errors]
         if errs and after.is_final and not code_entered and not captcha_seen:
             res.errors.append("validation errors after submit (not retried): " + "; ".join(errs[:6]))
-            return done(rules.FAILED)
+            return done(rules.UNCONFIRMED)
     if captcha_seen:
         res.errors.append("captcha not solved / no confirmation within the wait window")
         return done(rules.CAPTCHA)
     res.errors.append("no confirmation detected after submit; state unclear, do not resubmit")
-    return done(rules.FAILED)
+    return done(rules.UNCONFIRMED)
 
 
 def build_context(resume: str, role_category: str, all_info: Optional[str] = None, form_answers: Optional[str] = None,

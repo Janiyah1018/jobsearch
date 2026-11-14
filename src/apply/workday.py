@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 from . import rules
 from .accounts import Credentials, generate_password, is_password_rejection, shared_credentials
 from .form_reader import Field, Snapshot
+from .submit_guard import SubmitBlocked, SubmitGuard
 
 log = logging.getLogger("apply.workday")
 
@@ -37,6 +38,34 @@ NEEDS_VERIFY = re.compile(r"verif(y|ication).{0,60}(email|account)|(email|accoun
 LOCKED = re.compile(r"account (is |has been )?locked|too many (failed|unsuccessful) attempts", re.I)
 MAX_STEPS = 12
 MAX_RETRIES = 3
+FOOTER_NEXT = 'button[data-automation-id="pageFooterNextButton"]'
+WD_COMPLETED_URL = re.compile(r"/jobTasks/completed/application", re.I)
+CONFIRM_WAIT_S = 45
+
+
+def on_review(page) -> bool:
+    """True when the wizard is on its Review step (active step / page heading 'Review', or the footer button reads Submit).
+    Re-checked right before every footer click: on Review that button IS Submit."""
+    try:
+        t = page.locator(A("progressBarActiveStep")).first
+        if t.count() and re.search(r"^\s*review\b", t.inner_text(timeout=1500) or "", re.I):
+            return True
+    except Exception:
+        pass
+    try:
+        if any(re.fullmatch(r"\s*review\s*", x or "", re.I) for x in page.locator("h2").all_inner_texts()):
+            return True
+    except Exception:
+        pass
+    return footer_is_submit(page)
+
+
+def footer_is_submit(page) -> bool:
+    try:
+        loc = page.locator(FOOTER_NEXT)
+        return any(re.fullmatch(r"\s*submit\s*", t or "", re.I) for t in loc.all_inner_texts())
+    except Exception:
+        return False
 
 _WD_TRANSIENT = re.compile(r"something went wrong|please refresh the page|error code:\s*VPS\|", re.I)
 
@@ -771,11 +800,63 @@ def _maybe_submitted(page, res, run_dir, ctx, done):
 
 
 # ------------------------------------------------------------------ main loop
+def _submit_review(page, ctx, res, run_dir: Path, done, guard: SubmitGuard, confirm_submit, pending: dict):
+    """Review page -> final gate -> the single guarded Submit click -> wait for confirmation (URL or text)."""
+    if guard.locked:
+        res.resubmit_safe = False
+        return done(rules.FAILED, f"{guard.lock.name} lock exists: Submit was clicked before for this job; not resubmitting")
+    if confirm_submit is not None:
+        res.pending_items = list(pending.values())
+        if not confirm_submit(res, page):
+            return done(rules.PENDING, "submit declined at final review gate")
+    if not on_review(page):
+        return done(rules.PENDING, "final gate passed but the page is no longer the Review step; not clicking")
+    guard.approve("Workday review gate passed")
+    try:
+        guard.click_submit(page.locator(FOOTER_NEXT))
+    except SubmitBlocked as e:
+        if not guard.clicked:
+            return done(rules.FAILED, f"Submit refused by the guard: {e}")
+    except Exception as e:  # click raised after the lock was written: outcome unknown
+        log.warning("Submit click raised: %s", e)
+    if guard.clicked:
+        res.submit_clicked = True
+        res.submit_clicked_at = time.strftime("%Y-%m-%d %H:%M:%S")
+    return _await_confirmation(page, ctx, res, run_dir, done)
+
+
+def _await_confirmation(page, ctx, res, run_dir: Path, done, wait_s: Optional[int] = None):
+    """After the one Submit click: SUBMITTED only on the completed-application URL or a confirmation text.
+    Anything else is UNCONFIRMED (未提交, resubmit_safe=False) and is never retried."""
+    from .runner import _confirmation_shot
+    _settle(page, 2000)
+    deadline = time.time() + (CONFIRM_WAIT_S if wait_s is None else wait_s)
+    body, m = "", None
+    while True:
+        body = _body_text(page)
+        m = WD_CONFIRM.search(body)
+        if m or WD_COMPLETED_URL.search(page.url or ""):
+            break
+        if (cp := _captcha(page)):
+            return done(rules.CAPTCHA, f"{cp} after clicking Submit; not retried (state unclear, do not resubmit)")
+        if time.time() >= deadline:
+            res.errors.append(f"no confirmation after Submit: {(_errors(page) or [body[:200]])[0][:200]}")
+            return done(rules.UNCONFIRMED, "Submit clicked but no confirmation URL/text; UNCONFIRMED, never retried")
+        page.wait_for_timeout(1500)
+    res.submitted = True
+    res.confirmation_text = m.group(0) if m else "Application Submitted (completed-application URL)"
+    res.confirmation_excerpt = re.sub(r"\s+", " ", body[max(0, m.start() - 200): m.end() + 300] if m else body[:500])[:600]
+    res.screenshot = _confirmation_shot(page, run_dir, res, (ctx.job_context or "").split("\n", 1)[0][:200])
+    return done(rules.SUBMITTED)
+
+
 def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: bool, confirm_submit=None,
                 creds: Optional[Credentials] = None, on_account_created=None, get_verification_link=None,
-                pending: Optional[dict] = None, prefer_signin: bool = False):
-    """Called by runner.run_application for Workday URLs; uses the runner's RunResult and done()."""
-    from .runner import _confirmation_shot, _shot
+                pending: Optional[dict] = None, prefer_signin: bool = False, guard: Optional[SubmitGuard] = None):
+    """Called by runner.run_application for Workday URLs; uses the runner's RunResult and done().
+    Submit is only ever clicked by guard.click_submit() from _submit_review()."""
+    from .runner import _shot
+    guard = guard or SubmitGuard(run_dir)
     creds = creds or shared_credentials()
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=45000)
@@ -860,7 +941,7 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                                              "reason": "third-party assessment in a popup (may ask SSN / date of birth); Ryan completes it, then Review → Submit"}
             _shot(page, run_dir, f"pending-step{step_no}")
             return done(rules.PENDING, f"Workday step '{step}' needs a third-party {what}; draft saved, not submitted")
-        if is_review:
+        if is_review or on_review(page):
             info["final"] = True
             res.final_page_reached = True
             if pending:
@@ -868,37 +949,13 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 return done(rules.PENDING)
             if not submit:
                 return done(rules.READY_TO_SUBMIT)
-            if confirm_submit is not None:
-                res.pending_items = list(pending.values())
-                if not confirm_submit(res, page):
-                    return done(rules.PENDING, "submit declined at final review gate")
-            res.submit_clicked = True
-            res.submit_clicked_at = time.strftime("%Y-%m-%d %H:%M:%S")
-            nxt.click(timeout=10000)
-            _settle(page, 3000)
-            for _ in range(10):
-                body = _body_text(page)
-                if WD_CONFIRM.search(body):
-                    break
-                if (cp := _captcha(page)):
-                    return done(rules.CAPTCHA, f"{cp} after clicking Submit; not retried")
-                page.wait_for_timeout(1500)
-            body = _body_text(page)
-            m = WD_CONFIRM.search(body)
-            if not m:
-                res.errors.append(f"no confirmation after Submit: {(_errors(page) or [body[:200]])[0][:200]}")
-                return done(rules.FAILED)
-            res.submitted = True
-            res.confirmation_text = m.group(0)
-            res.confirmation_excerpt = re.sub(r"\s+", " ", body[max(0, m.start() - 200): m.end() + 300])[:600]
-            res.screenshot = _confirmation_shot(page, run_dir, res, (ctx.job_context or "").split("\n", 1)[0][:200])
-            return done(rules.SUBMITTED)
+            return _submit_review(page, ctx, res, run_dir, done, guard, confirm_submit, pending)
         if not entries_done and re.search(r"experience", step, re.I):
             res.pages[-1]["entries"] = setup_entries(page, ctx.resume_path)
             entries_done = True
             snap, step = read_step(page)
         history: list[str] = []
-        advanced = False
+        advanced = to_review = False
         for attempt in range(MAX_RETRIES + 1):
             info["attempts"] = attempt + 1
             harvest_options(page, snap)
@@ -932,6 +989,10 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                     continue
                 res.errors.append(f"Next/Save and Continue not visible on '{before_step}'")
                 return done(rules.FAILED, f"Next button missing on Workday step '{before_step}'")
+            if on_review(page):  # the footer button is Submit now: never click it here; go to the Review gate
+                history.append(f"'{before_step}' turned out to be Review; handing over to the Review gate")
+                to_review = True
+                break
             try:
                 nxt.click(timeout=10000)
             except Exception as e:
@@ -955,6 +1016,8 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 break
             history.append(f"clicked Save and Continue but stayed on '{before_step}'. errors: {errs[:10]}")
             snap = new_snap
+        if to_review:
+            continue
         if not advanced:
             res.errors.append(f"Workday step '{step}' did not advance: {history[-1][:400]}")
             return done(rules.FAILED)
