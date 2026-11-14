@@ -98,6 +98,17 @@ def _wait_wizard_ready(page, timeout_ms: int = 20000) -> bool:
         return bool(page.locator('button[data-automation-id="pageFooterNextButton"]').count())
 
 
+def _step_heading(page) -> str:
+    """Active step name (same rule as read_step: progress-bar step, else the page heading), without re-tagging fields."""
+    try:
+        return page.evaluate("""() => { const c = s => (s || '').replace(/\\s+/g, ' ').trim();
+            const st = document.querySelector('[data-automation-id="progressBarActiveStep"]');
+            const h = document.querySelector('h2, [data-automation-id="pageHeader"]');
+            return c(st ? st.innerText : '') || c(h ? h.innerText : ''); }""") or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def is_workday(url: str) -> bool:
     return bool(WORKDAY_URL.search(url or ""))
 
@@ -214,11 +225,42 @@ def _fill_input(page, sel: str, value: str) -> bool:
         return False
 
 
-def _submit_auth(page, label: str, aid: str) -> None:
-    # Workday often lays a transparent click_filter div over the real button
-    if not _click_any(page, [f'{A("click_filter")}[aria-label="{label}"]', f'button{A(aid)}', A(aid),
-                             f'button:has-text("{label}")']):
+def _submit_auth(page, label: str, aid: str, variant: int = 0) -> None:
+    """Click the account form's submit. variant 0: the click_filter overlay Workday lays over the button, then the button;
+    1: the real button, then Enter in the last password box; 2: a DOM click on the button (when an overlay swallows
+    pointer clicks). Used again only when the previous click visibly did nothing (Salesforce 2026-11-14)."""
+    if variant == 0:
+        if not _click_any(page, [f'{A("click_filter")}[aria-label="{label}"]', f'button{A(aid)}', A(aid),
+                                 f'button:has-text("{label}")']):
+            page.keyboard.press("Enter")
+        return
+    if variant == 1:
+        if not _click_any(page, [f'button{A(aid)}', f'button:has-text("{label}")']):
+            try:
+                page.locator(f'input{A("verifyPassword")}, input{A("password")}').last.press("Enter")
+            except Exception:
+                page.keyboard.press("Enter")
+        return
+    try:
+        page.evaluate("""([aid, label]) => { const b = document.querySelector(`button[data-automation-id="${aid}"]`)
+            || [...document.querySelectorAll('button,[role=button]')].find(e => (e.innerText || '').trim() === label);
+            if (b) b.click(); return !!b; }""", [aid, label])
+    except Exception:
         page.keyboard.press("Enter")
+
+
+def _wait_state_change(page, current: str, timeout_ms: int = 8000) -> str:
+    """Poll page_state until it leaves `current` or an error shows (slow tenants answer Create Account after seconds)."""
+    waited = 0
+    st = page_state(page)
+    while st == current and not _errors(page) and waited < timeout_ms:
+        page.wait_for_timeout(1000)
+        waited += 1000
+        st = page_state(page)
+    return st
+
+
+CREATE_NOOP_RETRIES = 2  # Create Account clicked, no error, still the same form: click again this many times
 
 
 class AuthOutcome:
@@ -251,6 +293,7 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
         unconfirmed = None
 
     verify_since: Optional[float] = None
+    create_noop = 0
     host = tenant_host(page.url)
     signin_failures = 0
     for _ in range(max_rounds):
@@ -301,10 +344,13 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
                     pass
             tried_create = True
             t_click = time.time()
-            _submit_auth(page, "Create Account", "createAccountSubmitButton")
+            _submit_auth(page, "Create Account", "createAccountSubmitButton", variant=create_noop)
             _settle(page, 1500)
             errs = " ".join(_errors(page))
             after = page_state(page)
+            if after == "create" and not errs.strip():
+                after = _wait_state_change(page, "create", 8000)
+                errs = " ".join(_errors(page))
             if ACCOUNT_EXISTS.search(errs + " " + (_body_text(page) if after == "create" else "")):
                 log.info("Workday account already exists -> sign in")
                 _click_any(page, [A("signInLink"), 'button:has-text("Sign In")', 'a:has-text("Sign In")'])
@@ -319,6 +365,19 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
                 tried_generated = True
                 log.info("shared password rejected for complexity; using a %s password", creds.source)
                 continue
+            if after == "create" and not errs.strip():
+                # the click did nothing visible (Salesforce 2026-11-14 run 1): click again another way; then, since a
+                # silent click may still have created the account, try signing in once before giving up
+                if create_noop < CREATE_NOOP_RETRIES:
+                    create_noop += 1
+                    log.info("Create Account click had no visible effect; retrying (%s/%s)", create_noop, CREATE_NOOP_RETRIES)
+                    continue
+                unconfirmed = creds
+                verify_since = t_click
+                if not prefer_signin and _click_any(page, [A("signInLink"), 'button:has-text("Sign In")', 'a:has-text("Sign In")']):
+                    log.info("Create Account still had no effect; trying Sign In with the same credentials")
+                    prefer_signin = True
+                    continue
             if after == "create":
                 return AuthOutcome(False, rules.FAILED, f"Create Account did not go through: {errs[:200] or 'no error shown'}", created)
             if after not in ("wizard", "verify_sent", "signin", "email_choice"):
@@ -484,14 +543,59 @@ def read_step(page) -> tuple[Snapshot, str]:
 
 
 def _open_listbox(page, key: str):
-    page.locator(f'[data-wd-key="{key}"] button[aria-haspopup="listbox"]').first.click(timeout=5000)
+    btn = page.locator(f'[data-wd-key="{key}"] button[aria-haspopup="listbox"]').first
+    try:
+        btn.click(timeout=5000)
+    except Exception as e:  # noqa: BLE001
+        if not _is_click_blocked(e):
+            raise
+        dismiss_popups(page)
+        btn.click(timeout=3000, force=True)
     page.wait_for_timeout(400)
     return page.locator('[role="listbox"]:visible [role="option"]')
 
 
+_OPEN_POPUP = '[role="listbox"]:visible, [data-automation-id="menuItem"]:visible, [data-automation-id="promptOption"]:visible'
+
+
+def dismiss_popups(page) -> bool:
+    """Close a dropdown / prompt list left open by the previous field. Its menu items sit on top of the next field and
+    swallow the click (Salesforce Field of Study 2026-11-14: 'li menuItem intercepts pointer events', 5 s timeouts)."""
+    try:
+        for _ in range(2):
+            if not page.locator(_OPEN_POPUP).count():
+                return True
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(200)
+        if page.locator(_OPEN_POPUP).count():
+            hd = page.locator("h2, [data-automation-id=\"pageHeader\"]").first
+            if hd.count():
+                hd.click(timeout=1500, force=True)
+            else:
+                page.mouse.click(5, 5)
+            page.wait_for_timeout(250)
+        return not page.locator(_OPEN_POPUP).count()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _is_click_blocked(e: Exception) -> bool:
+    t = str(e)
+    return "Timeout" in t or "intercepts pointer events" in t or "not visible" in t or "detached" in t
+
+
 def _open_prompt(page, key: str):
     inp = page.locator(f'[data-wd-key="{key}"] input').first
-    inp.click(timeout=5000)
+    try:
+        inp.click(timeout=5000)
+    except Exception as e:  # noqa: BLE001
+        if not _is_click_blocked(e):
+            raise
+        dismiss_popups(page)
+        try:
+            inp.click(timeout=3000)
+        except Exception:  # noqa: BLE001
+            inp.click(timeout=3000, force=True)
     page.wait_for_timeout(500)
     return inp, page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
 
@@ -644,7 +748,14 @@ class WorkdayFiller:
             if not f or a.action in ("skip", "pending"):
                 continue
             try:
-                out.append(self._one(f, a))
+                try:
+                    out.append(self._one(f, a))
+                except Exception as e1:  # noqa: BLE001
+                    if not _is_click_blocked(e1):
+                        raise
+                    # an open list from the previous field covers this one: close it and try this field once more
+                    dismiss_popups(self.page)
+                    out.append(self._one(f, a))
             except Exception as e:
                 kept = already_has_value(f, a)
                 if kept is not None:
@@ -652,6 +763,7 @@ class WorkdayFiller:
                 else:
                     out.append(FillResultWD(f, a.action, a.value, False, note=f"error: {str(e)[:160]}"))
             self.page.wait_for_timeout(150)
+        dismiss_popups(self.page)
         return out
 
     def _one(self, f: Field, a) -> FillResultWD:
@@ -794,8 +906,8 @@ class WorkdayFiller:
                 continue
             before = self._chips(c)
             opts.nth(i).click(timeout=4000)
-            page.wait_for_timeout(700)
-            if self._chips(c) == before:  # a category: choose the leaf
+            self._wait_chips(c, before, texts)
+            if self._chips(c) == before and self._visible_options() not in ([], texts):  # a category: choose the leaf
                 sub = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
                 st = [t.strip() for t in sub.all_inner_texts()]
                 j = _best(st, w)  # no "Other" / first-leaf fallback: an unmatched category leaves the field unconfirmed
@@ -804,6 +916,7 @@ class WorkdayFiller:
                     sub.nth(j).click(timeout=4000)
                     page.wait_for_timeout(600)
             page.keyboard.press("Escape")
+            self._wait_chips(c, before, None, 1500)
             chips = self._chips(c)
             if chips != before:
                 picked.append(chips[-1] if chips else w)
@@ -833,8 +946,8 @@ class WorkdayFiller:
             return None
         before = self._chips(c)
         opts.nth(i).click(timeout=4000)
-        page.wait_for_timeout(700)
-        if self._chips(c) == before:  # a category: choose a safe leaf
+        self._wait_chips(c, before, texts)
+        if self._chips(c) == before and self._visible_options() not in ([], texts):  # a category: choose a safe leaf
             sub = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
             st = [t.strip() for t in sub.all_inner_texts()]
             if source:
@@ -848,6 +961,7 @@ class WorkdayFiller:
             sub.nth(st.index(leaf)).click(timeout=4000)
             page.wait_for_timeout(600)
         page.keyboard.press("Escape")
+        self._wait_chips(c, before, None, 1500)
         chips = self._chips(c)
         return chips[-1] if chips != before and chips else None
 
@@ -872,10 +986,34 @@ class WorkdayFiller:
         note = "" if ok else (f"wrong source selected: {bad}" if bad else f"no safe source option (tried {tried})")
         return FillResultWD(f, a.action, a.value, ok, ", ".join(chips), note)
 
+    _OPTS = '[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible'
+
+    def _visible_options(self) -> list[str]:
+        try:
+            return [t.strip() for t in self.page.locator(self._OPTS).all_inner_texts()]
+        except Exception:  # noqa: BLE001
+            return []
+
+    def _wait_chips(self, c, before: list[str], before_opts: Optional[list[str]] = None, timeout_ms: int = 3000) -> None:
+        """Workday renders the chip a moment after the option click (SWIB school chip 'unconfirmed' 2026-11-14), and a
+        multiselect list can stay open after a pick. Wait until the chips change, or the option list is REPLACED by a
+        category's leaves; an unchanged open list is not a category (re-clicking the same leaf would toggle it off)."""
+        waited = 0
+        self.page.wait_for_timeout(400)
+        while waited < timeout_ms:
+            if self._chips(c) != before:
+                return
+            now = self._visible_options()
+            if before_opts is not None and now and now != before_opts:
+                self.page.wait_for_timeout(300)  # leaves of a category, unless the chip lands right now
+                return
+            self.page.wait_for_timeout(300)
+            waited += 300
+
     @staticmethod
     def _chips(c) -> list[str]:
         try:
-            return [t.strip() for t in c.locator('[data-automation-id="selectedItem"]').all_inner_texts() if t.strip()]
+            return rules.unique_chips(c.locator('[data-automation-id="selectedItem"]').all_inner_texts())
         except Exception:
             return []
 
@@ -1216,9 +1354,21 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 elif a.action != "skip":
                     pending.pop(pk, None)
             results = filler.apply(snap, actions)
+            bad = [r for r in results if not r.ok]
+            moved = _step_heading(page) if bad else ""
+            if bad and moved and moved != step:
+                # the wizard moved on while we were (re)filling the old step (late advance after the previous Next):
+                # these failures belong to a page that is gone. Keep them as stale (the final gate ignores them; the
+                # earlier attempt's answers stand) and continue with the new step. Vanderlande 2026-11-14 run 1/2.
+                for r in results:
+                    res.filled.append({"page": step_no, "step": step, "attempt": attempt + 1, **r.as_dict(),
+                                       **({"stale": True} if not r.ok else {})})
+                history.append(f"attempt {attempt + 1}: page advanced to '{moved}' during the fill; {len(bad)} late fills dropped")
+                advanced = info["advanced"] = True
+                info["late_advance"] = True
+                break
             for r in results:
                 res.filled.append({"page": step_no, "step": step, "attempt": attempt + 1, **r.as_dict()})
-            bad = [r for r in results if not r.ok]
             history.append(f"attempt {attempt + 1}: {len(results)} filled, {len(bad)} mismatches: "
                            + "; ".join(f"{r.label[:60]} -> {r.note or r.actual}" for r in bad)[:800])
             if any(p["required"] and p["step"] == step for p in pending.values()):
@@ -1227,6 +1377,11 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 return done(rules.PENDING)
             # pre-page-turn sweep on a FRESH read of this step: every required field (in every entry block) must hold a value
             fresh, fstep = read_step(page)
+            if fstep and fstep != step:
+                # already on another step: never press Save and Continue on a step nobody has read yet
+                history.append(f"after the fill the page shows '{fstep}', not '{step}': treating as advanced")
+                advanced = info["advanced"] = True
+                break
             if fstep == step:
                 missing = [f for f in fresh.fields if f.required and not str(f.value or "").strip()
                            and f"{step}:{f.label}:{f.entry_index}" not in pending]

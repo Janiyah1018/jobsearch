@@ -64,6 +64,9 @@ def _superseded(latest: dict[tuple, dict]) -> set[tuple]:
 
 def gate_problems(filled: Iterable[dict], pending: dict) -> list[str]:
     problems: list[str] = []
+    # fills that failed because the wizard had already moved to the next step (late advance) belong to a page that
+    # is gone; the earlier attempt's answers for that step stand
+    filled = [e for e in (filled or []) if not e.get("stale")]
     for p in (pending or {}).values():
         if p.get("required"):
             where = p.get("step") or f"page {p.get('page')}"
