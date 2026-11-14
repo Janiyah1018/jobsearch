@@ -395,6 +395,7 @@ _READ_JS = r"""
   let n = 0;
   const all = [...document.querySelectorAll('[data-automation-id^="formField-"]')].filter(vis)
     .filter(c => !c.parentElement.closest('[data-automation-id^="formField-"]'));
+  const heads = [...document.querySelectorAll('h2, h3, h4, h5, [role=heading]')].filter(vis);
   for (const c of all) {
     const key = 'wd' + (n++);
     c.setAttribute('data-wd-key', key);
@@ -423,7 +424,11 @@ _READ_JS = r"""
     }
     else if (lb) { type = 'select'; value = clean(lb.innerText); if (/^select one$/i.test(value)) value = ''; }
     else if (prompt) { type = 'combobox'; extra.multi = true; extra.wd_prompt = true;
-      value = clean([...c.querySelectorAll('[data-automation-id="selectedItem"],[data-automation-id="selectedItemList"] li')].map(e => e.innerText).join(', ')); }
+      // each chip shows up as selectedItem AND as its selectedItemList <li>: keep every choice once (Salesforce read
+      // 'Indeed, Indeed' / a doubled Country Phone Code, which looked like a duplicate chip)
+      let chipEls = [...c.querySelectorAll('[data-automation-id="selectedItem"]')];
+      if (!chipEls.length) chipEls = [...c.querySelectorAll('[data-automation-id="selectedItemList"] li')];
+      value = [...new Set(chipEls.map(e => clean(e.innerText)).filter(Boolean))].join(', '); }
     else if (radios.length) { type = 'radio'; options = radios.map(labelFor); const ch = radios.find(r => r.checked); value = ch ? labelFor(ch) : ''; }
     else if (checks.length > 1) { type = 'checkbox_group'; options = checks.map(labelFor); value = checks.filter(x => x.checked).map(labelFor).join(', '); }
     else if (checks.length === 1) { type = 'checkbox'; value = checks[0].checked ? 'checked' : '';
@@ -439,7 +444,13 @@ _READ_JS = r"""
       p = p.parentElement;
     }
     const errs = [...c.querySelectorAll('[data-automation-id="errorMessage"],[data-automation-id="inputAlert"]')].map(e => clean(e.innerText)).filter(Boolean);
-    out.push({key, aid, type, label: label.slice(0, 600), required, value: clean(value).slice(0, 400), options, extra, input_type, placeholder, section, errors: errs});
+    // group = the last visible heading before the field ("Preferred Name" vs the legal First Name with the same label)
+    let group = '';
+    for (const hd of heads) { if (hd.contains(c) || c.contains(hd)) continue;
+      if (hd.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) group = clean(hd.innerText); else break; }
+    const ids = [...c.querySelectorAll('input,textarea,button')].map(e => (e.id || '') + ' ' + (e.name || '')).join(' ');
+    extra.group = group.slice(0, 80);
+    out.push({key, aid: aid + (/prefer/i.test(ids) && !/prefer/i.test(aid) ? ' preferred' : ''), type, label: label.slice(0, 600), required, value: clean(value).slice(0, 400), options, extra, input_type, placeholder, section, errors: errs});
   }
   const step = document.querySelector('[data-automation-id="progressBarActiveStep"]');
   const h = document.querySelector('h2, [data-automation-id="pageHeader"]');
@@ -566,7 +577,8 @@ def already_has_value(f: Field, a) -> Optional[str]:
         w = str(w).strip()
         if not w:
             continue
-        if _best([have], w) is None and _norm(w) not in _norm(have):
+        if _best([have], w) is None and _norm(w) not in _norm(have) \
+                and not any(rules.same_choice(h, w) for h in have.split(", ")):
             return None
     return have
 
@@ -761,6 +773,10 @@ class WorkdayFiller:
             have = self._chips(c)
             if _best(have, w) is not None:  # already selected (retry / prefilled): never add a duplicate
                 picked.append(have[_best(have, w)])
+                continue
+            same = next((h for h in have if rules.same_choice(h, w)), None)
+            if same:  # 'United States (+1)' vs chip 'United States of America (+1)': same choice, never a second chip
+                picked.append(same)
                 continue
             inp, opts = _open_prompt(page, f.key)
             texts = [t.strip() for t in opts.all_inner_texts()]

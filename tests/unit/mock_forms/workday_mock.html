@@ -15,7 +15,13 @@ if (Q.has('src51')) S.src51 = true;
 if (Q.has('noml')) S.noml = true;
 if (Q.has('dupadd')) S.dupadd = true;
 if (Q.has('extrareq')) S.extrareq = true;
-if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('noml')) S.noml = true; if (Q.has('dupadd')) S.dupadd = true; if (Q.has('extrareq')) S.extrareq = true; if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
+if (Q.has('pref')) S.pref = true;
+if (Q.has('badphone')) S.badphone = true;
+if (Q.has('newq')) S.newq = true;
+if (Q.has('openlist')) S.openlist = true;
+if (Q.has('slowstep')) S.slowstep = +Q.get('slowstep');
+if (Q.has('createnoop')) S.createnoop = +Q.get('createnoop');
+if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('noml')) S.noml = true; if (Q.has('dupadd')) S.dupadd = true; if (Q.has('extrareq')) S.extrareq = true; if (Q.has('pref')) S.pref = true; if (Q.has('badphone')) S.badphone = true; if (Q.has('newq')) S.newq = true; if (Q.has('openlist')) S.openlist = true; if (Q.has('slowstep')) S.slowstep = +Q.get('slowstep'); if (Q.has('createnoop')) S.createnoop = +Q.get('createnoop'); if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
 S.submits = S.submits || 0; S.creates = S.creates || 0;
 const save = () => localStorage.setItem('wd', JSON.stringify(S));
 save();
@@ -61,7 +67,8 @@ function create() {
     <span class="ovl"><button data-automation-id="createAccountSubmitButton">Create Account</button><div data-automation-id="click_filter" aria-label="Create Account"></div></span>
     <button data-automation-id="signInLink">Sign In</button>`);
   app.querySelector('[data-automation-id=signInLink]').onclick = () => signin();
-  app.querySelector('[data-automation-id=click_filter]').onclick = () => {
+  const doCreate = () => {
+    if (S.createnoop > 0) { S.createnoop -= 1; S.noopClicks = (S.noopClicks || 0) + 1; save(); return; }  // click swallowed, no error
     const em = app.querySelector('[data-automation-id=email]').value, pw = app.querySelector('[data-automation-id=password]').value,
           pv = app.querySelector('[data-automation-id=verifyPassword]').value, cb = app.querySelector('[data-automation-id=createAccountCheckbox]').checked;
     if (app.querySelector('[data-automation-id=beecatcher]').value) { S.bot = true; save(); }
@@ -73,6 +80,8 @@ function create() {
     window.__verifyUrl = location.origin + '/acme/activate/tok123';
     h(`<h2>Verify your account</h2><p>We sent a verification email to ${em}. Please check your email and click the link to activate your account.</p>`);
   };
+  app.querySelector('[data-automation-id=click_filter]').onclick = doCreate;
+  app.querySelector('[data-automation-id=createAccountSubmitButton]').onclick = doCreate;
 }
 // ---------------------------------------------------------------- wizard widgets
 function ff(aid, label, req, inner) {
@@ -80,15 +89,19 @@ function ff(aid, label, req, inner) {
 }
 const esc = (o) => JSON.stringify(o).replace(/'/g, '&#39;');
 const listbox = (opts) => `<button aria-haspopup="listbox" data-opts='${esc(opts)}'>Select One</button>`;
-const prompt = (tree) => `<div data-automation-id="multiselectInputContainer" data-tree='${esc(tree)}'><input data-automation-id="searchBox" placeholder="Search"></div><div class="chips"></div>`;
+const prompt = (tree, pre) => `<div data-automation-id="multiselectInputContainer" data-tree='${esc(tree)}'><input data-automation-id="searchBox" placeholder="Search"></div><div class="chips">${(pre || []).map(x => `<ul data-automation-id="selectedItemList"><li><div data-automation-id="selectedItem">${x}</div></li></ul>`).join('')}</div>`;
 const dateW = (parts) => `<div data-automation-id="dateInputWrapper">` + parts.map(p => `<input data-automation-id="dateSection${p}-input" maxlength="${p === 'Year' ? 4 : 2}" size="4">`).join('/') + `</div>`;
 function closeLists() { document.querySelectorAll('.lb').forEach(e => e.remove()); }
+// a menu left open over the whole form (Salesforce: 'li menuItem intercepts pointer events'); Escape closes it
+function stickyMenu() { const m = document.createElement('ul'); m.className = 'lb sticky'; m.setAttribute('role', 'listbox');
+  m.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(255,255,255,0.01);margin:0';
+  m.innerHTML = '<li role="option" data-automation-id="menuItem">Stuck menu</li>'; document.body.appendChild(m); }
 function wire() {
   app.querySelectorAll('button[aria-haspopup=listbox]').forEach(b => b.onclick = () => {
     closeLists();
     const ul = document.createElement('ul'); ul.className = 'lb'; ul.setAttribute('role', 'listbox');
     for (const o of JSON.parse(b.dataset.opts)) { const li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = o;
-      li.onclick = () => { b.textContent = o; closeLists(); }; ul.appendChild(li); }
+      li.onclick = () => { b.textContent = o; closeLists(); if (S.openlist && !S.overlayShown) { S.overlayShown = true; stickyMenu(); } }; ul.appendChild(li); }
     b.after(ul);
   });
   app.querySelectorAll('[data-automation-id=multiselectInputContainer]').forEach(c => {
@@ -131,6 +144,10 @@ function stepHtml(n) {
     + ff('candidateIsPreviousWorker', 'Have you previously worked for Acme?', true,
          '<input type="radio" name="pw" id="pw1" value="true"><label for="pw1">Yes</label><input type="radio" name="pw" id="pw2" value="false"><label for="pw2">No</label>')
     + ff('legalName--firstName', 'First Name', true, '<input type="text">') + ff('legalName--lastName', 'Last Name', true, '<input type="text">')
+    + (S.pref ? ff('preferredCheck', 'I have a preferred name', false, '<input type="checkbox" id="pc" checked><label for="pc">I have a preferred name</label>')
+         + '<h3>Preferred Name</h3>' + ff('preferredName--firstName', 'First Name', true, '<input type="text" value="LinFeng">')
+         + ff('preferredName--lastName', 'Last Name', true, '<input type="text" value="Zhou">')
+         + '<h3>Phone</h3>' + ff('phoneNumber--countryPhoneCode', 'Country Phone Code', true, prompt(['United States of America (+1)', 'Canada (+1)'], ['United States of America (+1)'])) : '')
     + ff('countryRegion', 'State', true, listbox(['California', 'New York', 'Pennsylvania'])) + ff('phoneNumber', 'Phone Number', true, '<input type="text">');
   if (n === 1) return `<div data-automation-id="workExperienceSection"><h3>Work Experience</h3><div class="entries">${workEntry(1, true)}</div>
       <button aria-label="Add Work Experience" class="add-w">Add</button></div>
@@ -140,6 +157,7 @@ function stepHtml(n) {
   if (n === 2) return ff('q1', 'Export Control: please list any countries of which you are a citizen or legal permanent resident, and when you obtained such status.', true, '<textarea></textarea>')
     + ff('q2', 'Are you a citizen, national or resident of Cuba, Iran, North Korea or Syria?', true, listbox(['Yes', 'No']))
     + ff('q4', 'Are you 18 years of age or older?', true, listbox(['Yes', 'No']))
+    + (S.newq ? ff('q5', 'Which Acme product do you use most?', true, '<input type="text">') : '')
     + (S.ai ? ff('q3', 'Did you use AI tools such as ChatGPT to help complete this application?', false, '<textarea></textarea>') : '');
   if (n === 3) return ff('gender', 'Gender', true, listbox(['Male', 'Female', 'I do not wish to answer']))
     + ff('acceptTermsAndAgreements', 'I consent to the terms and conditions', true, '<input type="checkbox" id="tc"><label for="tc">I have read and consent to the terms and conditions</label>');
@@ -177,7 +195,11 @@ function wizard() {
       if (cb) return !cb.checked;
       if (i) return !i.value.trim();
       return false; });
-    if (missing.length) { missing.forEach(c => c.insertAdjacentHTML('beforeend', '<div data-automation-id="errorMessage">Error: The field is required and must have a value.</div>')); return; }
+    if (missing.length) { S.reqErrors = (S.reqErrors || 0) + 1; save(); missing.forEach(c => c.insertAdjacentHTML('beforeend', '<div data-automation-id="errorMessage">Error: The field is required and must have a value.</div>')); return; }
+    if (n === 0 && S.badphone) { const pi = app.querySelector('[data-automation-id=formField-phoneNumber] input');
+      if (/\D/.test(pi.value)) { S.phoneErrors = (S.phoneErrors || 0) + 1; save(); app.querySelectorAll('[data-automation-id=errorMessage]').forEach(e => e.remove());
+        pi.parentElement.insertAdjacentHTML('beforeend', '<div data-automation-id="errorMessage">Error: Phone Number must contain digits only.</div>'); return; }
+      S.phone = pi.value; }
     if (n === 1) { // record what was entered for the test
       S.work = [...app.querySelectorAll('[data-automation-id=workExperienceSection] .entry')].map(e => ({
         title: e.querySelector('[data-automation-id=formField-jobTitle] input').value, company: e.querySelector('[data-automation-id=formField-companyName] input').value,
@@ -185,7 +207,10 @@ function wizard() {
       S.edu = [...app.querySelectorAll('[aria-labelledby=Academic-Experience-section] .entry')].map(e => ({school: e.querySelector('[data-automation-id=formField-schoolName] .chips').innerText,
         degree: e.querySelector('[data-automation-id=formField-degree] button').textContent, field: e.querySelector('[data-automation-id=formField-fieldOfStudy] .chips').innerText}));
     }
-    if (n === 0) S.source = app.querySelector('[data-automation-id=formField-source] .chips').innerText;
+    if (n === 0) { S.source = app.querySelector('[data-automation-id=formField-source] .chips').innerText;
+      if (S.pref) { S.legalFirst = app.querySelector('[data-automation-id="formField-legalName--firstName"] input').value;
+        S.prefFirst = app.querySelector('[data-automation-id="formField-preferredName--firstName"] input').value;
+        S.phoneChips = [...app.querySelectorAll('[data-automation-id="formField-phoneNumber--countryPhoneCode"] [data-automation-id=selectedItem]')].map(e => e.textContent); } }
     if (n === 2) { S.export = app.querySelector('[data-automation-id=formField-q1] textarea').value; S.embargo = app.querySelector('[data-automation-id=formField-q2] button').textContent; }
     S.step = n + 1; save(); wizard();
   };

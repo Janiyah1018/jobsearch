@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 DEFAULT_KEY_FILE = "/home/box/.secrets/apply-v2/openai-key.txt"
 ACTIONS = {"fill", "select", "check", "uncheck", "upload_resume", "pending", "skip"}
 
-SYSTEM_PROMPT = """You fill out job application forms for one applicant, LinFeng (Ryan) Zhou.
+SYSTEM_PROMPT = """You fill out job application forms for one applicant: legal name LinFeng Zhou, preferred first name Ryan.
 You get: the applicant's fact base (ALL_INFO), standing answer rules (FORM_ANSWERS, Chinese), resume text,
 job context, and the list of form fields currently visible on one page. Decide one action per field.
 
@@ -71,6 +71,11 @@ Hard rules:
 18. SMS / WhatsApp / text-message consent: Yes. "Consider me for other roles": Yes.
     Graduation date / expected graduation / class year must match GRADUATION in the job context (May 2028 by default; June 2029 when the 2029 SWE resume is uploaded). Class standing derived from that year: Junior for 2028, Sophomore for 2029. Full-time start tied to graduation uses the same month/year. A graduation-year dropdown without that year: "pending".
     Earliest start date for a summer internship: the Summer 2027 availability start in ALL_INFO (May 1, 2027), not the remote date, and not a full-time-after-graduation date.
+
+19. Names: legal first name LinFeng, last name Zhou, preferred first name Ryan. Legal / generic name fields: LinFeng / Zhou /
+    "LinFeng Zhou"; preferred-name fields (including a First Name under a "Preferred Name" group): Ryan. Never write
+    "LinFeng (Ryan) Zhou" in any name field. "I have a preferred name": check it.
+20. Numbered location preferences (Preferred Location 1/2/3, first/second/third choice): different locations, never the same city twice.
 
 Return ONLY JSON: {"actions":[{"key":"<field key>","action":"fill|select|check|uncheck|upload_resume|pending|skip","value":<string or list or null>,"reason":"<short>"}]}
 Include every field key exactly once."""
@@ -343,6 +348,24 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
     """FORM_ANSWERS rules that must not depend on the model (Ryan, 2026-11-09)."""
     label = f.label or ""
     multi = _is_multi(f)
+    # names (Ryan 2026-11-14): legal LinFeng Zhou, preferred first name Ryan; never "LinFeng (Ryan) Zhou" in a name field
+    if f.entry_kind is None and f.type in ("text", "textarea"):
+        kind = rules.name_field_kind(label, " ".join(x for x in (f.name, f.extra.get("group", ""), f.section) if x))
+        if kind:
+            want = rules.name_value(kind)
+            why = f"Ryan 2026-11-14: {kind.replace('_', ' ')} name = {want} (legal LinFeng Zhou, preferred Ryan)"
+            if f.value and f.value.strip() == want:
+                return PlannedAction(f.key, "skip", None, why + " (already shown)", enforced="name")
+            if pa.action in ("fill", "select", "pending") or f.required or f.value:
+                return PlannedAction(f.key, "fill", want, why, enforced="name")
+    if f.entry_kind is None and rules.is_preferred_name_toggle(label):
+        why = "Ryan 2026-11-14: he has a preferred name (Ryan)"
+        if f.type == "checkbox":
+            return PlannedAction(f.key, "check", None, why, enforced="name")
+        if f.type in ("radio", "select", "button_group") and f.options:
+            opt = rules.affirmative_option(f.options) or rules.positive_option(f.options)
+            if opt:
+                return PlannedAction(f.key, "select", opt, why, enforced="name")
     # export control: citizenship countries = China since birth; embargoed-country questions = No
     if f.entry_kind is None and rules.is_adult_question(label) and f.type in ("radio", "select", "button_group", "combobox", "checkbox"):
         why = "FORM_ANSWERS: 18 or older = Yes (born 2006)"
@@ -478,7 +501,7 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
             val = rules.format_date_for_field(start, f.placeholder, f.input_type, bool(f.extra.get("date_picker")))
             return PlannedAction(f.key, "fill", val, "ALL_INFO: Summer 2027 availability start", enforced="start_date")
     # office / location preference
-    if f.options and rules.is_location_preference_question(label):
+    if f.options and (rules.is_location_preference_question(label) or rules.preferred_location_slot(label)):
         if multi:
             allopts = rules.all_location_options(f.options)
             if allopts:

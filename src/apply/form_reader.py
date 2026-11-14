@@ -342,9 +342,8 @@ class Field:
             d["multiple"] = True
         if self.extra.get("date_picker"):
             d["date_format"] = "MM/DD/YYYY (date picker; a month-only date like May 2028 is entered as 05/01/2028)"
-        for k in ():
-            if self.extra.get(k):
-                d[k] = self.extra[k]
+        if self.extra.get("group"):
+            d["group"] = self.extra["group"]  # heading of the block the field sits in (e.g. "Preferred Name")
         if self.entry_kind is not None:
             d["entry"] = {"section": self.entry_kind, "index": self.entry_index}
         return d

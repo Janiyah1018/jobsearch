@@ -47,6 +47,7 @@ class WDClient:
             elif "first name" in l: act("fill", "LinFeng")
             elif "last name" in l: act("fill", "Zhou")
             elif l == "state": act("select", "Pennsylvania")
+            elif "country phone code" in l: act("select", "United States (+1)")
             elif "phone" in l: act("fill", "412-680-9048")
             elif f["type"] == "file": act("upload_resume")
             elif "export" in l: act("pending")
@@ -197,3 +198,11 @@ def test_pre_next_sweep_stops_on_unfillable_required_field(tmp_path):
     assert res.status == rules.PENDING and st["submits"] == 0, (res.status, res.errors)
     assert not st.get("step"), st.get("step")
     assert any("Badge Number" in p["field"] for p in res.pending_items), res.pending_items
+
+
+def test_preferred_first_name_ryan_and_phone_code_chip_not_duplicated(tmp_path):
+    """Vanderlande / Salesforce 2026-11-14: preferred First Name kept 'LinFeng'; Country Phone Code read back doubled."""
+    res, st, *_ = _run(tmp_path, "&pref=1")
+    assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
+    assert st["legalFirst"] == "LinFeng" and st["prefFirst"] == "Ryan", st
+    assert st["phoneChips"] == ["United States of America (+1)"], st["phoneChips"]

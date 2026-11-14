@@ -1293,10 +1293,26 @@ def rank_location_option(options: list[str], job_context: str = "") -> Optional[
     return None
 
 
+_ORDINALS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "fifth": 5, "5th": 5}
+_LOC_WORD = r"(location|office|city|site|hub|work ?location)"
+_SLOT_NUM = re.compile(rf"(?:preferred|preference|choice|ranked?)\s*{_LOC_WORD}\s*(?:#|no\.?|number)?\s*([1-9])\b|"
+                       rf"{_LOC_WORD}\s*(?:preference|choice|rank(?:ing)?)\s*(?:#|no\.?|number)?\s*([1-9])\b|"
+                       rf"(?:preferred|preference|choice)\s*(?:#|no\.?)?\s*([1-9])\b.{{0,30}}{_LOC_WORD}", re.I)
+_SLOT_ORD = re.compile(rf"\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\b[\s-]*(?:choice|preferred|preference|ranked)?\s*"
+                       rf"(?:{_LOC_WORD}|choice)\b", re.I)
+
+
 def preferred_location_slot(label: str) -> Optional[int]:
-    """1/2/3 from 'Preferred Location 1/2/3'; None if the field is not a numbered preference."""
-    m = re.search(r"preferred location\s*([1-9])\b", label or "", re.I)
-    return int(m.group(1)) if m else None
+    """1/2/3 for a numbered location preference ('Preferred Location 2:', 'Location Preference #3',
+    'Second choice location', 'Preferred office 1'); None if the field is not a numbered preference."""
+    t = label or ""
+    m = _SLOT_NUM.search(t)
+    if m:
+        return int(next(g for g in m.groups() if g and g.isdigit()))
+    m = _SLOT_ORD.search(t)
+    if m and re.search(r"locat|office|city|site|hub|choice", t, re.I):
+        return _ORDINALS[m.group(1).lower()]
+    return None
 
 
 def ranked_location_options(options: list[str], job_context: str = "") -> list[str]:
@@ -1398,4 +1414,96 @@ def export_country_targets(label: str) -> list[str]:
         out.append(EXPORT_CITIZENSHIP_COUNTRY)
     if asks_pr:
         out.append(EXPORT_RESIDENCY_COUNTRY)
+    return out
+
+
+# ------------------------------------------------------------------ names (Ryan, 2026-11-14)
+# Legal name LinFeng Zhou; preferred first name Ryan. A name field never gets "LinFeng (Ryan) Zhou" (the resume display
+# form): legal / generic full-name fields get the legal name, preferred-name fields get Ryan.
+LEGAL_FIRST_NAME = "LinFeng"
+LAST_NAME = "Zhou"
+PREFERRED_FIRST_NAME = "Ryan"
+LEGAL_FULL_NAME = f"{LEGAL_FIRST_NAME} {LAST_NAME}"
+
+_NAME_LABEL_CLEAN = re.compile(r"\s*\((as (it )?(appears|shown)|e\.g\.|optional|if applicable)[^)]*\)|[*:：]+|\s+", re.I)
+_PREF_CTX = re.compile(r"prefer|nick ?name|goes? by|known as|chosen name", re.I)
+_PREF_NAME_Q = re.compile(r"^(your |candidate |applicant )?(preferred|nick)\s*(first |given )?name$|^nickname$|"
+                          r"^(what (name )?(do|should) we call you|name you (go|prefer to go) by|what do you (like to )?go by)\??$", re.I)
+_PREF_LAST_Q = re.compile(r"^(your )?preferred\s*(last|family|sur)\s*name$", re.I)
+_FIRST_Q = re.compile(r"^(your |legal |candidate |applicant )*(first|given)\s*name$|^first$|^名$", re.I)
+_LAST_Q = re.compile(r"^(your |legal |candidate |applicant )*(last|family|sur)\s*name$|^surname$|^last$|^姓$", re.I)
+_FULL_Q = re.compile(r"^(your |candidate |applicant )?(full |legal |full legal |legal full )?name( \(first and last\)| \(first last\))?$|"
+                     r"^(full|legal) name$|^姓名$|^signature$|^(electronic |e-?)signature( name)?$", re.I)
+_PREF_CHECKBOX_Q = re.compile(r"(i )?(have|use|add) a preferred name|do you have a preferred name|preferred name\??$", re.I)
+
+
+def _name_label(label: str) -> str:
+    return _NAME_LABEL_CLEAN.sub(" ", label or "").strip().lower()
+
+
+def name_field_kind(label: str, context: str = "") -> Optional[str]:
+    """'preferred_first' | 'preferred_last' | 'first' | 'last' | 'full' | None for a text name field.
+    context = the field's id / name attribute / group heading (Workday puts First Name under a 'Preferred Name' heading
+    with the same label as the legal one; its automation id is e.g. preferredName--firstName)."""
+    t = _name_label(label)
+    if not t or len(t) > 60:
+        return None
+    pref_ctx = bool(_PREF_CTX.search(context or ""))
+    if _PREF_LAST_Q.match(t):
+        return "preferred_last"
+    if _PREF_NAME_Q.match(t):
+        return "preferred_first"
+    if _FIRST_Q.match(t):
+        return "preferred_first" if pref_ctx and "legal" not in t else "first"
+    if _LAST_Q.match(t):
+        return "preferred_last" if pref_ctx and "legal" not in t else "last"
+    if _FULL_Q.match(t):
+        return "preferred_first" if pref_ctx and "legal" not in t and t in ("name",) else "full"
+    return None
+
+
+def name_value(kind: str) -> Optional[str]:
+    return {"preferred_first": PREFERRED_FIRST_NAME, "preferred_last": LAST_NAME, "first": LEGAL_FIRST_NAME,
+            "last": LAST_NAME, "full": LEGAL_FULL_NAME}.get(kind)
+
+
+def is_preferred_name_toggle(label: str) -> bool:
+    """'I have a preferred name' checkbox / 'Do you have a preferred name?' Yes-No."""
+    return bool(_PREF_CHECKBOX_Q.search(_name_label(label))) and not _PREF_NAME_Q.match(_name_label(label))
+
+
+# ------------------------------------------------------------------ same choice (chips / dropdown read-back)
+_COUNTRY_ALIASES = {
+    "united states of america": "us", "united states": "us", "usa": "us", "u s a": "us", "u s": "us", "us": "us",
+    "america": "us",
+}
+_PHONE_CODE = re.compile(r"\(?\+\s*(\d{1,4})\)?")
+
+
+def _choice_key(s: str) -> str:
+    t = _norm(_PHONE_CODE.sub(" ", s or ""))
+    return _COUNTRY_ALIASES.get(t, t)
+
+
+def same_choice(a: str, b: str) -> bool:
+    """Do two option texts denote the same choice? 'United States (+1)' == 'United States of America (+1)' == '+1 US';
+    plain normalized equality otherwise. Used so a chip that already holds the answer is never added a second time."""
+    if not (a or "").strip() or not (b or "").strip():
+        return False
+    if _norm(a) == _norm(b):
+        return True
+    ca, cb = _PHONE_CODE.search(a), _PHONE_CODE.search(b)
+    ka, kb = _choice_key(a), _choice_key(b)
+    if ca and cb and ca.group(1) == cb.group(1) and (not ka or not kb or ka == kb):
+        return True
+    return bool(ka) and ka == kb
+
+
+def unique_chips(chips: list[str]) -> list[str]:
+    """Workday renders each selected chip in two nodes (selectedItem and its list item); keep each choice once."""
+    out: list[str] = []
+    for c in chips or []:
+        c = (c or "").strip()
+        if c and not any(_norm(c) == _norm(o) for o in out):
+            out.append(c)
     return out

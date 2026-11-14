@@ -104,7 +104,7 @@ def test_enforce_salary_override_and_missing_actions():
 
 
 def test_upload_resume_only_on_file_fields():
-    out = enforce([_field("t", "Name")], [{"key": "t", "action": "upload_resume"}], CTX)
+    out = enforce([_field("t", "Portfolio notes")], [{"key": "t", "action": "upload_resume"}], CTX)  # "Name" is now a name rule
     assert out[0].action == "skip"
 
 

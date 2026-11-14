@@ -11,6 +11,7 @@
 - 驾照：没有。
 - 从哪里得知职位：Job board；没有 Job board 选项时选 Other。若 Job Board 是分组、下面只有具名招聘网站、没有 Other：不要选分组里的第一个（2026-11-12 NVIDIA 已误选 51 Job，一个中国招聘网站，提交后无法修改）。优先选 LinkedIn Jobs 或 Indeed；不要选 51 Job、104 Job Bank、Bosszhipin、MOKA 等明显不是来源的网站。Ryan 实际是通过 Simplify / GitHub internship feeds 找到岗位的，这些通常不在列表里。Workday 分页时同一 field ID 会在后续页被覆盖，提交前核对应保留每一页的来源答案，不能只留最后一页。
 - Pronouns：He/Him。
+- 名字（2026-11-14 Ryan 定）：法定名 First Name = LinFeng，Last Name = Zhou，全名 / Legal Name / 签名 = LinFeng Zhou；首选名（Preferred First Name / Preferred Name / Workday「Preferred Name」分组下的 First Name）= **Ryan**，Preferred Last Name = Zhou。「I have a preferred name」勾选。任何名字栏都不要写「LinFeng (Ryan) Zhou」。
 - 办公地点 / 可去哪些城市：多选题一律全选（勾选所有列出的地点，None / Other 除外）。只能单选或要排序时：优先 JD 本身写的工作地点，其次 Bay Area（San Francisco / SF Bay Area / San Jose / Palo Alto 等）> Chicago > New York > Pittsburgh > Los Angeles，选列表里排名最高的；有 Either / Any / 都可以 这类选项时直接选它。
 - 短信 / WhatsApp / text message 通知同意：一律 Yes（勾选同意），不由模型临时决定。
 - 「是否愿意被考虑其他职位 / consider me for other roles」：Yes。
