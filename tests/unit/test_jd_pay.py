@@ -110,3 +110,17 @@ def test_existing_chain_major_is_not_upgraded():
     act = enforce([f], [{"key": "wd22", "action": "select", "value": "Statistics & Machine Learning"}], ctx())[0]
     assert act.action == "skip"
     assert "Computer Science" in (act.reason or "")
+
+
+def test_select_shown_skips_placeholder():
+    from apply.workday import _select_shown, _best
+    class _C:
+        def locator(self, _sel):
+            raise RuntimeError("no button")
+    class _F:
+        value = "No"
+    assert _select_shown(_C(), _F()) == "No"
+    class _F2:
+        value = "Select One"
+    assert _select_shown(_C(), _F2()) == ""
+    assert _best(["No", "Yes"], "No") == 0

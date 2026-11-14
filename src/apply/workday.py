@@ -514,6 +514,19 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
 
 
+def _select_shown(c, f=None) -> str:
+    """Currently displayed value of a Workday <select> (button text, else the snapshot value)."""
+    try:
+        shown = (c.locator('button[aria-haspopup="listbox"]').first.inner_text() or "").strip()
+    except Exception:
+        shown = ""
+    if not shown or re.match(r"^select (one|an option)\.?$", shown, re.I):
+        shown = (getattr(f, "value", None) or "") if f is not None else ""
+    if re.match(r"^select (one|an option)\.?$", shown or "", re.I):
+        return ""
+    return shown
+
+
 def _best(options: list[str], want: str) -> Optional[int]:
     w = _norm(want)
     if not w:
@@ -616,11 +629,18 @@ class WorkdayFiller:
                 ok = ok and b.is_checked()
             return FillResultWD(f, a.action, v, ok, ", ".join(str(w) for w in wants))
         if f.type == "select":
+            shown = _select_shown(c, f)
+            if shown and _best([shown], str(v)) is not None:
+                return FillResultWD(f, a.action, v, True, shown)
             opts = _open_listbox(page, f.key)
             texts = [t.strip() for t in opts.all_inner_texts()]
             i = _best(texts, str(v))
             if i is None:
                 page.keyboard.press("Escape")
+                shown = _select_shown(c, f)
+                # listbox didn't list options, but the saved draft already shows the intended answer
+                if shown and _best([shown], str(v)) is not None:
+                    return FillResultWD(f, a.action, v, True, shown)
                 return FillResultWD(f, a.action, v, False, note=f"no option matching {str(v)[:60]!r}; options: {texts[:12]}")
             opts.nth(i).click(timeout=4000)
             page.wait_for_timeout(400)
