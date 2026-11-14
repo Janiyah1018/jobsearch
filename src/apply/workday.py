@@ -120,6 +120,9 @@ def _visible(page, sel: str, timeout: int = 0) -> bool:
         return False
 
 
+_NEXT_SETTLE_MS = 12000  # max extra wait after Next when the step neither moved nor showed an error
+
+
 def _settle(page, ms: int = 900) -> None:
     try:
         page.wait_for_load_state("domcontentloaded", timeout=8000)
@@ -234,6 +237,19 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
     """
     tried_create = tried_generated = False
     created = False
+    # Create Account clicked but the page state was unclear: if a verification email arrives or the same credentials
+    # then get us in, the account was created by that click (Salesforce / Samsung 2026-11-14 never called on_created)
+    unconfirmed: Optional[Credentials] = None
+
+    def _confirm_unconfirmed() -> None:
+        nonlocal created, unconfirmed
+        if unconfirmed is not None and not created:
+            created = True
+            log.info("Create Account confirmed afterwards (verification email / sign-in worked)")
+            if on_created:
+                on_created(unconfirmed)
+        unconfirmed = None
+
     verify_since: Optional[float] = None
     host = tenant_host(page.url)
     signin_failures = 0
@@ -243,6 +259,7 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
             return AuthOutcome(False, rules.BLOCKED if c == "DataDome" else rules.CAPTCHA, f"{c} on the Workday sign-in page", created)
         st = page_state(page)
         if st == "wizard":
+            _confirm_unconfirmed()
             return AuthOutcome(True, created=created, source=creds.source)
         if st == "email_choice":
             _click_any(page, [EMAIL_CHOICE])
@@ -257,6 +274,7 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
             link = get_link(verify_since or time.time() - 120, host)
             if not link:
                 return AuthOutcome(False, rules.LOGIN_REQUIRED, "account created; verification email not found in Gmail", created)
+            _confirm_unconfirmed()
             page.goto(link, wait_until="domcontentloaded", timeout=45000)
             verify_since = None
             _settle(page, 1500)
@@ -304,7 +322,9 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
             if after == "create":
                 return AuthOutcome(False, rules.FAILED, f"Create Account did not go through: {errs[:200] or 'no error shown'}", created)
             if after not in ("wizard", "verify_sent", "signin", "email_choice"):
-                log.info("Create Account left an unexpected page state %s; not treating as a new account", after)
+                log.info("Create Account left an unexpected page state %s; not treating as a new account yet", after)
+                unconfirmed = creds
+                verify_since = t_click
                 continue
             created = True
             if on_created:
@@ -321,6 +341,7 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
             _submit_auth(page, "Sign In", "signInSubmitButton")
             _settle(page, 1500)
             if page_state(page) == "wizard":
+                _confirm_unconfirmed()
                 return AuthOutcome(True, created=created, source=creds.source)
             errs = " ".join(_errors(page)) + " " + _body_text(page)[:3000]
             if NEEDS_VERIFY.search(errs) and get_link:
@@ -340,6 +361,7 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
             _click_any(page, [A("adventureButton"), A("applyButton")])
             continue
         if st == "confirmation":
+            _confirm_unconfirmed()
             return AuthOutcome(True, created=created, source=creds.source)
         _click_any(page, [A("utilityButtonSignIn"), A("signInLink")])
     return AuthOutcome(False, rules.LOGIN_REQUIRED, "could not reach the Workday application after sign-in", created)
@@ -1164,6 +1186,14 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 return done(rules.BLOCKED if cp == "DataDome" else rules.CAPTCHA, f"{cp} after '{before_step}'")
             new_snap, new_step = read_step(page)
             errs = _errors(page)
+            # same heading and no error yet: Workday is often still saving (Vanderlande 2026-11-14 re-planned a step
+            # that was mid-transition and every fill timed out). Give it time to move on before re-planning.
+            waited = 0
+            while new_step == before_step and not errs and waited < _NEXT_SETTLE_MS:
+                page.wait_for_timeout(1000)
+                waited += 1000
+                new_snap, new_step = read_step(page)
+                errs = _errors(page)
             if new_step and new_step != before_step:
                 # the wizard moved on: any error text now belongs to the NEW step. Never re-plan the new step under the
                 # old step's name (that skipped My Experience setup and clicked its Next unseen, SWIB 2026-11-14).
