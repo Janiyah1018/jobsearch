@@ -676,8 +676,7 @@ class WorkdayFiller:
                 opts = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
                 texts = [t.strip() for t in opts.all_inner_texts()]
                 i = _best(texts, w)
-                if i is None and len(texts) == 1 and not re.search(r"no items|no results", texts[0], re.I):
-                    i = 0
+                # no closest-option fallback: a lone search result that does not match is NOT picked
             if i is None:
                 page.keyboard.press("Escape")
                 continue
@@ -687,11 +686,8 @@ class WorkdayFiller:
             if self._chips(c) == before:  # a category: choose the leaf
                 sub = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
                 st = [t.strip() for t in sub.all_inner_texts()]
-                j = _best(st, w)
-                if j is None:
-                    j = next((k for k, t in enumerate(st) if re.fullmatch(r"other\b.*", t, re.I)), None)
-                if j is None and st:
-                    j = next((k for k, t in enumerate(st) if not re.search(r"^back$|^\W*$", t, re.I)), None)
+                j = _best(st, w)  # no "Other" / first-leaf fallback: an unmatched category leaves the field unconfirmed
+                # never the first leaf of a category when nothing matches (NVIDIA '51 Job')
                 if j is not None:
                     sub.nth(j).click(timeout=4000)
                     page.wait_for_timeout(600)
@@ -1115,6 +1111,24 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 res.errors.append(f"required item(s) left for Ryan on Workday step '{step}'")
                 _shot(page, run_dir, f"pending-step{step_no}")
                 return done(rules.PENDING)
+            # pre-page-turn sweep on a FRESH read of this step: every required field (in every entry block) must hold a value
+            fresh, fstep = read_step(page)
+            if fstep == step:
+                missing = [f for f in fresh.fields if f.required and not str(f.value or "").strip()
+                           and f"{step}:{f.label}:{f.entry_index}" not in pending]
+                if missing:
+                    desc = "; ".join((f"{f.section}: " if f.section else "") + f.label[:60] for f in missing)[:600]
+                    if attempt < MAX_RETRIES:
+                        history.append(f"pre-Next sweep on '{step}', required still empty: {desc}")
+                        snap = fresh
+                        continue
+                    for f in missing:
+                        pending[f"{step}:{f.label}:{f.entry_index}"] = {
+                            "field": (f"{f.section}: " if f.section else "") + f.label, "page": step_no, "step": step,
+                            "required": True, "reason": "required field still empty before Save and Continue"}
+                    res.errors.append(f"required field(s) still empty on Workday step '{step}': {desc}")
+                    _shot(page, run_dir, f"pending-step{step_no}")
+                    return done(rules.PENDING)
             before_step = step
             nxt = page.locator('button[data-automation-id="pageFooterNextButton"]').first
             if not _wait_wizard_ready(page, 20000):

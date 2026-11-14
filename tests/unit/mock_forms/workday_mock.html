@@ -14,7 +14,8 @@ if (Q.has('noconfirm')) S.noconfirm = true;
 if (Q.has('src51')) S.src51 = true;
 if (Q.has('noml')) S.noml = true;
 if (Q.has('dupadd')) S.dupadd = true;
-if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('noml')) S.noml = true; if (Q.has('dupadd')) S.dupadd = true; if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
+if (Q.has('extrareq')) S.extrareq = true;
+if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('noml')) S.noml = true; if (Q.has('dupadd')) S.dupadd = true; if (Q.has('extrareq')) S.extrareq = true; if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
 S.submits = S.submits || 0; S.creates = S.creates || 0;
 const save = () => localStorage.setItem('wd', JSON.stringify(S));
 save();
@@ -126,7 +127,7 @@ function eduEntry(i) {
     ${ff('fieldOfStudy', 'Field of Study', false, prompt(S.noml ? ['Computer Science', 'Statistics', 'Mathematics'] : ['Computer Science', 'Statistics', 'Machine Learning', 'Mathematics']))}</div>`;
 }
 function stepHtml(n) {
-  if (n === 0) return ff('source', 'How Did You Hear About Us?', true, prompt([{name: 'Job Board', children: S.src51 ? ['51 Job', '104 Job Bank', 'Bosszhipin', 'Indeed'] : ['LinkedIn', 'Indeed', 'Other Job Board']}, 'Employee Referral', 'Other']))
+  if (n === 0) return (S.extrareq ? ff('badgeNumber', 'Employee Badge Number of your referrer', true, '<input type="text" value="">') : '') + ff('source', 'How Did You Hear About Us?', true, prompt([{name: 'Job Board', children: S.src51 ? ['51 Job', '104 Job Bank', 'Bosszhipin', 'Indeed'] : ['LinkedIn', 'Indeed', 'Other Job Board']}, 'Employee Referral', 'Other']))
     + ff('candidateIsPreviousWorker', 'Have you previously worked for Acme?', true,
          '<input type="radio" name="pw" id="pw1" value="true"><label for="pw1">Yes</label><input type="radio" name="pw" id="pw2" value="false"><label for="pw2">No</label>')
     + ff('legalName--firstName', 'First Name', true, '<input type="text">') + ff('legalName--lastName', 'Last Name', true, '<input type="text">')

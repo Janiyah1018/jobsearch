@@ -63,6 +63,12 @@ class RunResult:
         return self
 
 
+def _field_desc(f) -> str:
+    """Label plus its entry block (e.g. 'Work Experience 2: Job Title') so per-entry gaps are visible."""
+    sec = (getattr(f, "section", "") or "").strip()
+    return f"{sec}: {f.label[:70]}" if sec and getattr(f, "entry_kind", None) else f.label[:80]
+
+
 def _unfilled_required(snap: Snapshot, pending_keys: set[str]) -> list:
     return [f for f in snap.fields if f.required and not f.value and f.key not in pending_keys]
 
@@ -278,6 +284,19 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
                 return _submit(page, before, res, run_dir, done, get_verification_code, captcha_wait_s,
                                job_label=(ctx.job_context or "").split("\n", 1)[0][:200], guard=guard)
 
+            # pre-page-turn sweep on a FRESH snapshot: required fields still empty (any entry block) -> re-plan, else pending
+            missing = _unfilled_required(before, set(pending))
+            if missing:
+                desc = "; ".join(_field_desc(m) for m in missing)[:600]
+                if attempt < MAX_RETRIES:
+                    history.append("pre-Next sweep, required still empty: " + desc)
+                    snap = before
+                    continue
+                for m in missing:
+                    pending.setdefault(m.key, {"field": _field_desc(m), "reason": "required field still empty before leaving the page",
+                                               "page": page_no, "required": True, "entry": m.section or None})
+                res.errors.append(f"page {page_no}: required field(s) still empty, not turning the page: {desc}")
+                return done(rules.PENDING)
             btn = before.nav_button()
             if not btn:
                 res.errors.append(f"no Next/Submit button found on page {page_no}")

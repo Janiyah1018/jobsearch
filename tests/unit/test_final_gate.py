@@ -44,3 +44,11 @@ def test_generic_pages_keyed_by_page_number():
         {"page": 2, "attempt": 1, "key": "f1", "label": "Phone", "ok": True},
     ]
     assert not final_gate.check(_res(filled), {})
+
+
+def test_field_desc_names_the_entry_block():
+    from apply.runner import _field_desc
+    from apply.form_reader import Field
+    f = Field(key="k", frame_index=0, apply_id="k", type="text", label="Job Title", required=True, value="", options=[], errors=[])
+    f.section, f.entry_kind, f.entry_index = "Work Experience 2", "experience", 1
+    assert _field_desc(f) == "Work Experience 2: Job Title"

@@ -185,3 +185,11 @@ def test_extra_blank_work_entry_is_removed_not_crash(tmp_path):
     assert [w["company"] for w in st["work"]] == [e["company"] for e in rules.EXPERIENCE_ENTRIES], st["work"]
     assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
     assert any("removed blank extra entry 4" in n for p in res.pages for n in (p.get("entries") or [])), res.pages
+
+
+def test_pre_next_sweep_stops_on_unfillable_required_field(tmp_path):
+    """A required field the planner cannot fill: never press Save and Continue past it; PENDING with the field named."""
+    res, st, *_ = _run(tmp_path, "&extrareq=1")
+    assert res.status == rules.PENDING and st["submits"] == 0, (res.status, res.errors)
+    assert not st.get("step"), st.get("step")
+    assert any("Badge Number" in p["field"] for p in res.pending_items), res.pending_items
