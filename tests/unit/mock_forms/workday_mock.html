@@ -89,7 +89,7 @@ function ff(aid, label, req, inner) {
 }
 const esc = (o) => JSON.stringify(o).replace(/'/g, '&#39;');
 const listbox = (opts) => `<button aria-haspopup="listbox" data-opts='${esc(opts)}'>Select One</button>`;
-const prompt = (tree, pre) => `<div data-automation-id="multiselectInputContainer" data-tree='${esc(tree)}'><input data-automation-id="searchBox" placeholder="Search"></div><div class="chips">${(pre || []).map(x => `<ul data-automation-id="selectedItemList"><li><div data-automation-id="selectedItem">${x}</div></li></ul>`).join('')}</div>`;
+const prompt = (tree, pre) => `<div data-automation-id="multiselectInputContainer" data-tree='${esc(tree)}'><input data-automation-id="searchBox" placeholder="Search"></div><div class="chips">${(pre || []).map(x => `<ul data-automation-id="selectedItemList"><li><div data-automation-id="selectedItem">${x}</div><span data-automation-id="DELETE_charm" role="button" aria-label="Delete">x</span></li></ul>`).join('')}</div>`;
 const dateW = (parts) => `<div data-automation-id="dateInputWrapper">` + parts.map(p => `<input data-automation-id="dateSection${p}-input" maxlength="${p === 'Year' ? 4 : 2}" size="4">`).join('/') + `</div>`;
 function closeLists() { document.querySelectorAll('.lb').forEach(e => e.remove()); }
 // a menu left open over the whole form (Salesforce: 'li menuItem intercepts pointer events'); Escape closes it
@@ -124,6 +124,7 @@ function wire() {
   app.querySelectorAll('[data-automation-id$="-input"]').forEach(i => i.oninput = () => {
     if (i.value.length >= i.maxLength) { let n = i.nextElementSibling; if (n) n.focus(); }
   });
+  app.querySelectorAll('[data-automation-id=DELETE_charm]').forEach(d => d.onclick = (e) => { e.stopPropagation(); d.closest('ul').remove(); });
   document.onkeydown = (e) => { if (e.key === 'Escape') closeLists(); };
 }
 const STEPS = ['My Information', 'My Experience', 'Application Questions', 'Voluntary Disclosures', 'Self Identify', 'Review'];
@@ -139,7 +140,7 @@ function eduEntry(i) {
   return `<div role="group" class="entry"><h4>Academic Experience ${i}</h4><button aria-label="Delete Academic Experience ${i}" class="del">Delete</button>
     ${ff('schoolName', 'School or University', true, prompt(['Carnegie Mellon University', 'Carnegie Mellon University - Qatar', 'University of Pittsburgh']))}
     ${ff('degree', 'Degree', true, listbox(["Associate's Degree", "Bachelor's Degree", "Master's Degree"]))}
-    ${ff('fieldOfStudy', 'Field of Study', false, prompt(S.noml ? ['Computer Science', 'Statistics', 'Mathematics'] : ['Computer Science', 'Statistics', 'Machine Learning', 'Mathematics']))}</div>`;
+    ${ff('fieldOfStudy', 'Field of Study', false, prompt(S.noml ? ['Computer Science', 'Statistics', 'Mathematics'] : ['Computer Science', 'Statistics', 'Machine Learning', 'Mathematics'], Q.get('mathdraft') ? ['Mathematics'] : null))}</div>`;
 }
 function stepHtml(n) {
   if (n === 0) return (S.extrareq ? ff('badgeNumber', 'Employee Badge Number of your referrer', true, '<input type="text" value="">') : '') + ff('source', 'How Did You Hear About Us?', true, prompt([{name: 'Job Board', children: S.src51 ? ['51 Job', '104 Job Bank', 'Bosszhipin', 'Indeed'] : ['LinkedIn', 'Indeed', 'Other Job Board']}, 'Employee Referral', 'Other']))

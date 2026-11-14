@@ -1,24 +1,54 @@
-"""Trial 3 (2026-11-14, Apache Industrial): criminal-history / drug-test questions have no standing answer -> pending."""
+"""Trial 3 (2026-11-14): sensitive background questions = No, drug-test willingness = Yes (Ryan t138u); Hispanic = No."""
 from apply import rules
+from apply.answer_planner import enforce, Context
+from apply.form_reader import Field
 
 
-def test_criminal_and_drug_questions_forced_pending():
+def _ctx():
+    return Context("", "", "", "SWE", rules.choose_salary("SWE"), "x")
+
+
+def _plan(label, typ="select", options=("Yes", "No"), planned="Yes"):
+    f = Field("k", 0, "k", typ, label, True, "", list(options) if options is not None else None, [])
+    return enforce([f], [{"key": "k", "action": "select" if typ != "textarea" else "fill", "value": planned}], _ctx())[0]
+
+
+def test_criminal_inquiry_questions_are_no():
     for q in ("Have you ever been convicted of a crime?",
               "Have you been convicted of a misdemeanor in the last 7 years?",
-              "If hired, are you willing to submit to a controlled substance test?",
-              "Are you willing to take a pre-employment drug screen?",
-              "Do you have any pending criminal charges?"):
-        assert rules.forced_pending_reason(q) == rules.PERSONAL_RECORD_PENDING, q
+              "Do you have any pending criminal charges?",
+              "Have you ever been convicted of a felony?",
+              "Are you currently the subject of any pending inquiry by any governmental entity or licensing association "
+              "(whether or not any action has yet been imposed) or has administrative action been imposed upon you by any "
+              "governmental entity or licensing association?",
+              "Are debarment proceedings pending or to your knowledge threatened?"):
+        a = _plan(q)
+        assert a.action == "select" and a.value == "No", (q, a)
+        assert rules.forced_pending_reason(q) is None
 
 
-def test_unrelated_and_wotc_questions_not_forced():
+def test_drug_test_willingness_is_yes():
+    for q in ("If hired, are you willing to submit to a controlled substance test?",
+              "Are you willing to take a pre-employment drug screen?"):
+        a = _plan(q, planned="No")
+        assert a.action == "select" and a.value == "Yes", (q, a)
+    assert _plan("Have you ever failed a drug test?").value == "No"
+
+
+def test_negated_wording_goes_to_ryan():
+    assert _plan("Are you free of any criminal convictions?").action == "pending"
+
+
+def test_criminal_text_field_is_no():
+    a = _plan("Please describe any criminal convictions (write None if none)", typ="textarea", options=None, planned="")
+    assert a.value == "No"
+
+
+def test_unrelated_questions_not_forced():
     for q in ("Do you have reliable transportation?", "Are you willing to travel?", "Who is your current employer?",
               "Are you legally authorized to work in the US?"):
         assert rules.forced_pending_reason(q) is None, q
-    # WOTC felony screening keeps its own rule (answered No by the WOTC questionnaire logic)
-    q = "Have you ever been convicted of a felony?"  # WOTC wording (existing No rule)
-    assert rules.is_wotc_eligibility_question(q)
-    assert rules.forced_pending_reason(q) is None
+        assert not rules.is_personal_record_question(q) and not rules.is_drug_test_willingness_question(q)
 
 
 def test_fulltime_hours_during_internship_is_not_graduation_question():
@@ -30,16 +60,12 @@ def test_fulltime_hours_during_internship_is_not_graduation_question():
     assert rules.is_fulltime_grad_availability_question("Earliest full-time start date")
 
 
-def test_hispanic_question_declines_or_pending():
-    from apply.answer_planner import enforce, Context
-    from apply.form_reader import Field
-    c = Context("", "", "", "SWE", rules.choose_salary("SWE"), "x")
-    f = Field("h", 0, "h", "select", "Are you Hispanic or Latino?", True, "", ["Yes", "No"], [])
-    a = enforce([f], [{"key": "h", "action": "select", "value": "No"}], c)[0]
-    assert a.action == "pending" and a.enforced == "hispanic"
-    f2 = Field("h", 0, "h", "select", "Are you Hispanic or Latino?", True, "", ["Yes", "No", "I do not wish to answer"], [])
-    a2 = enforce([f2], [{"key": "h", "action": "select", "value": "No"}], c)[0]
-    assert a2.value == "I do not wish to answer"
+def test_hispanic_question_is_no_never_decline():
+    assert _plan("Are you Hispanic or Latino?").value == "No"
+    a = _plan("Are you Hispanic or Latino?", options=("Yes", "No", "I do not wish to answer"), planned="I do not wish to answer")
+    assert a.value == "No"
+    a = _plan("Hispanic or Latino:", options=("Yes, Hispanic or Latino", "No, not Hispanic or Latino", "Decline to self identify"))
+    assert a.value == "No, not Hispanic or Latino"
     assert not rules.is_standalone_hispanic_question("Please select your race:", ["Asian (Not Hispanic or Latino)"])
 
 

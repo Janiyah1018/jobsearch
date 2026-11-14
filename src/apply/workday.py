@@ -604,7 +604,7 @@ def _open_prompt(page, key: str):
 _PROMPT_OPTS = '[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible'
 
 
-def _search_prompt(page, inp, w: str, before: list[str], timeout_ms: int = 6000):
+def _search_prompt(page, inp, w: str, before: list[str], timeout_ms: int = 6000, loose: bool = False):
     """Type a search into a Workday prompt and wait for the RESULTS, not the stale list. Panera/Highmark/CMU 2026-11-14:
     reading 1.2 s after Enter still saw the alphabetical list, so 'Statistics' was 'not found' and the major fell back to
     Mathematics (the late results showed up on the next open). Polls until a match appears or the list stops changing."""
@@ -616,17 +616,18 @@ def _search_prompt(page, inp, w: str, before: list[str], timeout_ms: int = 6000)
         page.wait_for_timeout(300)
         waited += 300
         texts = [t.strip() for t in opts.all_inner_texts()]
-        i = _best(texts, w)
+        i = _best(texts, w, loose)
         if i is not None:
             return opts, texts, i
-        if texts != before and texts == last:
+        # an empty list is the loading state (Panera run 4 broke out on it before 'Statistics' arrived), not "no match"
+        if texts and texts != before and texts == last:
             stable += 1
             if stable >= 3 and waited >= 1200:  # results arrived and settled: no match
                 break
         else:
             stable = 0
         last = texts
-    return opts, texts, _best(texts, w)
+    return opts, texts, _best(texts, w, loose)
 
 
 def harvest_options(page, snap: Snapshot) -> None:
@@ -716,10 +717,22 @@ def already_has_value(f: Field, a) -> Optional[str]:
     return have
 
 
-def _best(options: list[str], want: str) -> Optional[int]:
+_STOP = {"and", "of", "the", "in", "or", "general", "studies"}
+
+
+def _best(options: list[str], want: str, loose: bool = False) -> Optional[int]:
+    """exact > prefix > substring; loose (majors only) adds a word-subset tier so 'Computer Science' matches the
+    Workday list name 'Computer and Information Science' (Panera 2026-11-14) or 'Computer Science and Engineering'."""
     w = _norm(want)
     if not w:
         return None
+    if loose:
+        i = _best(options, want)
+        if i is not None:
+            return i
+        ww = set(w.split()) - _STOP
+        hits = [(len(set(_norm(o).split()) - ww), k) for k, o in enumerate(options) if ww and ww <= set(_norm(o).split())]
+        return min(hits)[1] if hits else None
     ns = [_norm(o) for o in options]
     for i, n in enumerate(ns):
         if n == w:
@@ -901,13 +914,16 @@ class WorkdayFiller:
                 chain.append(w)
             have = self._chips(c)
             if have and rules.major_value_ok(have[-1]):
-                return FillResultWD(f, a.action, a.value, True, ", ".join(have))
+                up = self._upgrade_major(f, c, have[-1], chain)
+                if up:
+                    return FillResultWD(f, a.action, a.value, True, up)
+                return FillResultWD(f, a.action, a.value, True, ", ".join(self._chips(c)) or have[-1])
             # chips can be unreadable (overlapping widget); the snapshot value is enough if already in the chain
             if f.value and rules.major_value_ok(f.value):
                 return FillResultWD(f, a.action, a.value, True, f.value)
             for w in chain:
                 try:
-                    chip = self._pick_one(f, w)
+                    chip = self._pick_one(f, w, loose=True)
                 except Exception as e:  # noqa: BLE001
                     log.info("major pick %r failed: %s", w, e)
                     chip = None
@@ -961,15 +977,15 @@ class WorkdayFiller:
         return FillResultWD(f, a.action, a.value, ok, ", ".join(chips),
                             "" if ok else f"prompt selection not confirmed (chips: {chips})")
 
-    def _pick_one(self, f: Field, w: str, source: bool = False) -> Optional[str]:
+    def _pick_one(self, f: Field, w: str, source: bool = False, loose: bool = False) -> Optional[str]:
         """Select one value in a multiselect prompt; returns the new chip text or None. For 'How did you hear' prompts the
         leaf inside a category comes from rules.source_leaf (never the first leaf, never 51 Job & co)."""
         page, c = self.page, self.c(f)
         inp, opts = _open_prompt(page, f.key)
         texts = [t.strip() for t in opts.all_inner_texts()]
-        i = _best(texts, w)
+        i = _best(texts, w, loose)
         if i is None:  # searchable prompt: type the value and look again
-            opts, texts, i = _search_prompt(page, inp, w, texts)
+            opts, texts, i = _search_prompt(page, inp, w, texts, loose=loose)
         if i is not None and source and rules.is_bad_source(texts[i]):
             i = None
         log.debug("pick_one %r: %d options %s -> %s", w, len(texts), texts[:12], i)
@@ -986,7 +1002,7 @@ class WorkdayFiller:
             if source:
                 leaf = rules.source_leaf(st)
             else:
-                j = _best(st, w)
+                j = _best(st, w, loose)
                 leaf = st[j] if j is not None else None
             if leaf is None:
                 page.keyboard.press("Escape")
@@ -1042,6 +1058,38 @@ class WorkdayFiller:
                 return
             self.page.wait_for_timeout(300)
             waited += 300
+
+    def _upgrade_major(self, f: Field, c, current: str, chain: list[str]) -> Optional[str]:
+        """A saved draft keeps the old fallback (BMS 2026-11-14: Mathematics). If a better family in Ryan's order
+        (ML > Statistics > CS > Math) exists, swap it in; if nothing better is offered, put the old value back."""
+        fam = rules._major_family(current)
+        better = [w for w in chain if (rules._major_family(w) if rules._major_family(w) is not None else 9) < (fam if fam is not None else 9)]
+        if not better or fam is None:
+            return None
+        rm = c.locator('[data-automation-id="selectedItem"] [data-automation-id="DELETE_charm"], '
+                       '[data-automation-id="selectedItem"] [aria-label*="Delete" i], [data-automation-id="DELETE_charm"]')
+        try:
+            if rm.count() != 1:
+                return None
+            rm.first.click(timeout=3000)
+            self.page.wait_for_timeout(500)
+        except Exception as e:  # noqa: BLE001
+            log.info("major upgrade: could not remove %r: %s", current, e)
+            return None
+        if self._chips(c):
+            return None
+        for w in better:
+            try:
+                chip = self._pick_one(f, w, loose=True)
+            except Exception as e:  # noqa: BLE001
+                log.info("major upgrade pick %r failed: %s", w, e)
+                chip = None
+            if chip:
+                log.info("major upgrade: %r -> %r", current, chip)
+                return chip
+        chip = self._pick_one(f, current, loose=False)
+        log.info("major upgrade: nothing better than %r offered; restored %r", current, chip)
+        return chip
 
     @staticmethod
     def _chips(c) -> list[str]:

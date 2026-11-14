@@ -17,7 +17,7 @@
 - 「是否愿意被考虑其他职位 / consider me for other roles」：Yes。
 - 毕业年份 / 教育 End Date 年份下拉里没有与当次简历一致的毕业年份：留空，标记待决定（原因 "no 2028 graduation year option" 或 "no 2029 graduation year option"）。例：用 2028 版简历时，Ashby 教育区块的年份下拉只到 2027（2027–1908）。
 - 最早入职 / earliest start date：暑期实习填 all info 里的 Summer 2027 availability 开始日（May 1, 2027），不用 remote 的 Nov 2026；只有 JD 明确是 fall / off-cycle / co-op / 立即入职时才不套用。
-- 专业没有完全对应的选项时：优先选 Machine Learning（或最接近的 ML 选项）；若选项里没有 ML，则按 Statistics、Computer Science、Mathematics 的顺序选（例如 Enova 的 "Statistics & Decision Theory"）。不要在没有 ML 选项时仍强制填 Machine Learning，否则必填项会空着。
+- 专业没有完全对应的选项时：优先选 Machine Learning（或最接近的 ML 选项）；若选项里没有 ML，则按 Statistics、Computer Science、Mathematics 的顺序选（例如 Enova 的 "Statistics & Decision Theory"）。不要在没有 ML 选项时仍强制填 Machine Learning，否则必填项会空着。Workday 里 CS 常叫 "Computer and Information Science" / "Computer Science and Engineering"，算 CS，排在 Mathematics 前面；草稿里存着更差的专业（如 Mathematics）时换成更好的。
 - 吸烟：不吸烟。
 - 利益冲突 / 与员工的关系：均不适用。
 - 竞业 / 不招揽 / NDA / 保密协议：问是否受这类协议约束（non-compete、non-solicit、NDA、confidentiality agreement、restrictive covenant）一律 No。问是否**愿意签署** NDA 的是同意题，不在此列。
@@ -67,3 +67,9 @@
 
 ## 记录
 - 2026-11-09 Wellmark（Software Engineer Internship - AI Platform Team）：薪资按 Levels.fyi 的 $21/小时填写；状态为待决定，未提交。
+
+## 敏感信息题（Ryan，2026-11-14）
+- 「Are you Hispanic or Latino?」：No（不是西语裔）。不要选「不愿透露」。种族仍按 Asian。
+- 愿不愿意接受药检 / controlled substance test：Yes。
+- 所有犯罪记录 / 定罪 / felony / misdemeanor / 是否被起诉 / 政府或执照机构调查、行政处分 / debarment / 排除名单等敏感背景题：一律 No（WOTC 的 felony 题同样 No）。题目是反向措辞（例如 "free of convictions"）时记待决定。
+- 表单问「需安全许可，是否美国公民」：如实答 No。

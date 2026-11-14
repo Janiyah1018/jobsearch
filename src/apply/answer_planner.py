@@ -376,10 +376,27 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
             return PlannedAction(f.key, "select", opt, why, enforced="adult")
     if f.entry_kind is None and rules.is_standalone_hispanic_question(label, f.options) and f.type in (
             "radio", "select", "button_group", "combobox"):
-        opt = rules.decline_option(f.options)
+        why = "FORM_ANSWERS: not Hispanic or Latino (Ryan 2026-11-14) -> No, never decline"
+        opt = rules.hispanic_no_option(f.options) if f.options else "No"
         if opt:
-            return PlannedAction(f.key, "select", opt, "all info: do not infer Hispanic/Latino; decline", enforced="hispanic")
-        return PlannedAction(f.key, "pending" if f.required else "skip", None, rules.HISPANIC_PENDING, enforced="hispanic")
+            return PlannedAction(f.key, "select", opt, why, enforced="hispanic")
+        return PlannedAction(f.key, "pending" if f.required else "skip", None, "Hispanic question without a No option",
+                             enforced="hispanic")
+    if f.entry_kind is None and (rules.is_personal_record_question(label) or rules.is_drug_test_willingness_question(label)):
+        ans = rules.personal_record_answer(label)
+        why = ("FORM_ANSWERS: willing to take a drug test = Yes" if ans == "Yes"
+               else "FORM_ANSWERS: criminal / inquiry / administrative-action / sensitive background questions = No")
+        if ans is None:
+            return PlannedAction(f.key, "pending" if f.required else "skip", None, rules.PERSONAL_RECORD_NEGATED_PENDING,
+                                 enforced="personal_record")
+        if f.type in ("radio", "select", "button_group", "combobox"):
+            opt = (rules.positive_option(f.options) if ans == "Yes" else rules.negative_option(f.options)) if f.options else ans
+            if opt:
+                return PlannedAction(f.key, "select", [opt] if multi else opt, why, enforced="personal_record")
+        elif f.type in ("text", "textarea"):
+            return PlannedAction(f.key, "fill", ans, why, enforced="personal_record")
+        elif f.type == "checkbox" and ans == "Yes" and rules.is_drug_test_willingness_question(label):
+            return PlannedAction(f.key, "check", None, why, enforced="personal_record")
     if f.entry_kind is None and rules.is_listed_own_country_question(label):
         why = "FORM_ANSWERS export control: China citizen since birth -> a country list that names China/Guinea-Bissau = Yes"
         if f.type in ("radio", "select", "button_group", "combobox"):

@@ -73,3 +73,38 @@ def test_search_prompt_waits_for_late_results():
     page = _FakePage(stale, ["Computer and Information Science"], 1500)
     _, texts, i = workday._search_prompt(page, _FakeInp(), "Computer Science", stale)
     assert i is None and page.t < 6000            # settled results without a match stop early
+
+
+def test_major_loose_match_workday_names():
+    from apply import workday
+    opts = ["Accounting", "Computer and Information Science", "Computer Engineering", "Mathematics"]
+    assert opts[workday._best(opts, "Computer Science", loose=True)] == "Computer and Information Science"
+    assert workday._best(opts, "Computer Science") is None            # strict matching unchanged elsewhere
+    opts2 = ["Computer Science and Engineering", "Computer Science (CS)"]
+    assert workday._best(opts2, "Computer Science", loose=True) is not None
+    from apply import rules
+    for o in ("Computer and Information Science", "Computer/Information Science", "Computer Science and Engineering"):
+        assert rules.major_value_ok(o), o
+
+
+class _LoadingPage(_FakePage):
+    """Stale list -> empty (loading) for a while -> results."""
+    def current(self):
+        if self.t < 600:
+            return self.stale
+        return self.results if self.t >= self.delay else []
+
+
+def test_search_prompt_empty_loading_state_is_not_no_match():
+    from apply import workday
+    stale = ["Accounting", "Advertising"]
+    page = _LoadingPage(stale, ["Statistics"], 3000)
+    _, texts, i = workday._search_prompt(page, _FakeInp(), "Statistics", stale)
+    assert i is not None and texts[i] == "Statistics"
+
+
+def test_saved_draft_mathematics_is_upgraded(tmp_path):
+    """BMS 2026-11-14: the saved draft kept the old Mathematics fallback; a better family must replace it."""
+    res, st, *_ = _run(tmp_path, "&mathdraft=1")
+    assert st["edu"][0]["field"].strip() == "Machine Learning", st["edu"]
+    assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)

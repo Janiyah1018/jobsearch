@@ -129,7 +129,7 @@ def test_wotc_six_questions_all_no():
         assert rules.is_wotc_eligibility_question(label, WOTC_CTX, ["Yes", "No"]), label
         a = one(F("w", "radio", label, options=["Yes", "No"]), "select", "Yes")
         # even if the model said Yes, standing rule forces No
-        assert a.action == "select" and a.value == "No" and a.enforced == "wotc", label
+        assert a.action == "select" and a.value == "No" and a.enforced in ("wotc", "personal_record"), label
 
 
 def test_wotc_ssn_and_dob_pending():

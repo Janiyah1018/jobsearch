@@ -241,26 +241,45 @@ AI_USE_PENDING = "AI-use question: never answered automatically (FORM_ANSWERS ru
 WOTC_DOB_PENDING = "date of birth on a WOTC/tax-credit questionnaire: never filled automatically (FORM_ANSWERS rule)"
 
 
-# Personal-record facts that are in neither all info nor FORM_ANSWERS (Apache Industrial 2026-11-14: the planner answered
-# "Have you ever been convicted of a crime?" = No on its own). Ryan answers these himself until he sets a standing answer.
-# WOTC tax-credit screening ("convicted of a felony and released ...") keeps its own No rule.
+# Sensitive background questions (Ryan, 2026-11-14 t138u): every criminal-history / conviction / felony / misdemeanor /
+# pending governmental or licensing inquiry / administrative action / debarment question = No; a drug / controlled-
+# substance test WILLINGNESS question = Yes. (Replaces the 2026-11-14 eb0d81a 'force pending' rule; WOTC felony = No too.)
 _PERSONAL_RECORD_Q = re.compile(
     r"\b(convicted|conviction|criminal (record|history|offen[cs]e|charges?)|felony|felonies|misdemeanou?r|"
-    r"pled (guilty|no contest)|pleaded (guilty|no contest)|drug (test|screen)|controlled substance)", re.I)
-PERSONAL_RECORD_PENDING = "personal record question (criminal history / drug test): no standing answer, Ryan answers"
+    r"pled (guilty|no contest)|pleaded (guilty|no contest)|drug (test|screen)|controlled substance|"
+    r"pending (inquiry|investigation|charges?)|subject of (any|an)? ?(pending )?(inquiry|investigation)|"
+    r"administrative action|disciplinary action|debarred|debarment|excluded individuals|sanctioned|"
+    r"license (was )?(revoked|suspended)|arrested)", re.I)
+_DRUG_TEST_WILLING_Q = re.compile(
+    r"(willing|agree|consent|able)\b.{0,60}\b(drug|controlled substance|substance abuse)\b.{0,30}\b(test|screen)|"
+    r"\b(drug|controlled substance)\b.{0,20}\b(test|screen)\w*.{0,60}\b(willing|agree|consent)", re.I)
+# negated wording ('free of convictions', 'I have never been convicted') flips the answer: leave for Ryan
+_NEGATED_RECORD_Q = re.compile(r"\b(free (of|from)|never been|no (criminal|convictions?)|clean (record|background))\b", re.I)
+PERSONAL_RECORD_NEGATED_PENDING = "sensitive background question worded in the negative: Ryan answers"
 
 
 def is_personal_record_question(label: str) -> bool:
-    t = label or ""
-    # "convicted of a felony" wording is still owned by the WOTC No rule (test_wotc_six_questions_all_no / L.L.Bean)
-    return bool(_PERSONAL_RECORD_Q.search(t)) and not _WOTC_SCREEN.search(t) and not is_wotc_context(t)
+    return bool(_PERSONAL_RECORD_Q.search(label or ""))
+
+
+def is_drug_test_willingness_question(label: str) -> bool:
+    return bool(_DRUG_TEST_WILLING_Q.search(label or ""))
+
+
+def personal_record_answer(label: str) -> Optional[str]:
+    """'Yes' (drug-test willingness), 'No' (every other sensitive background question), or None (negated wording)."""
+    if is_drug_test_willingness_question(label):
+        return "Yes"
+    if not is_personal_record_question(label):
+        return None
+    if _NEGATED_RECORD_Q.search(label or ""):
+        return None
+    return "No"
 
 
 def forced_pending_reason(label: str, context: str = "") -> Optional[str]:
     if is_ai_use_question(label):
         return AI_USE_PENDING
-    if is_personal_record_question(label) and not is_wotc_context(context):
-        return PERSONAL_RECORD_PENDING
     if is_ssn_question(label):
         return "SSN: never filled automatically (FORM_ANSWERS rule)"
     if is_dob_question(label) and (is_wotc_context(label) or is_wotc_context(context)):
@@ -333,7 +352,7 @@ def is_major_question(text: str) -> bool:
 
 # No exact major option: Machine Learning (or closest ML), else Statistics > Computer Science > Mathematics (Ryan, 2026-11-12)
 MAJOR_FALLBACKS = ("Machine Learning", "Statistics", "Computer Science", "Mathematics")
-_MAJOR_FAMILY = (r"machine learning|\bml\b", r"\bstatistic", r"computer science|\bcomputing\b|computer (and|&) information sciences?", r"\bmath")
+_MAJOR_FAMILY = (r"machine learning|\bml\b", r"\bstatistic", r"computer science|\bcomputing\b|computer\W+(and\W+|&\W*)?information sciences?", r"\bmath")
 
 
 def _major_family(value: str) -> Optional[int]:
@@ -1566,11 +1585,18 @@ def unique_chips(chips: list[str]) -> list[str]:
     return out
 
 
-# Hispanic / Latino ethnicity: all info explicitly says not to infer it (Camping World 2026-11-14 got "No" from the
-# planner; Arch Capital the same question went pending). Use a decline option if offered, else pending for Ryan.
+# Hispanic / Latino ethnicity: Ryan is not Hispanic or Latino (t138u, 2026-11-14) -> No, never the decline option.
 _HISPANIC_Q = re.compile(r"\b(hispanic|latino|latina|latinx)\b", re.I)
 _DECLINE_OPT = re.compile(r"decline|prefer not|do not wish|don'?t wish|not (to )?(disclose|specify|answer)|choose not", re.I)
-HISPANIC_PENDING = "Hispanic/Latino question: all info says not to infer it; no decline option, Ryan answers"
+
+
+def hispanic_no_option(options: list[str]) -> Optional[str]:
+    """The 'No' / 'Not Hispanic or Latino' option (never decline)."""
+    opts = [o for o in (options or []) if o and not _DECLINE_OPT.search(o)]
+    for o in opts:
+        if re.match(r"\s*no\b", o, re.I) or re.search(r"\bnot (of )?(hispanic|latino)", o, re.I):
+            return o
+    return None
 
 
 def is_standalone_hispanic_question(label: str, options: Optional[list[str]] = None) -> bool:
