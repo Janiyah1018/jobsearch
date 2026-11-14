@@ -1108,8 +1108,18 @@ def is_class_standing_question(label: str, options: Optional[list[str]] = None) 
     return n >= 2 and bool(re.search(r"\b(class|year|standing|student|status)\b", label or "", re.I))
 
 
+_FT_HOURS_Q = re.compile(r"\bhours?\b|per week|\bweekly\b|internship period|during (the|this|your) (internship|summer)|"
+                         r"monday|business hours|\bschedule\b", re.I)
+
+
 def is_fulltime_grad_availability_question(label: str) -> bool:
-    return bool(_FT_AVAIL_Q.search(label or ""))
+    """Full-time start *after graduation* (answered with the resume's graduation month). Not a question about working
+    full-time hours during the internship (T-Mobile 2026-11-14: '... availability for full-time hours (40 hours per
+    week) ... throughout the internship period?' got 'May 2028' and blocked the step)."""
+    t = label or ""
+    if _FT_HOURS_Q.search(t) and not re.search(r"graduat", t, re.I):
+        return False
+    return bool(_FT_AVAIL_Q.search(t))
 
 
 def missing_grad_year(label: str, options: list[str], planned_value: str = "", year=None,

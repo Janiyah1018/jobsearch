@@ -19,3 +19,12 @@ def test_unrelated_and_wotc_questions_not_forced():
     q = "Have you ever been convicted of a felony?"  # WOTC wording (existing No rule)
     assert rules.is_wotc_eligibility_question(q)
     assert rules.forced_pending_reason(q) is None
+
+
+def test_fulltime_hours_during_internship_is_not_graduation_question():
+    q = ("Application Questions 2 of 2: This internship requires availability for full-time hours (40 hours per week) during "
+         "regular business hours (Monday–Friday). Are you available to work full-time (40 hours per week), Monday through "
+         "Friday, during normal business hours throughout the internship period?")
+    assert not rules.is_fulltime_grad_availability_question(q)
+    assert rules.is_fulltime_grad_availability_question("When are you available to start full-time employment after graduation?")
+    assert rules.is_fulltime_grad_availability_question("Earliest full-time start date")
