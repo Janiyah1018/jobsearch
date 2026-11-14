@@ -23,7 +23,8 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 - **禁止重复提交**。同一岗位最多点一次 Submit；点过但没有确认页，一律记「未提交」，`resubmit_safe=false`，不再自动重试。
 - 状态三分：已提交 / 待决定 / 未提交。追踪表状态列按现有约定写英文 `Applied` 表示已提交。
 - 只有雇主页出现明确成功确认（通常还有确认邮件）才写「已提交」。只在提交成功后截确认页，写入 Excel。
-- 经历只填三段：PwC（IT Consulting Intern）、SDIC Securities、CMU HCII Research Assistant。Lucina 是个人项目，不是雇主，不写入经历或 Current Company。PwC 是过往实习，不是当前雇主（见下方待对齐项）。
+- 经历只填三段：PwC（IT Consulting Intern）、SDIC Securities、CMU HCII Research Assistant。Lucina 是个人项目，不是雇主，不写入经历或 Current Company。PwC、SDIC 是过往实习。
+- Current Company / Current Employer 填实验室名 **Augmented Design Capability Studio**（不写 CMU），当前职位 **Research Assistant**（Ryan 2026-11-14 定，`rules.CURRENT_COMPANY` / `CURRENT_TITLE`）。
 - 毕业时间必须与当次上传的简历一致：2028 模板填 **2028 年 5 月**、年级 Junior；P2 选用 2029 版 SWE 简历（`SWE\Ryan Zhou Resume.pdf`）时填 **2029 年 6 月**、Sophomore。暑期实习最早入职仍是 2027 年 5 月 1 日。
 - 竞业 / NDA / 保密协议类问题：答 **No**。
 - 自愿自我认同的退伍军人题：选精确选项 **I AM NOT A VETERAN**，不要选「I IDENTIFY AS A VETERAN…」。
@@ -80,4 +81,4 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 
 `memory/FORM_ANSWERS.md` 已于 2026-11-13 对齐。Job application form answers skill（只读）尚未同步这些新口径，修改建议见执行报告。
 
-- Current Company 按现行 `FORM_ANSWERS.md` 仍填 PwC，但 PwC 不是当前雇主（Affirm 申请已这样提交并告知过）。是否改规则尚未另作决定。
+- （已定）Current Company：2026-11-14 起填 Augmented Design Capability Studio。之前 Affirm 等申请填的是 PwC，已提交，无法修改。

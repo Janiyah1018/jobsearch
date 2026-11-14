@@ -682,8 +682,13 @@ ALLOWED_EMPLOYERS = (
     "Carnegie Mellon University Human-Computer Interaction Institute — Augmented Design Capability Studio",
 )
 
-# Most recent of the three real employers; used for "Current company" / "Current employer".
-CURRENT_COMPANY = "PricewaterhouseCoopers (PwC)"
+# Current company / employer (Ryan, 2026-11-14): he is no longer at PwC or SDIC; his only current position is the
+# CMU HCII lab. Use the lab's name (not "Carnegie Mellon University"); current job title = Research Assistant.
+CURRENT_COMPANY = "Augmented Design Capability Studio"
+CURRENT_TITLE = "Research Assistant"
+_CURRENT_TITLE_Q = re.compile(
+    r"current (job )?(title|position|role|job)\b|present (job )?(title|position)|"
+    r"(job )?title (at|with) (your )?current|目前(的)?职位|现任职位", re.I)
 
 _CURRENT_COMPANY_Q = re.compile(
     r"current (company|employer|organization|organisation|org)\b|present (company|employer)|"
@@ -716,6 +721,14 @@ def current_company_value() -> str:
     return CURRENT_COMPANY
 
 
+def is_current_title_question(text: str) -> bool:
+    return bool(_CURRENT_TITLE_Q.search(text or ""))
+
+
+def current_title_value() -> str:
+    return CURRENT_TITLE
+
+
 def sanitize_employer_value(value: str, *, current: bool = False) -> Optional[str]:
     """Replace forbidden personal-project names; for current-company fields, force CURRENT_COMPANY.
 
@@ -725,12 +738,8 @@ def sanitize_employer_value(value: str, *, current: bool = False) -> Optional[st
     if is_forbidden_employer(v) or (current and not v):
         return CURRENT_COMPANY
     if current and v:
-        # If the model invented some other employer, still prefer the standing current company
-        # only when it is clearly not one of the allowed three.
-        if any(_norm(v) == _norm(a) or _norm(v) in _norm(a) or _norm(a) in _norm(v) for a in ALLOWED_EMPLOYERS):
-            return None
-        # e.g. bare "PwC" / "SDIC" / "CMU HCII" short forms — keep
-        if re.search(r"\b(pwc|pricewaterhouse|sdic|hcii?|human.?computer)\b", v, re.I):
+        # Current company is the lab only (PwC / SDIC are past internships). Keep the value only if it names the lab.
+        if re.search(r"augmented design", v, re.I):
             return None
         return CURRENT_COMPANY
     return None

@@ -34,7 +34,7 @@
 - 是否**将在实习期间**在当地 / will you be local to [city] for the summer / willing to relocate / available to work in [city]：答 Yes。2026-11-12 Enova「Will you be local to Chicago for the summer of 2027?」曾误填 No 并已提交，后续不得再这样填。
 - 问「你所在城市 / 现居哪里」这类填空或选城市的题不是 Yes/No 题，仍按 all info 填 Pittsburgh。
 - 地点类下拉框必须从建议列表里选中（例如 Lever Current location：先输入再点选 Pittsburgh, PA, USA，不能只打字不选）。
-- Current company / 当前公司：绝不填 Lucina / Lucina - Personal AI Agent（个人项目，不是在职公司）。Current company 填 PricewaterhouseCoopers (PwC)。
+- Current company / Current employer / 当前公司（2026-11-14 Ryan 定）：填实验室名 **Augmented Design Capability Studio**（CMU HCII 的 lab，不写 Carnegie Mellon University）；问当前职位 / current title 填 **Research Assistant**。PwC、SDIC 都是过往实习，不是当前雇主。绝不填 Lucina / Lucina - Personal AI Agent（个人项目）。
 - 经历/雇主类字段一般只填这三段：PricewaterhouseCoopers (PwC)（IT Consulting Intern）；SDIC Securities（Assistant to Chief Analyst, Chemical Industry Research）；Carnegie Mellon University HCII / Human-Computer Interaction Institute — Augmented Design Capability Studio（Research Assistant）。不要填 Lucina、Fumount 等个人项目作雇主。
 - GitHub 链接：https://github.com/RyanZhou123232
 - 要求上传成绩单（transcript）：不上传任何文件；必填时其余照常填完，标记待决定（原因 "transcript required"），由 Ryan 自己上传；选填就留空。

@@ -52,7 +52,8 @@ Hard rules:
 12. If the page FAILED TO ADVANCE on a previous attempt: the usual cause is a missed required field or an invalid value. Read every field's "errors" and the page errors,
     look for required fields that are still empty (including ones that just appeared), and fix them. Do not repeat a value that produced an error; fix its format instead.
 13. Current company / current employer: NEVER use "Lucina", "Lucina - Personal AI Agent", or any personal project. Lucina is a personal project, not employment.
-    For Current company use exactly: PricewaterhouseCoopers (PwC). For other employer/company/experience fields use ONLY these three:
+    For Current company / current employer use exactly: Augmented Design Capability Studio (the CMU HCII lab; current job title: Research Assistant).
+    PwC and SDIC are PAST internships, never the current employer. For other employer/company/experience fields use ONLY these three:
     PricewaterhouseCoopers (PwC); SDIC Securities; Carnegie Mellon University Human-Computer Interaction Institute — Augmented Design Capability Studio
     (or the short forms PwC / SDIC Securities / CMU HCII when the field is short).
 14. location_autocomplete fields (and any Current location / city typeahead): return the city to search (e.g. "Pittsburgh" or "Pittsburgh, PA, USA").
@@ -277,16 +278,20 @@ def enforce(fields: list[Field], raw_actions: list[dict], ctx: Context) -> list[
                 repl = rules.sanitize_employer_value(str(pa.value or ""), current=True)
                 if repl:
                     pa = PlannedAction(f.key, "fill", repl,
-                                       "FORM_ANSWERS: current company = PwC (not Lucina/personal project)",
+                                       "Ryan 2026-11-14: current company = Augmented Design Capability Studio (lab), not PwC/SDIC/Lucina",
                                        enforced="current_company")
             elif pa.action in ("skip", "pending") and (f.required or not f.value):
                 # Required, or empty optional that we still want to avoid Lucina later — fill standing value when required
                 if f.required:
                     pa = PlannedAction(f.key, "fill", rules.current_company_value(),
-                                       "FORM_ANSWERS: current company = PwC", enforced="current_company")
+                                       "Ryan 2026-11-14: current company = Augmented Design Capability Studio", enforced="current_company")
+        elif rules.is_current_title_question(f.label) and f.type in ("text", "textarea") \
+                and (pa.action in ("fill", "select") or f.required):
+            pa = PlannedAction(f.key, "fill", rules.current_title_value(),
+                               "Ryan 2026-11-14: current title = Research Assistant (CMU HCII lab)", enforced="current_title")
         elif rules.is_employer_question(f.label) and pa.action in ("fill", "select")                 and rules.is_forbidden_employer(str(pa.value or "")):
             pa = PlannedAction(f.key, "fill", rules.current_company_value(),
-                               "replaced Lucina/personal project with PwC", enforced="employer")
+                               "replaced Lucina/personal project with the current lab", enforced="employer")
         if f.type == "location_autocomplete" and pa.action in ("fill", "select") and pa.value:
             # keep value; filler selects from suggestions. Normalize bare skips on required location.
             pass
