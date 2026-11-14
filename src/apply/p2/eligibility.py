@@ -35,6 +35,84 @@ _HARD = [
                                       r"sponsor\w*\s+(is\s+)?(not|un)\w*\s+(available|offered|provided|supported)[^.]{0,60}(?:\.\s*)?[^.]{0,20}"
                                       r"(e\.g\.|including|includes?|such as)[^.]{0,60}\b(F-?1|OPT|CPT)\b"),
 ]
+# --- 2026-11-14 trial 2 review (P2 top 20 had 7 ineligible) -------------------------------------------------
+# Export control: the role itself needs export-controlled access (Reliable Robotics: "This position requires access
+# to information that is subject to U.S. export controls ... status as a U.S. person"). Ryan is a Chinese citizen on
+# F-1, so an export-license-dependent offer is treated as ineligible. "may require" / generic screening is only a flag.
+_EXPORT_HARD = re.compile(
+    r"(?<!may )(?<!might )(?<!could )\b(requires?|required|involves?|will have) access to [^.]{0,80}?"
+    r"(subject to|controlled under|governed by)[^.]{0,40}?(U\.?\s?S\.?\s+)?(export control|ITAR|EAR\b|Export Administration Regulations)|"
+    r"\b(must|required to) (be able to )?(obtain|hold|qualify for).{0,40}?export (license|authori[sz]ation)|"
+    r"\b(open|available|limited|restricted) (only )?to U\.?\s?S\.?\s+(citizens|persons)|"
+    r"U\.?\s?S\.?\s+(citizens|persons) (and|or) (lawful )?(permanent residents|green card holders)( only)?\b[^.]{0,30}(only|required|eligible)|"
+    r"must (be|qualify as) (a )?U\.?\s?S\.?\s+(citizen|national|person)[^.]{0,30}(or|and) (lawful )?permanent resident|"
+    r"(must|required to) (be able to )?(obtain|hold|maintain|possess)( (and|or) (obtain|hold|maintain|possess))? (an? |the )?(active |current )?(DoD |government |federal )?(security )?clearance",
+    re.I)
+_EXPORT_SOFT = re.compile(r"export control|\bITAR\b|U\.?\s?S\.?\s+person", re.I)
+
+# Degree level: Ryan is an undergraduate (graduates May 2028). Only clauses that *require* current Master's / PhD
+# enrollment count; "BS/MS/PhD", "Bachelor's or Master's", "PhD preferred" and "undergraduates will also be
+# considered" stay eligible.
+_GRAD_LEVEL = r"(?:master'?s|masters|M\.?S\.?|MSc|M\.?Eng|graduate|ph\.?\s?d\.?|doctoral|doctorate)"
+_GRAD_REQ = re.compile(
+    r"(?:currently |actively )?(?:enrolled|pursuing|working towards?|studying)\s+(?:in\s+|for\s+|toward\s+)?(?:a |an |your )?"
+    + _GRAD_LEVEL + r"(?:\s*(?:/|or|and|,)\s*" + _GRAD_LEVEL + r")*\s*(?:degree|program|student|studies)?|"
+    + _GRAD_LEVEL + r"(?:\s*(?:/|or|and|,)\s*" + _GRAD_LEVEL + r")*\s+(?:students?|candidates?)\s+(?:currently|who are|enrolled|pursuing|only)|"
+    r"(?:must|required to) be (?:a )?" + _GRAD_LEVEL + r"(?:\s*(?:/|or)\s*" + _GRAD_LEVEL + r")*\s+(?:students?|candidates?)",
+    re.I)
+_UNDERGRAD_OK = re.compile(r"\b(undergrad\w*|bachelor'?s?|B\.?S\.?(?=[/ ,]|$)|BS/|B\.?A\.?(?=[/ ,])|B\.?Sc|BEng|college (students?|juniors?|sophomores?)|"
+                           r"(rising )?(sophomores?|juniors?|seniors?)\b(?! (engineer|developer|scientist|analyst|manager)))", re.I)
+_SOFT_REQ = re.compile(r"\b(preferred|a plus|bonus|nice to have|desired|ideally|strongly preferred)\b", re.I)
+
+
+def degree_level_reason(title: str, jd: str) -> str:
+    """Reason string when the posting only accepts current Master's / PhD students, else ''."""
+    hay = f"{title or ''} . {jd or ''}"
+    if _UNDERGRAD_OK.search(hay):
+        return ""
+    for m in _GRAD_REQ.finditer(hay):
+        # JD bullets are flattened, so look only right around the requirement: "PhD preferred",
+        # "Preferred: currently pursuing an MS" -> not a hard requirement.
+        pre = re.split(r"[.;]", hay[max(0, m.start() - 40): m.start()])[-1]
+        post = re.split(r"[.;,]", hay[m.end(): m.end() + 30])[0]
+        if _SOFT_REQ.search(pre + " " + m.group(0) + " " + post):
+            continue
+        return f"graduate-students-only (Master's / PhD enrollment required; Ryan is an undergraduate): \"{hay[max(0, m.start() - 40): m.end() + 60].strip()}\""
+    return ""
+
+
+# Location: Ryan is on F-1 in the US; postings located only outside the US (Canada, UK, ...) are ineligible.
+_CA_PROV = r"(AB|BC|ON|QC|MB|SK|NS|NB|NL|PE|PEI|YT|NT|NU)"
+_CANADA_LOC = re.compile(
+    r"\bcanada\b|\b(alberta|british columbia|qu[eé]bec|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|"
+    r"prince edward island)\b|\bontario\b(?!\s*,\s*(CA|California)\b)|"
+    r"\b(toronto|vancouver|montr[eé]al|ottawa|calgary|edmonton|mississauga|winnipeg|halifax|kitchener|burnaby|markham|"
+    r"victoria,\s*BC|waterloo,\s*ON|london,\s*ON)\b|,\s*" + _CA_PROV + r"\s*(,\s*(CA|CAN|Canada))?\s*$|,\s*" + _CA_PROV + r"\s*,", re.I)
+_US_STATES = ("AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|"
+              "OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC")
+_US_STATE_NAMES = ("Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|"
+                   "Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|"
+                   "Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|"
+                   "Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|"
+                   "West Virginia|Wisconsin|Wyoming|District of Columbia")
+_US_LOC = re.compile(r"\b(US|USA|U\.S\.A?\.?|United States|Remote|" + _US_STATE_NAMES + r")\b|,\s*(" + _US_STATES + r")\b(?!\s*,\s*(CA|CAN|Canada)\b)", re.I)
+_WORK_ABROAD_JD = re.compile(
+    r"(legally )?(eligible|authori[sz]ed|entitled|permitted) to work (permanently )?in (Canada|the United Kingdom|the UK|India|Germany|Ireland|"
+    r"Australia|Singapore|Mexico|the EU|the European Union)\b", re.I)
+
+
+def non_us_location_reason(location: str, jd: str = "") -> str:
+    loc = (location or "").strip()
+    us = bool(loc) and bool(_US_LOC.search(re.sub(r",\s*" + _CA_PROV + r"\s*,\s*CA\b", ", Canada", loc)))
+    abroad = bool(_CANADA_LOC.search(loc)) or bool(_NON_US.search(loc))
+    if loc and abroad and not us:
+        return f"non-US location (Ryan is F-1 in the US): {loc}"
+    m = _WORK_ABROAD_JD.search(jd or "")
+    if m and not us:
+        return f"requires work authorization outside the US: \"{m.group(0)}\""
+    return ""
+
+
 # PM / program-manager internships are outside the agreed SWE / AI / Data directions (DriveWealth "AI CAP Product Manager Intern")
 _NON_TECH_TITLE = re.compile(r"\bproduct manag\w*|\bprogram manag\w*|\bproject manag\w*|\bproduct owner\b|\bAPM\b|\bPM\b(?! ?\d)", re.I)
 # explicit "no remote" wording must win over a bare "remote or hybrid" (Vital Lyfe: "remote or hybrid work will not be considered")
@@ -84,8 +162,20 @@ def check(title: str, jd: str, location: str = "", questions: str = "", open_: b
             v.reasons.append(f"{why}: \"{hay[max(0, m.start() - 50): m.end() + 50].strip()}\"")
     if _NON_TECH_TITLE.search(title or ""):
         v.reasons.append(f"title outside SWE / AI / Data (product / program manager): {title}")
-    if location and _NON_US.search(location) and not re.search(r"\b(US|USA|United States|Remote)\b", location):
-        v.reasons.append(f"non-US location: {location}")
+    loc_reason = non_us_location_reason(location, body)
+    if loc_reason:
+        v.reasons.append(loc_reason)
+    if not any(r.startswith("graduate-students-only") for r in v.reasons):
+        dl = degree_level_reason(title, body)
+        if dl:
+            v.reasons.append(dl)
+        elif _GRAD_REQ.search(f"{title} . {body}"):
+            v.flags.append("Master's / PhD focused, but undergraduates or bachelor's students are also accepted")
+    m = _EXPORT_HARD.search(hay)
+    if m and not any(r.startswith(("U.S. person", "security clearance", "U.S. citizenship")) for r in v.reasons):
+        v.reasons.append(f"export control / U.S. person requirement: \"{hay[max(0, m.start() - 40): m.end() + 60].strip()}\"")
+    elif not m and _EXPORT_SOFT.search(body):
+        v.flags.append("mentions export control / U.S. person (not a stated requirement)")
     kind = term_kind(title, body)
     if kind == "non_summer":
         ok, where = remote_or_pittsburgh(location, body)
