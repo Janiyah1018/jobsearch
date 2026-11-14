@@ -130,3 +130,4 @@
 - 本轮修复：`1c10067`（lab 在职 + 岗位页薪资）、`69571e4`（残疾题不是专业题）、final_gate 换 key 抵消。见 KNOWN_ISSUES #13/#14。
 - Workday 5 个（#1 #10 #13 #15 #16）等周六维护结束（约 05:00 ET）后跑。
 - 恢复状态：已提交的不再跑（各目录有 `submit.attempted`，驱动会拒绝）。未跑的按上面编号顺序 `python run_job.py <rank>`。
+- 检查点 02:40 ET：Greenhouse/Ashby 10 个已提交。#1 Vanderlande 02:34 那次被跳到 Workday 维护页，什么都没填、没点（无 `submit.attempted`），已移到 `01-vanderlande/maintenance-attempt-0234/`，视为未跑。`p1/wait_workday.sh` 每 15 分钟探测一次，全部恢复后依次跑 `run_job.py 1 10 13 15 16`，然后 `python -m apply.metrics_summary p1 --out p1`、`python collect_batch.py`（只收集，不写 Excel）。
