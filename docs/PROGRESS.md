@@ -136,7 +136,8 @@
 - 03:55 ET：全量单测 205 通过（C6）。电脑当时离线，同步推迟。
 - 13:13 / 13:18 ET：Ryan 把两份 Salesforce 的读研意向定为 No 后，#13 AI Research Incubator 与 #16 Applied AI Strategy & Research 均经 SubmitGuard 各点一次并确认（`/jobTasks/completed/application`，文案 Application Submitted）。#13 提交 13:13:09 ET；#16 提交 13:18:08 ET，确认弹窗可见。偏好地点 1/2/3 改为互不相同（San Francisco/Palo Alto、Chicago/Naperville、New York City）；#16 签证 F-1 (CPT)。途中修了：读研意向规则（`6a38dcf`）、已填专业被失败重开覆盖（`d0aadf6`）、已显示答案的下拉不再重开（`d13ff51`）、快照已有目标值则不重填（`5517100`）。intervention 记为 `ryan_answer_rerun`。
 - 试跑 2 结束：15/15 已提交（自己完成 9：#2 #5 #6 #9 #14 #15 #18 #20 #21；接手后完成 6：#1 #3 #4 #10 #13 #16）。合计含所有尝试：99 次 LLM、约 136 万 input / 121 万 cached / 14.4 万 output tokens，约 $0.113，总耗时 3202.8 秒，中位数 112.4 秒。`p1/summary.json/csv`；Excel 行在 `p1/batch_tracker_rows.json`（15 行，Samsung 标题双空格已改成单空格）+ `batch_account_rows.json`（4 个 Workday 账号），**仍未写入** `E:\自动投递工作流v2\tracking\`。归档已收集到 `p1/archive/`。
-- 2026-11-14 13:21 ET 再测电脑：`LAPTOP-8FD3GGJG` 已离线，本次不同步、不写 Excel。上线后按原方法覆盖并 SHA256 核对（不含 tests），然后原地写入 tracker 15 行（仅已确认提交）和 4 个账号行，读回核对。待同步（`cfae724` 之后，不含 tests）：
-  - `src/apply/{rules,answer_planner,final_gate,workday,metrics,metrics_summary}.py`
-  - `memory/FORM_ANSWERS.md`
-  - `docs/{PROGRESS,KNOWN_ISSUES,TRIAL_LOG}.md`
+- 2026-11-14 13:50–13:52 ET 电脑上线后已同步并写 Excel（SHA256 与盒子一致，无 `.bak`，暂存已删；未改 `E:\自动投递工作`）：
+  - 覆盖 10 个文件（`cfae724`..`9a39806`，不含 tests）：`src/apply/{rules,answer_planner,final_gate,workday,metrics,metrics_summary}.py`、`memory/FORM_ANSWERS.md`、`docs/{PROGRESS,KNOWN_ISSUES,TRIAL_LOG}.md`。
+  - `p1/archive/` 30 个文件拷入 `resumes\Tech\...` 与 `runs\`，逐个 SHA256 一致。
+  - `tech投递2027.xlsx` 追加第 88–102 行（15 行 Applied，先查重无重复；N 列为相对路径且目标 PDF 存在）。Samsung 标题为单空格。
+  - `公司账号.xlsx` 追加第 23–26 行：Vanderlande、State of Wisconsin Investment Board、Salesforce、Samsung（邮箱 ryanzhou@andrew.cmu.edu；密码未出现在日志里）。读回核对通过。

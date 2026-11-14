@@ -76,4 +76,4 @@ P2 全程脚本、0 次 LLM：7 天窗口排出 33 个候选（`/workspace/realt
 
 指标（含所有尝试）：99 次 LLM，约 136 万 input / 121 万 cached / 14.4 万 output tokens，约 $0.113。汇总在 `e2e-2026-11-14/p1/summary.json`。
 
-Excel：15 行 tracker 与 4 个 Workday 账号（Vanderlande、SWIB、Salesforce、Samsung）已整理在 `p1/batch_tracker_rows.json` 与 `batch_account_rows.json`，**尚未写入** 电脑上的 `tech投递2027.xlsx` / `公司账号.xlsx`（2026-11-14 13:21 ET 电脑离线）。代码与文档（`cfae724` 之后）同样待同步。
+Excel：2026-11-14 13:52 ET 已原地写入 `tech投递2027.xlsx` 第 88–102 行，以及 `公司账号.xlsx` 第 23–26 行（Vanderlande、SWIB、Salesforce、Samsung）。代码与文档（`cfae724`..`9a39806`）已同步到电脑，SHA256 一致。
