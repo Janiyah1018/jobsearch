@@ -48,3 +48,32 @@ P1 使用各方向母版简历（不改代码，按岗跑 `run_*.py`）。结果
 - **HP** Software Quality Assurance Intern（UNI4802）：在前 15 里，这次试跑跳过，未打开提交。
 
 公司账号表在本轮写入了 HP 和 Dow Jones（说明为第 21–22 行）。Dow Jones 正式提交的 `result.json` 记录的是已有账号登录并恢复当天更早的草稿，不是在 12:02 那一次新建账号。
+
+
+## 试跑 2（2026-11-14）
+
+P2 全程脚本、0 次 LLM：7 天窗口排出 33 个候选（`/workspace/realtest/e2e-2026-11-14/`）。P1 目标 15 个，Ryan 01:46 ET 批准。后端 `deepseek-flash`。
+
+**结果：15/15 已提交。** 自己完成 9 个，接手后完成 6 个（#3 SharkNinja、#4 Parspec 的规则修复重跑；#10 SWIB 的 CIS 专业规则；#1 Vanderlande 的步骤切换等待；#13/#16 Salesforce 等 Ryan 决定读研意向 = No）。无未提交、无 UNCONFIRMED。
+
+| # | 公司 | 岗位 | 平台 | 提交时间 (ET) | 备注 |
+|---|---|---|---|---|---|
+| 1 | Vanderlande | Supply Chain Data & Analytics Intern | Workday | 03:41 | 接手后完成。确认 Application Submitted。 |
+| 2 | Niural | AI Product Operator Intern | Ashby | 01:51 | 自己完成。薪资按岗位页最低 $20–$25 以外曾误填 $30，已另记。 |
+| 3 | SharkNinja | Summer 2027: Data Science Intern (May to August) | Greenhouse | 01:59 | 残疾题曾被当成专业题，修复后重跑提交。 |
+| 4 | Parspec | Applied AI Engineer Intern | Ashby | 02:03 | 字段重挂导致门禁误拦，修复后重跑提交。 |
+| 5 | Nooks | Software Engineer, Intern | Ashby | 02:01 | 自己完成。 |
+| 6 | Vital Lyfe | Software Engineering Internship - Summer 2027 | Ashby | 02:05 | 自己完成。工作授权措辞需留意。 |
+| 9 | The New York Times | ML Scientist Intern | Greenhouse | 02:06 | 自己完成。 |
+| 10 | State of Wisconsin Investment Board | Data Analytics Engineering Intern | Workday | 02:47 | 接手：租户无 ML/Statistics，认可 Computer and Information Science。确认 completed-application URL。 |
+| 13 | Salesforce | Summer 2027 Intern - AI Research Incubator | Workday | 13:13 | Ryan 定读研意向 No；地点 1/2/3 分别为 SF/Palo Alto、Chicago/Naperville、New York City。SubmitGuard 点一次。确认 Application Submitted（completed-application URL）。 |
+| 14 | The New York Times | Data Analyst Intern | Greenhouse | 02:07 | 自己完成。 |
+| 15 | Samsung | ePro AI Business & Data Analyst Intern | Workday | 03:38 | 自己完成。标题原有双空格，归档和待写入 tracker 已改成单空格。确认 Application Submitted。 |
+| 16 | Salesforce | Summer 2027 Intern - Applied AI Strategy & Research | Workday | 13:18 | 与 #13 相同：读研意向 No，地点互不相同，签证 F-1 (CPT)。SubmitGuard 点一次。确认弹窗 Application Submitted + completed-application URL。 |
+| 18 | Nexus Cognitive Technologies | Data Engineering Intern | Ashby | 02:09 | 自己完成。 |
+| 20 | Horizon3.ai | Research Intern, Adversarial Intelligence | Ashby | 02:09 | 自己完成。 |
+| 21 | REGENT | Embedded Software Engineering Intern (Summer) | Ashby | 02:10 | 自己完成。 |
+
+指标（含所有尝试）：99 次 LLM，约 136 万 input / 121 万 cached / 14.4 万 output tokens，约 $0.113。汇总在 `e2e-2026-11-14/p1/summary.json`。
+
+Excel：15 行 tracker 与 4 个 Workday 账号（Vanderlande、SWIB、Salesforce、Samsung）已整理在 `p1/batch_tracker_rows.json` 与 `batch_account_rows.json`，**尚未写入** 电脑上的 `tech投递2027.xlsx` / `公司账号.xlsx`（2026-11-14 13:21 ET 电脑离线）。代码与文档（`cfae724` 之后）同样待同步。
