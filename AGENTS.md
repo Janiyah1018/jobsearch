@@ -2,6 +2,8 @@
 
 自动投递流水线：P2 筛选岗位，P1 填表提交。代码在 box 的 `/workspace/apply-v2`，同步到电脑 `E:\自动投递工作流v2`。旧项目 `E:\自动投递工作` 只读，禁止修改或删除。
 
+**某个岗位 PENDING / FAILED 需要接手时，先读 `docs/RUNBOOK_STUCK_JOB.md`（卡住岗位排查手册：证据位置、原因分类、安全干跑、修复与重跑、硬规则、电脑端配置）。**
+
 更细的平台经验和待修问题见同目录下的 `platforms/`、`KNOWN_ISSUES.md`、`TRIAL_LOG.md`、`P2_DESIGN.md`。填表标准答案以 `memory/FORM_ANSWERS.md` 为准（2026-11-13 已对齐通勤、竞业、退伍军人、专业回退、无「最接近」回退等口径）。
 
 ## 流水线
@@ -14,7 +16,7 @@
    4. `form_filler` 填入并读回核对；
    5. 翻页前在新读取的页面上扫一遍必填项（含每条经历块）；Review 页先过项目级 `final_gate`（所有步骤按「步骤 + 标签」核对），再过调用方的 `confirm_submit`；之后只有 `SubmitGuard.click_submit()` 能点 Submit（`submit.attempted` 锁先写后点，同一岗位最多一次；点了没确认记 UNCONFIRMED，不重试）。
 
-Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓取阶段就被丢掉，P1 也不会打开 Lever 链接。
+Workday 走 `workday.py` 的独立向导，不走通用翻页器。某一步正常重试后仍翻不过去时，有一次受限的 LLM 卡住页兜底（`stuck_fallback.py`，只改阻塞字段、走全部规则、不点任何按钮，见 RUNBOOK）。单个岗位的标准运行入口：`python -m apply.job_runner`（默认干跑；`--submit` 才点一次 Submit）；只读查看 Workday 草稿：`python -m apply.wd_peek`。Lever 在抓取阶段就被丢掉，P1 也不会打开 Lever 链接。
 
 浏览器：有界面的 Chrome，`DISPLAY=:2`，持久配置 `/home/box/.apply-v2-profile`（可用 `APPLY_PROFILE_DIR` 覆盖）。同一时间只跑一个会话。
 
@@ -39,6 +41,7 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 - 下拉没有符合事实的选项时，不选「最接近」/ 第一个 / 唯一一个结果；必填记待决定。
 - 成绩单：不上传；必填则其余填完后标待决定，由 Ryan 自己传。
 - SSN、出生日期：永不填写；WOTC / 第三方评估问卷标待决定，不自动完成。
+- 名字：法定名 LinFeng Zhou；**首选名（preferred first name）一律 Ryan**（Ryan 2026-11-14）。任何名字栏都不写「LinFeng (Ryan) Zhou」；Workday「I have a preferred name」勾选，Preferred Name 下的 First Name 填 Ryan（`rules.name_field_kind`）。
 - 雇主 canary 词（例如 "Marigold"）不得出现在答案里。
 
 ## Excel 与账号
@@ -67,6 +70,7 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 
 | 文件 | 内容 |
 |---|---|
+| `RUNBOOK_STUCK_JOB.md` | 卡住岗位排查手册（任何 agent 接手 PENDING/FAILED 时照做） |
 | `platforms/workday.md` | Workday 试跑中沉淀的页面与提交经验 |
 | `platforms/greenhouse.md` | Greenhouse |
 | `platforms/ashby.md` | Ashby |
