@@ -1346,6 +1346,7 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
         last_try = MAX_RETRIES + (stuck_fallback.FALLBACK_PER_STEP if stuck_fallback.enabled() else 0)
         for attempt in range(last_try + 1):
             info["attempts"] = attempt + 1
+            fb_nofix = False
             if attempt > MAX_RETRIES:
                 # stuck-page fallback: normal retries are used up. Capped per step and per job; its proposals pass the
                 # same rules (enforce) and this loop's pending / sweep / on_review checks. It never clicks anything.
@@ -1361,8 +1362,10 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 res.stuck_fallback.append(fb)
                 info["stuck_fallback"] = True
                 if not actions or all(a.action == "skip" for a in actions):
+                    # nothing to try: fall through to the sweep so an empty required field still ends PENDING
+                    # (named for Ryan), but never press Next again for a fallback that changed nothing
                     fb["outcome"] = "no fix proposed"
-                    break
+                    actions, fb_nofix = [], True
             else:
                 harvest_options(page, snap)
                 actions = planner.plan(snap, attempt, history)
@@ -1420,6 +1423,8 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                     res.errors.append(f"required field(s) still empty on Workday step '{step}': {desc}")
                     _shot(page, run_dir, f"pending-step{step_no}")
                     return done(rules.PENDING)
+            if fb_nofix:
+                break
             before_step = step
             nxt = page.locator('button[data-automation-id="pageFooterNextButton"]').first
             if not _wait_wizard_ready(page, 20000):
