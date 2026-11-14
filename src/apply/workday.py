@@ -807,6 +807,58 @@ def _entry_count(page, sec: Optional[dict], title: str = "") -> int:
     }""", [sec["sel"] if sec else None, title])
 
 
+_BLANK_PANELS_JS = """([sel, want]) => {
+  const root = document.querySelector(sel); if (!root) return [];
+  const out = [];
+  [...root.querySelectorAll('h3, h4, h5, [role=heading]')].forEach(h => {
+    const m = /\\s(\\d{1,2})\\s*$/.exec(h.innerText || ''); if (!m || h.offsetParent === null) return;
+    const n = +m[1]; if (n <= want) return;
+    let panel = h.closest('[role=group]'); if (!panel || panel === root) panel = h.parentElement;
+    const vals = [...panel.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea')]
+      .map(e => (e.value || '').trim()).filter(Boolean);
+    const chips = panel.querySelectorAll('[data-automation-id="selectedItem"]').length;
+    const checked = panel.querySelectorAll('input[type=checkbox]:checked').length;
+    panel.setAttribute('data-apply-trim', String(n));
+    out.push({n, blank: !vals.length && !chips && !checked});
+  });
+  return out.sort((a, b) => b.n - a.n);
+}"""
+
+
+def trim_blank_entries(page, sec: Optional[dict], want: int) -> list[str]:
+    """Delete extra entry panels beyond `want` that are provably empty (Workday sometimes adds one more blank
+    'Work Experience 4' after Add). Never raises: a non-empty extra panel is only reported, so the step's normal
+    checks / final gate decide (pending), instead of crashing the run (HP run11 / run13)."""
+    notes: list[str] = []
+    if not sec:
+        return notes
+    for _ in range(6):
+        try:
+            extra = page.evaluate(_BLANK_PANELS_JS, [sec["sel"], want])
+        except Exception as e:  # noqa: BLE001
+            notes.append(f"blank-entry scan failed: {e}"[:120])
+            return notes
+        if not extra:
+            return notes
+        blank = [x for x in extra if x["blank"]]
+        if not blank:
+            notes.append(f"{sec['title']}: extra non-empty entries {[x['n'] for x in extra]} left in place")
+            return notes
+        n = blank[0]["n"]
+        panel = page.locator(f'[data-apply-trim="{n}"]').first
+        btn = panel.locator('button[aria-label^="Delete"], button[data-automation-id="panel-set-delete-button"]')
+        if not btn.count():
+            btn = page.locator(sec["sel"]).first.locator(f'button[aria-label="Delete {sec["title"]} {n}"]')
+        try:
+            btn.first.click(timeout=4000)
+            page.wait_for_timeout(600)
+            notes.append(f"{sec['title']}: removed blank extra entry {n}")
+        except Exception as e:  # noqa: BLE001
+            notes.append(f"{sec['title']}: could not remove blank entry {n}: {e}"[:160])
+            return notes
+    return notes
+
+
 def setup_entries(page, resume_path: str, n_work: int = len(rules.EXPERIENCE_ENTRIES), n_edu: int = 1) -> list[str]:
     """Upload the resume, drop whatever Workday parsed from it (it would list Lucina etc.), then open exactly
     n_work work-experience and n_edu education panels. The planner fills them from EXPERIENCE_ENTRIES / ALL_INFO.
@@ -856,6 +908,7 @@ def setup_entries(page, resume_path: str, n_work: int = len(rules.EXPERIENCE_ENT
                 notes.append(f"Add failed for {title}: {e}"[:120])
                 break
             page.wait_for_timeout(900)
+        notes += trim_blank_entries(page, sec, want)
         notes.append(f"{title}: {_entry_count(page, sec, title)} entries")
     return notes
 

@@ -177,3 +177,11 @@ def test_field_of_study_without_ml_falls_back_to_statistics(tmp_path):
     res, st, *_ = _run(tmp_path, "&noml=1")
     assert st["edu"][0]["field"] == "Statistics", st["edu"]
     assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
+
+
+def test_extra_blank_work_entry_is_removed_not_crash(tmp_path):
+    """HP run11/run13: Add left a 4th blank Work Experience panel; the run must drop it, not crash."""
+    res, st, *_ = _run(tmp_path, "&dupadd=1")
+    assert [w["company"] for w in st["work"]] == [e["company"] for e in rules.EXPERIENCE_ENTRIES], st["work"]
+    assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
+    assert any("removed blank extra entry 4" in n for p in res.pages for n in (p.get("entries") or [])), res.pages
