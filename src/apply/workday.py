@@ -601,6 +601,34 @@ def _open_prompt(page, key: str):
     return inp, page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
 
 
+_PROMPT_OPTS = '[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible'
+
+
+def _search_prompt(page, inp, w: str, before: list[str], timeout_ms: int = 6000):
+    """Type a search into a Workday prompt and wait for the RESULTS, not the stale list. Panera/Highmark/CMU 2026-11-14:
+    reading 1.2 s after Enter still saw the alphabetical list, so 'Statistics' was 'not found' and the major fell back to
+    Mathematics (the late results showed up on the next open). Polls until a match appears or the list stops changing."""
+    inp.fill(w)
+    inp.press("Enter")
+    opts = page.locator(_PROMPT_OPTS)
+    texts, last, stable, waited = before, None, 0, 0
+    while waited < timeout_ms:
+        page.wait_for_timeout(300)
+        waited += 300
+        texts = [t.strip() for t in opts.all_inner_texts()]
+        i = _best(texts, w)
+        if i is not None:
+            return opts, texts, i
+        if texts != before and texts == last:
+            stable += 1
+            if stable >= 3 and waited >= 1200:  # results arrived and settled: no match
+                break
+        else:
+            stable = 0
+        last = texts
+    return opts, texts, _best(texts, w)
+
+
 def harvest_options(page, snap: Snapshot) -> None:
     """Workday dropdown / prompt options only exist after opening the widget: open, read, close."""
     for f in snap.fields:
@@ -881,7 +909,7 @@ class WorkdayFiller:
                 try:
                     chip = self._pick_one(f, w)
                 except Exception as e:  # noqa: BLE001
-                    log.debug("major pick %r failed: %s", w, e)
+                    log.info("major pick %r failed: %s", w, e)
                     chip = None
                 if chip:
                     if w != chain[0]:
@@ -903,12 +931,7 @@ class WorkdayFiller:
             texts = [t.strip() for t in opts.all_inner_texts()]
             i = _best(texts, w)
             if i is None:
-                inp.fill(w)
-                inp.press("Enter")
-                page.wait_for_timeout(1200)
-                opts = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
-                texts = [t.strip() for t in opts.all_inner_texts()]
-                i = _best(texts, w)
+                opts, texts, i = _search_prompt(page, inp, w, texts)
                 # no closest-option fallback: a lone search result that does not match is NOT picked
             if i is None:
                 page.keyboard.press("Escape")
@@ -931,6 +954,10 @@ class WorkdayFiller:
                 picked.append(chips[-1] if chips else w)
         chips = self._chips(c)
         ok = bool(chips) and len(picked) == len(wants)
+        if not ok and picked and rules.is_skills_label(f.label):
+            # Panera 2026-11-14: tenant skill list has no 'R'; a skills tag list is satisfied by the skills it does offer
+            log.info("skills: %s not offered, kept %s", [w for w in wants if _best(chips, str(w)) is None], chips)
+            ok = True
         return FillResultWD(f, a.action, a.value, ok, ", ".join(chips),
                             "" if ok else f"prompt selection not confirmed (chips: {chips})")
 
@@ -942,12 +969,7 @@ class WorkdayFiller:
         texts = [t.strip() for t in opts.all_inner_texts()]
         i = _best(texts, w)
         if i is None:  # searchable prompt: type the value and look again
-            inp.fill(w)
-            inp.press("Enter")
-            page.wait_for_timeout(1200)
-            opts = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
-            texts = [t.strip() for t in opts.all_inner_texts()]
-            i = _best(texts, w)
+            opts, texts, i = _search_prompt(page, inp, w, texts)
         if i is not None and source and rules.is_bad_source(texts[i]):
             i = None
         if i is None:

@@ -41,3 +41,28 @@ def test_hispanic_question_declines_or_pending():
     a2 = enforce([f2], [{"key": "h", "action": "select", "value": "No"}], c)[0]
     assert a2.value == "I do not wish to answer"
     assert not rules.is_standalone_hispanic_question("Please select your race:", ["Asian (Not Hispanic or Latino)"])
+
+
+def test_school_major_labels_are_not_graduation_dates():
+    for lab in ("Please indicate undergraduate university.", "Please indicate your undergraduate major.",
+                "Please indicate your graduate major/specialty (if applicable)"):
+        assert not rules.is_grad_question(lab), lab
+    assert rules.is_grad_question("What is your current or most recent university graduation date?")
+    assert rules.is_grad_question("Expected graduation date")
+    assert rules.is_grad_question("Graduation year")
+
+
+def test_degree_type_and_completion_date_text():
+    from apply.answer_planner import enforce, Context
+    from apply.form_reader import Field
+    c = Context("", "", "", "SWE", rules.choose_salary("SWE"), "x")
+    lab = "If you are currently pursuing any diploma or degree, please identify the degree type and expected completion date."
+    f = Field("d", 0, "d", "textarea", lab, True, "", None, [])
+    a = enforce([f], [{"key": "d", "action": "fill", "value": "May 2028"}], c)[0]
+    assert a.value == "Bachelor of Science (BS), expected May 2028"
+
+
+def test_skills_label():
+    assert rules.is_skills_label("Type to Add Skills")
+    assert rules.is_skills_label("Skills")
+    assert not rules.is_skills_label("Field of Study")

@@ -609,6 +609,9 @@ def _enforce_graduation(f: Field, pa: PlannedAction, ctx: Context) -> Optional[P
         val = rules.format_grad_for_field(
             month, year, f.placeholder, f.input_type or ("date" if f.type == "date" else ""),
             bool(f.extra.get("date_picker") or f.type == "date"), f.options)
+        if f.type == "textarea" or (f.type == "text" and rules.DEGREE_TYPE_DATE_Q.search(label)):
+            if rules.DEGREE_TYPE_DATE_Q.search(label):  # 'identify the degree type and expected completion date'
+                val = f"Bachelor of Science (BS), expected {rules.MONTH_NAMES[month]} {year}"
         return PlannedAction(f.key, "fill", val, why, enforced="graduation")
 
     if f.type in types_choice:

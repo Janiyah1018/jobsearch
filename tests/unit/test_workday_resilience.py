@@ -35,3 +35,41 @@ def test_job_page_still_loading_waits_for_apply(tmp_path):
     """Panera 2026-11-14: the job page was still the loading dots 2 s after domcontentloaded -> 'Apply button not found'."""
     res, st, *_ = _run(tmp_path, "&slowjob=1")
     assert st.get("slowShown") and res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
+
+
+def test_slow_prompt_search_results_are_awaited(tmp_path):
+    """Panera/Highmark/CMU 2026-11-14: search results came >1.2 s after Enter, so 'Statistics' looked missing and the
+    major fell back to Mathematics. With a virtualized open list and 2.5 s search latency the chain must reach Statistics."""
+    res, st, *_ = _run(tmp_path, "&noml=1&slowsearch=1")
+    assert st["edu"][0]["field"] == "Statistics", st["edu"]
+    assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
+
+
+class _FakeOpts:
+    def __init__(self, page): self.page = page
+    def all_inner_texts(self): return self.page.current()
+
+
+class _FakePage:
+    """Prompt whose search results replace the stale alphabetical list only after `delay_ms`."""
+    def __init__(self, stale, results, delay_ms):
+        self.t, self.stale, self.results, self.delay = 0, stale, results, delay_ms
+    def current(self): return self.results if self.t >= self.delay else self.stale
+    def wait_for_timeout(self, ms): self.t += ms
+    def locator(self, _sel): return _FakeOpts(self)
+
+
+class _FakeInp:
+    def fill(self, _v): pass
+    def press(self, _k): pass
+
+
+def test_search_prompt_waits_for_late_results():
+    from apply import workday
+    stale = ["Accounting", "Advertising"]
+    page = _FakePage(stale, ["Statistics", "Statistics"], 2500)
+    _, texts, i = workday._search_prompt(page, _FakeInp(), "Statistics", stale)
+    assert i is not None and texts[i] == "Statistics"
+    page = _FakePage(stale, ["Computer and Information Science"], 1500)
+    _, texts, i = workday._search_prompt(page, _FakeInp(), "Computer Science", stale)
+    assert i is None and page.t < 6000            # settled results without a match stop early

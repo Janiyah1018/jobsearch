@@ -974,9 +974,9 @@ MONTH_NAMES = {1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6:
                7: "July", 8: "August", 9: "September", 10: "October", 11: "November", 12: "December"}
 MONTH_ABBR = {1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun",
               7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec"}
-_GRAD_Q = re.compile(r"graduat\w*|class of|expected (end|completion)|completion (date|year)|end (date|year)|毕业", re.I)
+_GRAD_Q = re.compile(r"\bgraduat\w*|class of|expected (end|completion)|completion (date|year)|end (date|year)|毕业", re.I)
 _GRAD_EXPLICIT_Q = re.compile(
-    r"graduat\w*|class of|expected (end|completion)|completion (date|year)|毕业|"
+    r"\bgraduat\w*|class of|expected (end|completion)|completion (date|year)|毕业|"
     r"degree (completion|conferral)|graduating class|expected class", re.I)
 _EDU_END_Q = re.compile(r"^(expected )?end (date|month|year)$", re.I)
 _MONTH_FIELD_Q = re.compile(r"\bmonth\b|月份", re.I)
@@ -995,7 +995,7 @@ _FT_AVAIL_Q = re.compile(
     r"earliest (date )?(for )?full[\s-]?time", re.I)
 _STANDING_WORD = re.compile(r"\b(freshman|sophomore|junior|senior)\b", re.I)
 _YN_STANDING_Q = re.compile(
-    r"\b(are you|will you|have you)\b|\bcurrently a\b|\bclass of\b|\bgraduat", re.I)
+    r"\b(are you|will you|have you)\b|\bcurrently a\b|\bclass of\b|\bgraduat\w*", re.I)
 
 
 def no_grad_year_pending(year: Optional[int] = None) -> str:
@@ -1055,9 +1055,19 @@ _NOT_GRAD_DATE_Q = re.compile(
     re.I)
 
 
+# 'Please indicate undergraduate university.' / 'graduate major/specialty' (BMS 2026-11-14 got "May 2028"):
+# asks for a school or major, not a date.
+_SCHOOL_OR_MAJOR_Q = re.compile(r"\b(university|college|school|institution|major|specialty|specialization|"
+                                r"field of study|concentration|minor|gpa)\b", re.I)
+_DATE_WORD_Q = re.compile(r"\b(date|year|month|when|class of|term|semester)\b", re.I)
+DEGREE_TYPE_DATE_Q = re.compile(r"degree type|type of degree|which degree|what degree", re.I)
+
+
 def _explicit_grad(label: str) -> bool:
     """A graduation-DATE question. Not 'Do you intend to enroll in a postgraduate degree...?' (Salesforce)."""
     lab = label or ""
+    if _SCHOOL_OR_MAJOR_Q.search(lab) and not _DATE_WORD_Q.search(lab):
+        return False
     if _NOT_GRAD_DATE_Q.search(lab) and not re.search(r"(graduation|graduating) (date|year|month|class)|class of", lab, re.I):
         return False
     return bool(_GRAD_EXPLICIT_Q.search(lab) or _CLASS_YEAR_Q.search(lab))
@@ -1579,3 +1589,11 @@ def decline_option(options: list[str]) -> Optional[str]:
         if _DECLINE_OPT.search(o or ""):
             return o
     return None
+
+
+_SKILLS_LABEL = re.compile(r"\bskills?\b", re.I)
+
+
+def is_skills_label(label: str) -> bool:
+    """Workday 'Type to Add Skills' / 'Skills' tag list (partial selection is fine)."""
+    return bool(_SKILLS_LABEL.search(label or "")) and not re.search(r"\blanguage", label or "", re.I)

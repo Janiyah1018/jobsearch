@@ -115,9 +115,11 @@ function wire() {
         ul.appendChild(d); }
       c.after(ul); };
     const leaves = (t) => t.flatMap(x => typeof x === 'string' ? [x] : leaves(x.children));
-    inp.onclick = () => show(tree);
-    inp.onkeydown = (e) => { if (e.key === 'Enter') { const q = inp.value.toLowerCase(); show(leaves(tree).filter(x => x.toLowerCase().includes(q))); }
-      if (e.key === 'Escape') closeLists(); };
+    // slowsearch: the open list is virtualized (first item only) and search results arrive 2.5 s after Enter (Panera)
+    inp.onclick = () => { clearTimeout(c._t); show(Q.get('slowsearch') ? tree.slice(0, 1) : tree); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { const q = inp.value.toLowerCase(); const r = () => show(leaves(tree).filter(x => x.toLowerCase().includes(q)));
+        if (Q.get('slowsearch')) { clearTimeout(c._t); c._t = setTimeout(r, 2500); } else r(); }
+      if (e.key === 'Escape') { clearTimeout(c._t); closeLists(); } };
   });
   app.querySelectorAll('[data-automation-id$="-input"]').forEach(i => i.oninput = () => {
     if (i.value.length >= i.maxLength) { let n = i.nextElementSibling; if (n) n.focus(); }
