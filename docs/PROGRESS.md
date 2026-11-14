@@ -1,18 +1,20 @@
 # 解冻改代码进度（checkpoint）
 
-基线：`1e4d183`（item 1 之前）。电脑 LAPTOP-8FD3GGJG 本轮一直离线，所有同步待做，清单见文末「待同步」。每完成一项：跑单元测试 → 提交 → 更新本文件 → 同步 `src/` 与 `docs/` 到电脑（SHA256 核对，不留 `.bak`，不同步 tests）。
+基线：`1e4d183`（item 1 之前）。items 1–9 期间电脑离线；2026-11-14 01:50 ET 起一次性同步（见「C 同步」）。每完成一项：跑单元测试 → 提交 → 更新本文件 → 同步 `src/` 与 `docs/` 到电脑（SHA256 核对，不留 `.bak`，不同步 tests）。
 
 | 项 | 对应 KNOWN_ISSUES | 状态 | 提交 | 同步到电脑 |
 |---|---|---|---|---|
-| 1 唯一受保护的 Submit 通道 | #4 | 完成，165 passed | `19cdac7` | 待同步（电脑离线） |
-| 2 项目级最终门禁（按步骤+标签） | #3、#7（部分） | 完成，175 passed | `f809808` | 待同步（电脑离线） |
-| 3 Workday「得知来源」选项 | #2 | 完成，相关用例全过 | `6467f43` | 待同步（电脑离线） |
-| 4 专业回退 + 退伍军人精确选项 | #1、#5 | 完成，178 passed | `d6be190` | 待同步（电脑离线） |
-| 5 多出的空白经历条：删除而不崩溃 | #6 | 完成，全套 179 passed | `cbfbd51` | 待同步（电脑离线） |
-| 6 翻页前必填扫描（新快照、按经历块） | #7 部分 | 完成，全套 186 passed | `796382d` | 待同步（电脑离线） |
-| 7 规则：通勤 Yes、竞业/NDA No、无「最接近」回退、FORM_ANSWERS | AGENTS 待写回项 | 完成，全套 186 passed | `0028775` | 待同步（电脑离线） |
-| 8 DeepSeek 后端 `deepseek-flash` | 后端决定 | 完成，烟雾调用 1 次成功 | `f4a643b` | 待同步（电脑离线） |
-| 9 P2 资格判断 | #10、#11、#12 | 完成，P2 用例全过，198 份缓存 JD 回归 | `5bb34e4` | 待同步（电脑离线） |
+| 1 唯一受保护的 Submit 通道 | #4 | 完成，165 passed | `19cdac7` | 已同步 2026-11-14（SHA256 一致） |
+| 2 项目级最终门禁（按步骤+标签） | #3、#7（部分） | 完成，175 passed | `f809808` | 已同步 2026-11-14（SHA256 一致） |
+| 3 Workday「得知来源」选项 | #2 | 完成，相关用例全过 | `6467f43` | 已同步 2026-11-14（SHA256 一致） |
+| 4 专业回退 + 退伍军人精确选项 | #1、#5 | 完成，178 passed | `d6be190` | 已同步 2026-11-14（SHA256 一致） |
+| 5 多出的空白经历条：删除而不崩溃 | #6 | 完成，全套 179 passed | `cbfbd51` | 已同步 2026-11-14（SHA256 一致） |
+| 6 翻页前必填扫描（新快照、按经历块） | #7 部分 | 完成，全套 186 passed | `796382d` | 已同步 2026-11-14（SHA256 一致） |
+| 7 规则：通勤 Yes、竞业/NDA No、无「最接近」回退、FORM_ANSWERS | AGENTS 待写回项 | 完成，全套 186 passed | `0028775` | 已同步 2026-11-14（SHA256 一致） |
+| 8 DeepSeek 后端 `deepseek-flash` | 后端决定 | 完成，烟雾调用 1 次成功 | `f4a643b` | 已同步 2026-11-14（SHA256 一致） |
+| 9 P2 资格判断 | #10、#11、#12 | 完成，P2 用例全过，198 份缓存 JD 回归 | `5bb34e4` | 已同步 2026-11-14（SHA256 一致） |
+| A 当前公司/职位 = Augmented Design Capability Studio / Research Assistant | Ryan 决定 | 完成，171 passed（非浏览器子集） | `2f1fadc` | 已同步 2026-11-14（SHA256 一致） |
+| B 每岗位 metrics.json + 汇总 summary.json/csv | 本轮测试需求 | 完成，全套 195 passed | `6b2fef8` | 已同步 2026-11-14（SHA256 一致） |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
 
@@ -81,7 +83,7 @@
 - 回归：对 `/workspace/realtest/p2/jd_cache/` 198 份缓存 JD 新旧对比，只有 7 份结果变化，全部是预期的：CVS Health 4 份、Vital Lyfe Spring 2027、DriveWealth AI CAP PM、另一份 AI Product Manager - MBA Intern。
 - 测试：`tests/unit/test_p2_eligibility_item9.py`。
 
-## 待同步到电脑（`E:\自动投递工作流v2`，电脑离线中）
+## 同步到电脑（`E:\自动投递工作流v2`）— 已于 2026-11-14 完成
 
 只同步生产代码和文档，不同步 tests；原地覆盖，不留 `.bak`，SHA256 逐个核对，用完删暂存。相对基线 `1e4d183` 有变化的文件：
 
@@ -89,5 +91,31 @@
 - `memory/FORM_ANSWERS.md`
 - `src/apply/answer_planner.py`、`src/apply/final_gate.py`（新）、`src/apply/form_filler.py`、`src/apply/rules.py`、`src/apply/runner.py`、`src/apply/submit_guard.py`（新）、`src/apply/workday.py`
 - `src/apply/p2/eligibility.py`、`src/apply/p2/run.py`
+- A/B 新增：`src/apply/metrics.py`、`src/apply/metrics_summary.py`
 
 电脑上运行需要的环境变量：`DEEPSEEK_API_KEY`（若在电脑上跑 P1）。
+
+
+## A — 当前公司 / 职位（Ryan 2026-11-14）
+
+- `rules.CURRENT_COMPANY = "Augmented Design Capability Studio"`（CMU HCII 的 lab），`CURRENT_TITLE = "Research Assistant"`。`sanitize_employer_value(current=True)` 只保留含 Augmented Design 的值，其余一律改成 lab 名；`is_current_title_question()` / `current_title_value()` 负责 Current title 文本框。
+- `answer_planner` 规则 13 同步；FORM_ANSWERS.md、AGENTS.md「Current Company」待决项已关闭。
+- 未改：Workday 经历块里 HCII 这一条的「I currently work here」仍不勾（与 Ryan 仍在 lab 不一致，待确认）。
+
+## B — 每岗位指标（metrics.json）与汇总
+
+- `src/apply/metrics.py`：`runner.done()` 在每个岗位运行目录写 `metrics.json`：开始/结束时间、耗时、模型、LLM 请求次数、每次请求的 input/cached/output tokens 与估算费用、合计、`pricing_source`、结果（Ryan 状态 + 原因 + 待决定项）、是否点过 Submit、经过的页面、`intervention`（默认 `none`）。写失败不影响投递（try/except）。重跑同一目录时保留已标的 intervention，旧结果进 `previous_runs`。
+- `metrics.set_intervention(run_dir, kind, note)`：Grok Bot 接手 / Ryan 手动处理后标记。
+- 价格：DeepSeek 官方 https://api-docs.deepseek.com/quick_start/pricing（2026-11-14 读取）`deepseek-flash` 每百万 tokens：缓存命中 0.003/0.006、未命中 0.15/0.30、输出 0.60/1.20 美元（非高峰/高峰；高峰 = 周一至五 UTC 01–04、06–10）。思考模式默认开，输出 tokens 含推理。
+- `python -m apply.metrics_summary <runs_root> [--out DIR]` → `summary.json` + `summary.csv`（utf-8-sig）：自己完成 / 接手后完成 / 待 Ryan（PENDING、READY_TO_SUBMIT、CAPTCHA、LOGIN_REQUIRED）/ 未提交，合计 tokens、费用、耗时中位数。
+- 无行为变化。测试：`tests/unit/test_metrics.py`；Workday 全流程用例断言 `metrics.json`。
+
+## C 同步（2026-11-14）
+
+- 16 个文件覆盖到 `E:\自动投递工作流v2`（不含 tests），无 `.bak`，逐个 SHA256 与盒子一致，暂存目录已删。
+- 注意：电脑上的 `memory/FORM_ANSWERS.md`（11-10 版，7885 字节）比盒子基线旧，已被盒子版本（含之后所有规则 + A）覆盖。
+
+## D — P2 候选（2026-11-14，供 P1 投 15 个）
+
+- 目录 `/workspace/realtest/e2e-2026-11-14/`：`scraper/discover_fresh.py`（Ryan 的 `workflow.fetch_source/parse_feed`，10 个 feed 路径，Lever 在解析时剔除）→ `feed_jobs.json`（按新到旧）→ 取 ≤3 天 → `run_p2.sh`（`apply.p2.run`，每公司 90 天最多 2 个，ATS = greenhouse/ashby/workday，API key 置空）→ `make_list.py` → `candidate_list.json/.md`。
+- 全程脚本，0 次 LLM 调用。自查只标记不删除。
