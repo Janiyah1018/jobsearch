@@ -39,6 +39,7 @@ NEEDS_VERIFY = re.compile(r"verif(y|ication).{0,60}(email|account)|(email|accoun
 LOCKED = re.compile(r"account (is |has been )?locked|too many (failed|unsuccessful) attempts", re.I)
 MAX_STEPS = 12
 MAX_RETRIES = 3
+SOURCE_ALTERNATES = ("Job Board", "LinkedIn", "Indeed", "Other")
 FOOTER_NEXT = 'button[data-automation-id="pageFooterNextButton"]'
 WD_COMPLETED_URL = re.compile(r"/jobTasks/completed/application", re.I)
 CONFIRM_WAIT_S = 45
@@ -639,6 +640,9 @@ class WorkdayFiller:
         """Workday multiselect prompt: type, pick the matching option (drilling into a category if needed), verify the chip."""
         page, c = self.page, self.c(f)
         wants = a.value if isinstance(a.value, list) else [a.value]
+        source_q = rules.is_source_question(f.label)
+        if source_q:
+            return self._prompt_source(f, a, [str(wants[0])] + [x for x in SOURCE_ALTERNATES if _norm(x) != _norm(str(wants[0]))])
         picked = []
         for w in wants:
             w = str(w)
@@ -683,6 +687,62 @@ class WorkdayFiller:
         ok = bool(chips) and len(picked) == len(wants)
         return FillResultWD(f, a.action, a.value, ok, ", ".join(chips),
                             "" if ok else f"prompt selection not confirmed (chips: {chips})")
+
+    def _pick_one(self, f: Field, w: str, source: bool = False) -> Optional[str]:
+        """Select one value in a multiselect prompt; returns the new chip text or None. For 'How did you hear' prompts the
+        leaf inside a category comes from rules.source_leaf (never the first leaf, never 51 Job & co)."""
+        page, c = self.page, self.c(f)
+        inp, opts = _open_prompt(page, f.key)
+        texts = [t.strip() for t in opts.all_inner_texts()]
+        i = _best(texts, w)
+        if i is None:  # searchable prompt: type the value and look again
+            inp.fill(w)
+            inp.press("Enter")
+            page.wait_for_timeout(1200)
+            opts = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
+            texts = [t.strip() for t in opts.all_inner_texts()]
+            i = _best(texts, w)
+        if i is not None and source and rules.is_bad_source(texts[i]):
+            i = None
+        if i is None:
+            page.keyboard.press("Escape")
+            return None
+        before = self._chips(c)
+        opts.nth(i).click(timeout=4000)
+        page.wait_for_timeout(700)
+        if self._chips(c) == before:  # a category: choose a safe leaf
+            sub = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
+            st = [t.strip() for t in sub.all_inner_texts()]
+            leaf = rules.source_leaf(st)
+            if leaf is None:
+                page.keyboard.press("Escape")
+                return None
+            sub.nth(st.index(leaf)).click(timeout=4000)
+            page.wait_for_timeout(600)
+        page.keyboard.press("Escape")
+        chips = self._chips(c)
+        return chips[-1] if chips != before and chips else None
+
+    def _prompt_source(self, f: Field, a, candidates: list[str]) -> FillResultWD:
+        c = self.c(f)
+        have = self._chips(c)
+        if have and not any(rules.is_bad_source(h) for h in have):
+            return FillResultWD(f, a.action, a.value, True, ", ".join(have))
+        tried = []
+        for w in candidates:
+            tried.append(w)
+            try:
+                chip = self._pick_one(f, w, source=True)
+            except Exception as e:  # noqa: BLE001
+                log.debug("source pick %r failed: %s", w, e)
+                chip = None
+            if chip:
+                break
+        chips = self._chips(c)
+        bad = [h for h in chips if rules.is_bad_source(h)]
+        ok = bool(chips) and not bad
+        note = "" if ok else (f"wrong source selected: {bad}" if bad else f"no safe source option (tried {tried})")
+        return FillResultWD(f, a.action, a.value, ok, ", ".join(chips), note)
 
     @staticmethod
     def _chips(c) -> list[str]:

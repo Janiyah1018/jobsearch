@@ -164,3 +164,10 @@ def test_is_workday_and_password_helpers():
     assert accounts.satisfies(pw, "at least 12 characters uppercase number special")
     assert "hidden" in repr(Credentials("a@b.c", "Secret#123")) and "Secret" not in repr(Credentials("a@b.c", "Secret#123"))
     assert accounts.is_password_rejection("Password must be at least 8 characters")
+
+
+def test_source_category_without_other_never_picks_first_bad_leaf(tmp_path):
+    """Job Board category whose first leaves are 51 Job / 104 Job Bank / Bosszhipin: pick Indeed, submit once."""
+    res, st, *_ = _run(tmp_path, "&src51=1")
+    assert st["source"] == "Indeed", st.get("source")
+    assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)

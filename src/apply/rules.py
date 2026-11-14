@@ -319,19 +319,43 @@ def is_source_question(text: str) -> bool:
     return bool(_SOURCE_Q.search(text or ""))
 
 
+# Sites that are obviously not where Ryan found a US internship (Workday tenants list them under "Job Board").
+_BAD_SOURCE = re.compile(r"\b51\s?-?job\b|\b104\b|job ?bank|boss\s?zhipin|boss直聘|\bmoka\b|zhaopin|智联|liepin|猎聘|lagou|拉勾|前程无忧", re.I)
+
+
+def is_bad_source(option: str) -> bool:
+    return bool(_BAD_SOURCE.search(option or ""))
+
+
+def source_leaf(options: list[str]) -> Optional[str]:
+    """Leaf to pick inside a "Job Board"-style category: a generic Other / Job Board leaf > LinkedIn > Indeed. Never the first leaf blindly,
+    never 51 Job / 104 Job Bank / Bosszhipin / MOKA. None -> no safe leaf (caller backs out)."""
+    ok = [o for o in options or [] if o and o.strip() and not is_bad_source(o) and not re.fullmatch(r"\s*back\s*|\W*", o, re.I)]
+    for pat in (r"\bother\b|^\s*job ?board\s*$", r"\blinked ?in\b", r"\bindeed\b"):
+        for o in ok:
+            if re.search(pat, o, re.I):
+                return o
+    return None
+
+
 def source_answer(options: list[str], field_type: str) -> Optional[str]:
-    """FORM_ANSWERS: 'Job board'; if no such option, 'Other'; if neither exists, an option naming job boards (e.g. 'Indeed / Glassdoor')."""
+    """FORM_ANSWERS: 'Job board'; if no such option, 'Other'; then an option naming job boards (e.g. 'Indeed / Glassdoor'),
+    then LinkedIn. Any reasonable source is fine (AGENTS.md); obviously wrong sites (51 Job, 104, Bosszhipin, MOKA) never."""
     if options:
-        for i, o in enumerate(options):
+        good = [o for o in options if not is_bad_source(o)]
+        for o in good:
             if re.search(r"job ?board", o, re.I):
-                return options[i]
-        for i, o in enumerate(options):
+                return o
+        for o in good:
             if re.fullmatch(r"\s*other\b.*", o, re.I):
-                return options[i]
+                return o
         # no 'Job board' and no 'Other': an option naming job boards (e.g. 'Indeed / Glassdoor') is the job-board answer
-        for i, o in enumerate(options):
+        for o in good:
             if re.search(r"\bjob (site|website|posting site)|\bindeed\b|glassdoor|ziprecruiter|online job", o, re.I):
-                return options[i]
+                return o
+        for o in good:
+            if re.search(r"\blinked ?in\b", o, re.I):
+                return o
         return None
     return "Other" if field_type == "combobox" else ("Job board" if field_type in ("text", "textarea") else None)
 
