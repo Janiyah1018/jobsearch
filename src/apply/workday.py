@@ -1001,6 +1001,8 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
         return done(rules.FAILED, "posting closed / expired")
     if not ctx.job_context:
         ctx.job_context = text[:5000]
+    from .runner import adopt_jd_pay
+    adopt_jd_pay(ctx, text)
     # Apply -> Apply Manually
     if ALREADY_APPLIED.search(text):
         return done(rules.FAILED, "Workday says this job was already applied to; not resubmitting")

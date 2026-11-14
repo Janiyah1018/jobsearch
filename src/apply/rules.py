@@ -488,6 +488,24 @@ def choose_salary(role_category: str, salary_hint: Optional[dict] = None, jd_pay
     return SalaryChoice(DEFAULT_HOURLY[cat], "hour", f"default {cat}")
 
 
+_PAY_RE = re.compile(
+    r"\$\s?(\d[\d,]*(?:\.\d+)?)\s?([kK])?(?:\s?(?:usd|USD))?(?:\s?(?:-|–|—|to)\s?\$?\s?(\d[\d,]*(?:\.\d+)?)\s?([kK])?)?"
+    r"(?:\s?(?:usd|USD))?\s?(?:/|per|an|a)?\s?(hour|hr|year|yr|annually|annual|month|mo)\b")
+
+
+def pay_from_text(text: str) -> Optional[dict]:
+    """First pay published in a JD ('$20 - $25 per hour', '$90K–$110K/year'). A range gives its MINIMUM
+    (all info.txt: 'if the JD publishes a range, use the minimum'). None when nothing is published."""
+    for m in _PAY_RE.finditer(text or ""):
+        lo = float(m.group(1).replace(",", "")) * (1000 if m.group(2) else 1)
+        unit = {"hr": "hour", "yr": "year", "annually": "year", "annual": "year", "mo": "month"}.get(m.group(5).lower(), m.group(5).lower())
+        if lo <= 0 or (unit == "hour" and lo > 500) or (unit == "year" and lo < 1000):
+            continue
+        amount = int(lo) if lo == int(lo) else lo
+        return {"amount": amount, "unit": unit, "source": f"JD: {m.group(0).strip()} (range -> minimum)" if m.group(3) else f"JD: {m.group(0).strip()}"}
+    return None
+
+
 def salary_for_field(choice: SalaryChoice, field_text: str) -> tuple[str, str]:
     """Return (value string, unit used) for a salary field, converting to the field's unit."""
     unit = detect_unit(field_text) or choice.unit
@@ -765,7 +783,7 @@ EXPERIENCE_ENTRIES = (
      "location": "Shenzhen, China", "start": "2026-06", "end": "2026-07", "current": False},
     {"company": "Carnegie Mellon University Human-Computer Interaction Institute — Augmented Design Capability Studio",
      "short": "CMU HCII", "title": "Research Assistant", "location": "Pittsburgh, PA, USA",
-     "start": "2026-01", "end": "2026-06", "current": False},
+     "start": "2026-01", "end": "", "current": True},  # Ryan is still in the lab (2026-11-14): currently work here, no end date
 )
 # How many entries to open per section kind when the form starts with fewer (education: CMU only).
 ENTRY_TARGETS = {"experience": len(EXPERIENCE_ENTRIES), "education": 1}
@@ -824,6 +842,20 @@ def assign_entries(items: list[dict]) -> list[Optional[tuple[str, int]]]:
             st["idx"] += 1
         out.append((kind, st["idx"]))
     return out
+
+
+_CURRENTLY_WORK_RE = re.compile(r"\b(i )?currently (work|working|employed|hold)|current(ly)? (position|role|job|employer)\b|still (work|employed)|present (position|job)|^\s*current\s*$", re.I)
+_END_DATE_RE = re.compile(r"^\s*(to|until|end|ending)\b|\bend(ing)? (date|month|year)\b|\bdate (ended|left)\b|\bto \(actual or expected\)", re.I)
+
+
+def is_currently_work_label(label: str) -> bool:
+    """'I currently work here' / 'Current position' checkbox in an experience entry."""
+    return bool(_CURRENTLY_WORK_RE.search(label or ""))
+
+
+def is_end_date_label(label: str) -> bool:
+    """'To', 'End date', 'End month' ... of an experience entry (not 'From' / 'Start')."""
+    return bool(_END_DATE_RE.search(label or "")) and not re.search(r"\b(from|start)", label or "", re.I)
 
 
 def experience_entry(index: int) -> Optional[dict]:

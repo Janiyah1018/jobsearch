@@ -118,9 +118,9 @@ def test_full_flow_creates_account_verifies_and_submits_once(tmp_path):
     assert recorded == [(7, "shared")]
     assert _pw_cell(xlsx, 7) == st["account"]["pw"] == "Ryan-Shared#2027"
     assert accounts.account_rows(xlsx)[-1] == ("Acme (Workday)", "ryanzhou@andrew.cmu.edu")
-    # experience: exactly PwC, SDIC, CMU HCII (parsed Lucina entry removed), current unchecked
+    # experience: exactly PwC, SDIC, CMU HCII (parsed Lucina entry removed); only the lab entry is "I currently work here"
     assert [w["company"] for w in st["work"]] == [e["company"] for e in rules.EXPERIENCE_ENTRIES]
-    assert st["work"][0]["start"] == "07/2026" and not any(w["current"] for w in st["work"])
+    assert st["work"][0]["start"] == "07/2026" and [w["current"] for w in st["work"]] == [False, False, True]
     assert st["edu"][0]["school"] == "Carnegie Mellon University" and st["edu"][0]["degree"] == "Bachelor's Degree"
     assert st["edu"][0]["field"] == "Machine Learning"          # major fallback
     assert st["source"] == "Other Job Board"                    # Job board category -> leaf

@@ -210,6 +210,7 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
             break
         if not ctx.job_context:
             ctx.job_context = f"{snap.title}\n{snap.text[:5000]}"
+        adopt_jd_pay(ctx, snap.text)
         res.pages.append({"page": 0, "url": snap.url, "entry_click": entry.text})
         n_pages = len(page.context.pages)
         locator(page, entry.frame_index, entry.apply_id).first.click(timeout=10000)
@@ -224,6 +225,7 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
     filler = FormFiller(page, ctx.resume_path)
     if not ctx.job_context:
         ctx.job_context = f"{snap.title}\n{snap.text[:5000]}"
+    adopt_jd_pay(ctx, snap.text)
 
     for page_no in range(1, MAX_PAGES + 1):
         if snap.login_required:
@@ -332,6 +334,16 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
                         else rules.FAILED)
     res.errors.append("too many pages")
     return done(rules.FAILED)
+
+
+def adopt_jd_pay(ctx: Context, text: str) -> None:
+    """The salary rule says JD pay first: when the caller gave no JD pay / hint, read it off the posting page."""
+    if not ctx.salary.source.startswith("default"):
+        return
+    pay = rules.pay_from_text(text)
+    if pay:
+        ctx.salary = rules.SalaryChoice(float(pay["amount"]), rules.normalize_unit(pay["unit"]), pay["source"])
+        log.info("salary from the posting: %s", pay["source"])
 
 
 def _challenge_status(challenge: str) -> str:

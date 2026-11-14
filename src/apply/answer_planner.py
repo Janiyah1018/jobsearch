@@ -59,7 +59,8 @@ Hard rules:
 14. location_autocomplete fields (and any Current location / city typeahead): return the city to search (e.g. "Pittsburgh" or "Pittsburgh, PA, USA").
     The filler will pick a matching suggestion from the dropdown; do not leave these as free text that was never selected.
 15. Repeatable sections: a field with "entry": {"section": "experience", "index": i} belongs to work-experience entry i (0-based).
-    Fill entry i ONLY from EXPERIENCE_ENTRIES[i] (company, title, location, start/end dates in the field's format, current=false),
+    Fill entry i ONLY from EXPERIENCE_ENTRIES[i] (company, title, location, start/end dates in the field's format, and its "current" flag:
+    current=true -> check "I currently work here" and leave the end date empty; current=false -> uncheck it and fill the end date),
     with a 1-2 sentence description grounded in the resume for that role. Never use Lucina or any personal project as an entry.
     If i is beyond EXPERIENCE_ENTRIES, "skip". "education" entries come from ALL_INFO (Carnegie Mellon University); extra education entries: "skip".
 
@@ -558,6 +559,12 @@ def _enforce_experience_entry(f: Field, pa: PlannedAction) -> PlannedAction:
             return pa
         return PlannedAction(f.key, "fill" if f.type != "combobox" else "select", want,
                              f"experience entry {f.entry_index}: {entry['short']}", enforced="experience")
+    if f.type == "checkbox" and rules.is_currently_work_label(f.label):
+        want = "check" if entry.get("current") else "uncheck"
+        return PlannedAction(f.key, want, None, f"experience entry {f.entry_index}: current={bool(entry.get('current'))}",
+                             enforced="experience")
+    if entry.get("current") and rules.is_end_date_label(f.label) and pa.action in ("fill", "select"):
+        return PlannedAction(f.key, "skip", None, f"experience entry {f.entry_index} is current: no end date", enforced="experience")
     if pa.action in ("fill", "select") and rules.is_forbidden_employer(str(pa.value or "")):
         return PlannedAction(f.key, "pending" if f.required else "skip", None,
                              "model used a personal project in an experience entry", enforced="experience")

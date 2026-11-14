@@ -68,3 +68,25 @@ def test_is_current_company_question():
     assert rules.is_current_company_question("Current company")
     assert rules.is_current_company_question("Current employer")
     assert not rules.is_current_company_question("Email")
+
+
+def test_lab_entry_is_current_with_no_end_date():
+    from apply.answer_planner import PlannedAction, _enforce_experience_entry
+    from apply.form_reader import Field
+    from apply import rules
+    assert [e["current"] for e in rules.EXPERIENCE_ENTRIES] == [False, False, True]
+    assert rules.is_currently_work_label("I currently work here") and not rules.is_currently_work_label("Company")
+    assert rules.is_end_date_label("To") and rules.is_end_date_label("End Date") and not rules.is_end_date_label("From")
+    def fld(label, typ, idx):
+        f = Field(key=f"k{idx}{label}", frame_index=0, apply_id="x", type=typ, label=label, required=False, value="", options=[], errors=[])
+        f.entry_kind = "experience"
+        f.entry_index = idx
+        return f
+    cur = fld("I currently work here", "checkbox", 2)
+    assert _enforce_experience_entry(cur, PlannedAction(cur.key, "uncheck", None, "")).action == "check"
+    past = fld("I currently work here", "checkbox", 0)
+    assert _enforce_experience_entry(past, PlannedAction(past.key, "check", None, "")).action == "uncheck"
+    end = fld("To", "text", 2)
+    assert _enforce_experience_entry(end, PlannedAction(end.key, "fill", "06/2026", "")).action == "skip"
+    end0 = fld("To", "text", 0)
+    assert _enforce_experience_entry(end0, PlannedAction(end0.key, "fill", "09/2026", "")).action == "fill"
