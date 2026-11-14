@@ -77,3 +77,29 @@ P2 全程脚本、0 次 LLM：7 天窗口排出 33 个候选（`/workspace/realt
 指标（含所有尝试）：99 次 LLM，约 136 万 input / 121 万 cached / 14.4 万 output tokens，约 $0.113。汇总在 `e2e-2026-11-14/p1/summary.json`。
 
 Excel：2026-11-14 13:52 ET 已原地写入 `tech投递2027.xlsx` 第 88–102 行，以及 `公司账号.xlsx` 第 23–26 行（Vanderlande、SWIB、Salesforce、Samsung）。代码与文档（`cfae724`..`9a39806`）已同步到电脑，SHA256 一致。
+
+## 试跑 3（2026-11-14 17:08–18:27 ET，目录 `/workspace/realtest/e2e-2026-11-15`）
+
+P2 先修资格规则（`f9b3d2c` 及后续）：只招在读硕博、加拿大等非美国地点、US person / 公民 / 安全许可 / 出口管制。离线用缓存 JD 重跑试跑 2 候选：#7 #8 #11 #12 #17 #19 被排除，另多排除 #13 Salesforce AI Research Incubator（只招硕博，试跑 2 已提交）和 #28 REGENT Mission；#30 Category Labs 因 JD 写明也考虑本科生而保留（加标记）。260 份缓存 JD 前后对比只有正确翻转。
+
+新抓取 7 天内 1225 行 → 预筛 162 → 拿到 JD 144 → 合格 59 / 不合格 84 → 排名 40（0 次 LLM）。排除 tracker 里已有、试跑 1/2 已投、Lever；同公司 90 天内最多 2 个。P1 按排名投前 15 个（14 个 Workday）。
+
+| # | 公司 | 岗位 | ATS | 提交时间 ET | 结果 |
+|---|---|---|---|---|---|
+| 1 | Arcesium | AI Transformation Intern | Greenhouse | 17:09 | 自主。邮件验证码自动取。 |
+| 2 | Highmark Health | Summer 2027 UCD Reporting and Analytics Undergraduate Intern | Workday | 17:11 | 自主。专业回落 Mathematics。 |
+| 3 | Panera Bread | Data Science & AI Analytics - Summer 2027 Internship Program | Workday | 18:26 | 接入：职位页加载慢（`640b223`）、技能标签无 R 被闸门拦（`03de643`），第 4 次提交。 |
+| 4 | Apache Industrial | AI Implementation Intern | Workday | — | 待 Ryan：药检意愿题；草稿里「是否被定罪」由模型答 No，重跑时会改为待 Ryan。 |
+| 5 | Entegris | Data Engineering Intern - Summer 2027 | Workday | 17:17 | 自主。 |
+| 6 | Hewlett Packard Enterprise | Strategic Sourcing AI & Automation Intern | Workday | — | 接入后待 Ryan：sponsorship 文本框 + 31 国名单（含中国）误答 NO（`f0dffd0`、`b04c075`）；dry 诊断重跑后只剩必填 Hispanic or Latino（无不愿透露）。未提交。 |
+| 7 | T-Mobile | Summer 2027 T-Ads Software Engineering Internship | Workday | 18:00 | 接入：40 小时可用性题被填 May 2028（`b747814`），重跑提交。 |
+| 8 | Carnegie Mellon University | Cyber AI Engineering Intern (Spring 2027) | Workday | 17:31 | 自主。春季岗；安全许可题答 No（属实）。 |
+| 9 | Atrium Hospitality | AI & Automation Intern | Workday | 17:33 | 接入：页面未确认（UNCONFIRMED，未重试），Gmail 收到收件确认 17:33（人工核实）；`b04c075` 以后自动查邮件。 |
+| 10 | Vizient | 2027 Summer Internship - Contract Operations – Analytics | Workday | 17:36 | 自主。 |
+| 11 | Arch Capital | Data Analytics Intern | Workday | — | 待 Ryan：Are you Hispanic or Latino?（无不愿透露）。 |
+| 12 | Camping World | Data Analyst Intern | Workday | 17:44 | 自主。但 Hispanic 题被模型答 No（违反 all info），已提交无法改；`fe8b083` 已修。 |
+| 13 | T-Mobile | Summer 2027 Data Product Internship | Workday | 17:47 | 自主。 |
+| 14 | Camping World | Software Engineering Intern | Workday | 17:50 | 自主。同 #12 Hispanic 答 No。 |
+| 15 | Bristol Myers Squibb | Data & Quantitative Sciences Intern-Summer 2027 | Workday | — | 待 Ryan：政府/执照机构调查题；草稿第 1 页「本科学校 / 专业」被填 May 2028（`03de643` 已修，重跑会改正）。 |
+
+结果：已提交 11（自主 8、接入后 3），待 Ryan 4，失败 0。Workday 14 个里 7 个自主（试跑 2：5 个里 1 个）。stuck_fallback 用 2 次（HPE 未解决；T-Mobile 的 Yes 被规则覆盖），成功 0。指标（含所有尝试）：102 次 LLM，约 145 万 input / 130 万 cached / 12.3 万 output tokens，约 $0.100，总 56.3 分钟，中位 158 秒；诊断 dry run 另 9 次 / $0.0115。汇总在 `e2e-2026-11-15/p1/summary.json`。

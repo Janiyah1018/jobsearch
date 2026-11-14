@@ -177,3 +177,10 @@
 - 首批 15 个跑完：已提交 9（含 Atrium 邮件核实）；待 Ryan：Apache(#4 药检)、Arch(#11 Hispanic)、BMS(#15 政府调查问题)；需介入：Panera(#3)、HPE(#6)、T-Mobile(#7，修复后已提交)。
 - 新修复：fe8b083 Hispanic 问题不再推断；03de643 Workday 搜索结果等待（专业回落 Mathematics 的根因）、技能标签部分可选、"undergraduate university/major" 不再被当成毕业日期。
 - 下一步：Panera 重跑（进行中）→ HPE dry 诊断（dry-06）→ HPE 提交 → 汇总/归档/同步/Excel/Page。
+
+### 检查点 2026-11-14 18:45 ET（试跑 3 收尾）
+- 15 个全部尝试：已提交 11（自主 8：Arcesium、Highmark、Entegris、CMU、Vizient、Camping World ×2、T-Mobile Data Product；接入后 3：Panera、T-Mobile T-Ads、Atrium〔邮件核实〕），待 Ryan 4（Apache、HPE、Arch、BMS），失败 0。Workday 7/14 自主（试跑 2 为 1/5）。
+- 费用 $0.100 / 102 次请求 / 56.3 分钟（诊断 dry run 另 $0.0115 / 9 次）。stuck_fallback 2 次、成功 0。
+- 汇总 `e2e-2026-11-15/p1/summary.json|csv`；Page：https://cursor.com/canvas/store-074e6c02-1cb4-4d21-b7de-05a071d5c6b7/9027a954-a588-41de-882f-ef16a4212c85
+- Excel 已原地写入：tracker 第 103–113 行，公司账号第 27–36 行；归档 22 个文件已复制到电脑。
+- 待办：4 个待 Ryan 的题；专业回落 Mathematics 根因（KNOWN_ISSUES #23）；WOTC 重罪题口径（#24）。

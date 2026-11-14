@@ -150,3 +150,23 @@ Ryan 最关心进入下一轮的信号（OA / Interview / Offer）。首次全�
 - Workday mock 测试变慢（每个约 60 秒，全套十几分钟）。
 - #14 Ashby 工作授权「any employer」仍待定。
 - 卡住时排查流程见 `docs/RUNBOOK_STUCK_JOB.md`。
+
+## 试跑 3（2026-11-14）
+
+### 21. HPE 31 国名单含中国被答 NO（已修 `f0dffd0`）
+出口管制规则把「名单里任一国家的公民/护照」当成禁运题答 No；名单含 China (PRC) 时应答 Yes。试跑 3 那次因别的字段卡住没提交；试跑 1 HP IQ 是另一道政府雇佣题，不受影响。
+
+### 22. 试跑 2 #13 Salesforce AI Research Incubator 只招硕博
+新资格规则下会被 P2 排除；已提交，只能记录。
+
+### 23. Workday 专业总回落 Mathematics（部分修 `03de643`）
+诊断看到搜索结果在 Enter 后 >1.2 s 才出现，旧代码读到的是旧列表。已改为轮询等待结果，但 Panera 第 4 次仍回落 Mathematics，根因未完全确认（`_pick_one` 已加 debug 日志）。Highmark、Panera、CMU、Arch、Camping World ×2、T-Mobile ×2、BMS 都填了 Mathematics（在 Ryan 的回落链内，不算错，但不是首选）。
+
+### 24. WOTC「convicted of a felony」仍按旧规则答 No，与「犯罪记录题一律待 Ryan」不一致
+需要 Ryan 定口径。
+
+### 25. Hispanic / Latino 单独题曾被模型推断为 No（已修 `fe8b083`）
+Camping World #12 #14 已提交且答了 No。现在：有「不愿透露」选它，否则待 Ryan。
+
+### 26. 「undergraduate university / major」被当成毕业日期（已修 `03de643`）
+`graduat\w*` 匹配到 undergraduate。BMS 草稿受影响（未提交）。
