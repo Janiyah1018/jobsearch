@@ -25,3 +25,13 @@ def test_non_summer_onsite_only_is_not_remote():
 def test_product_manager_title_excluded():
     assert e.check("AI CAP Product Manager Intern - Summer 2027", "Summer 2027 internship.", "New York, NY").status == e.INELIGIBLE
     assert e.check("Software Engineer Intern - Summer 2027", "Work with product managers. Summer 2027.", "New York, NY").status == e.ELIGIBLE
+
+
+def test_prefilter_dedupes_same_url_listed_by_two_feeds():
+    from apply.p2.run import prefilter
+    u = "https://job-boards.greenhouse.io/sharkninjaoperatingllc/jobs/4727539006"
+    rows = [{"company": "SharkNinja", "title": "Summer 2027: Data Science Intern (May to August)", "apply_url": u + "?utm_source=Simplify"},
+            {"company": "SharkNinja", "title": "Data Science Intern", "apply_url": u},
+            {"company": "Vital Lyfe", "title": "Software Engineering Internship", "apply_url": "https://jobs.ashbyhq.com/vital-lyfe/5b5e/application"},
+            {"company": "Vital Lyfe", "title": "Software Engineering Intern", "apply_url": "https://jobs.ashbyhq.com/vital-lyfe/5b5e"}]
+    assert len(prefilter(rows, None)) == 2

@@ -24,15 +24,25 @@ EXCLUDE = re.compile(r"\b(phd|ph\.d|mba|hardware|mechanical|electrical|civil|che
                      r"finance intern|accounting|design intern|product design|product manag\w*|program manag\w*|project manag\w*|product owner)\b", re.I)
 
 
+def _url_key(url: str) -> str:
+    """Same posting listed by several feeds (different titles / tracking params) -> one key."""
+    u = re.sub(r"[?#].*$", "", (url or "").strip().lower())
+    u = re.sub(r"^https?://(www\.)?", "", u)
+    return re.sub(r"(/application|/apply)?/*$", "", u)
+
+
 def prefilter(rows: list[dict], tracker: str | None, dropped: list[dict] | None = None) -> list[dict]:
     out, seen = [], set()
     for r in rows:
         if r.get("closed") or not RELEVANT.search(r.get("title", "")) or EXCLUDE.search(r.get("title", "")):
             continue
         key = (r.get("company", "").lower(), re.sub(r"\W", "", r.get("title", "").lower()))
-        if key in seen:
+        ukey = _url_key(r.get("apply_url", ""))
+        if key in seen or (ukey and ukey in seen):
             continue
         seen.add(key)
+        if ukey:
+            seen.add(ukey)
         r = dict(r, ats=jd_fetch.ats_of(r.get("apply_url", "")))
         if r["ats"] == "lever" or jd_fetch.is_lever_url(r.get("apply_url", "")):
             continue
