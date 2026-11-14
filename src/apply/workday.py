@@ -1234,6 +1234,24 @@ def _await_confirmation(page, ctx, res, run_dir: Path, done, wait_s: Optional[in
     return done(rules.SUBMITTED)
 
 
+def _wait_job_page(page, timeout_s: float = 25.0) -> str:
+    """The job page is a client-rendered app: right after domcontentloaded it can still be the loading dots
+    (Panera 2026-11-14 -> 'Apply button not found'). Wait until an Apply / Continue button, an already-applied or
+    closed-posting message, or a sign-in prompt shows up, then return the page text."""
+    sels = [A("adventureButton"), A("applyButton"), A("continueButton"), 'a:has-text("Continue Application")',
+            'button:has-text("Continue Application")', 'a:has-text("Apply")', 'button:has-text("Apply")']
+    end = time.time() + timeout_s
+    text = _body_text(page)
+    while time.time() < end:
+        if any(_visible(page, s) for s in sels):
+            break
+        if ALREADY_APPLIED.search(text) or rules.is_closed_posting(text):
+            break
+        page.wait_for_timeout(1000)
+        text = _body_text(page)
+    return _body_text(page)
+
+
 def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: bool, confirm_submit=None,
                 creds: Optional[Credentials] = None, on_account_created=None, get_verification_link=None,
                 pending: Optional[dict] = None, prefer_signin: bool = False, guard: Optional[SubmitGuard] = None):
@@ -1247,7 +1265,7 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
     except Exception as e:
         return done(rules.FAILED, f"navigation failed: {e}")
     _settle(page, 2000)
-    text = _body_text(page)
+    text = _wait_job_page(page)
     if rules.is_closed_posting(text) and not _visible(page, A("adventureButton")):
         return done(rules.FAILED, "posting closed / expired")
     if not ctx.job_context:

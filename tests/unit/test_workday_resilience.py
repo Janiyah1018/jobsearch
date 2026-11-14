@@ -29,3 +29,9 @@ def test_menu_left_open_over_the_form_is_dismissed(tmp_path):
     step0_fail = [f for f in res.filled if f["page"] == 1 and not f["ok"]]
     assert not step0_fail, step0_fail
 
+
+
+def test_job_page_still_loading_waits_for_apply(tmp_path):
+    """Panera 2026-11-14: the job page was still the loading dots 2 s after domcontentloaded -> 'Apply button not found'."""
+    res, st, *_ = _run(tmp_path, "&slowjob=1")
+    assert st.get("slowShown") and res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)

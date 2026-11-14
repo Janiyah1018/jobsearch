@@ -216,5 +216,6 @@ function wizard() {
   };
 }
 if (/\/activate\//.test(location.pathname)) { if (S.account) { S.account.verified = true; save(); } signin('Your account has been verified. Please sign in.'); }
+else if (Q.get('slowjob') && !S.slowShown) { S.slowShown = 1; save(); h('<div class="loading">...</div>'); setTimeout(job, 6000); }
 else job();
 </script></body></html>
