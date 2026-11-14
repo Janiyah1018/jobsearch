@@ -17,7 +17,7 @@
 | B 每岗位 metrics.json + 汇总 summary.json/csv | 本轮测试需求 | 完成，全套 195 passed | `6b2fef8` | 已同步 2026-11-14（SHA256 一致） |
 | W1 Workday 答案质量（名字 Ryan/LinFeng、区号 chip、地点偏好） | #17 | 完成 | `f23a3f8` | 见下 |
 | W2 Workday 翻页稳健性 | #18 | 完成 | `debb2a7` | 见下 |
-| W3 卡住页兜底 stuck_fallback | #19 | 完成 | `b5dde73` | 见下 |
+| W3 卡住页兜底 stuck_fallback | #19 | 完成 | `b5dde73`、`b9fdbb9` | 见下 |
 | W4 RUNBOOK_STUCK_JOB + job_runner + wd_peek | Ryan 要求 | 完成 | `6aadfb2` | 见下 |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
@@ -161,6 +161,7 @@
 - W1 `f23a3f8`：名字规则（Preferred First = Ryan，Legal First = LinFeng，不写 "LinFeng (Ryan) Zhou"）；chip 读取去重、国家/区号别名匹配；地点偏好 1/2/3 识别泛化且互不重复。薪资区间取最小值（`1c10067`）、读研意向 No（`6a38dcf`）此前已完成。
 - W2 `debb2a7`：晚翻页（stale 失败不进门禁）、Create Account 无反应重试、弹层关闭、chip/选项等待。
 - W3 `b5dde73`：`src/apply/stuck_fallback.py`，见 KNOWN_ISSUES #19。metrics.json 新增 `stuck_fallback`、`late_advances`、`gate_problems`、`errors`。
+- W3 补丁 `b9fdbb9`：兜底没有提出修复时不再直接 FAILED，回到翻页前扫描，必填空着就 PENDING 交 Ryan。
 - W4 `6aadfb2`：`docs/RUNBOOK_STUCK_JOB.md`（AGENTS 已链接）、`python -m apply.job_runner`（默认干跑）、`python -m apply.wd_peek`（只读）。
 - 本轮没有提交任何申请，也没有做真实 Workday 干跑。
-- 待同步到电脑（不含 tests）：`src/apply/{rules,answer_planner,form_reader,workday,final_gate,runner,metrics,stuck_fallback,job_runner,wd_peek}.py`、`memory/FORM_ANSWERS.md`、`AGENTS.md`、`docs/{AGENTS,RUNBOOK_STUCK_JOB,KNOWN_ISSUES,PROGRESS}.md`、`docs/platforms/workday.md`。
+- 同步到电脑（不含 tests，SHA256 核对）：`src/apply/{rules,answer_planner,form_reader,workday,final_gate,runner,metrics,stuck_fallback,job_runner,wd_peek}.py`、`memory/FORM_ANSWERS.md`、`AGENTS.md`、`docs/{AGENTS,RUNBOOK_STUCK_JOB,KNOWN_ISSUES,PROGRESS}.md`、`docs/platforms/workday.md`。
