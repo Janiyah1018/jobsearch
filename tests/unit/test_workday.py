@@ -171,3 +171,9 @@ def test_source_category_without_other_never_picks_first_bad_leaf(tmp_path):
     res, st, *_ = _run(tmp_path, "&src51=1")
     assert st["source"] == "Indeed", st.get("source")
     assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
+
+
+def test_field_of_study_without_ml_falls_back_to_statistics(tmp_path):
+    res, st, *_ = _run(tmp_path, "&noml=1")
+    assert st["edu"][0]["field"] == "Statistics", st["edu"]
+    assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)

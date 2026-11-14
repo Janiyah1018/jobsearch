@@ -309,10 +309,67 @@ def is_major_question(text: str) -> bool:
     return bool(_MAJOR_Q.search(text or ""))
 
 
+# No exact major option: Machine Learning (or closest ML), else Statistics > Computer Science > Mathematics (Ryan, 2026-11-12)
+MAJOR_FALLBACKS = ("Machine Learning", "Statistics", "Computer Science", "Mathematics")
+_MAJOR_FAMILY = (r"machine learning|\bml\b", r"\bstatistic", r"computer science|\bcomputing\b", r"\bmath")
+
+
+def _major_family(value: str) -> Optional[int]:
+    for i, pat in enumerate(_MAJOR_FAMILY):
+        if re.search(pat, value or "", re.I):
+            return i
+    return None
+
+
 def major_value_ok(value: str) -> bool:
-    """Only Ryan's real major (Statistics & Machine Learning) or the standing fallback (Machine Learning) are allowed."""
+    """Ryan's real major (Statistics & Machine Learning), or an option from the fallback chain ML > Statistics > CS > Math."""
     n = _norm(value).replace("and", "")
-    return n in (_norm(MAJOR_EXACT).replace("and", ""), _norm(MAJOR_FALLBACK)) or n == _norm("Statistics and Machine Learning").replace("and", "")
+    if n == _norm(MAJOR_EXACT).replace("and", ""):
+        return True
+    return _major_family(value) is not None
+
+
+def major_choice(options: list[str]) -> Optional[str]:
+    """Pick the major option: exact Statistics & Machine Learning > ML > Statistics > Computer Science > Mathematics.
+    Within one family the shortest (most generic) option wins, e.g. 'Statistics' over 'Statistics & Decision Theory'."""
+    opts = [o for o in options or [] if o and o.strip()]
+    exact = _norm(MAJOR_EXACT).replace("and", "")
+    for o in opts:
+        if _norm(o).replace("and", "") == exact:
+            return o
+    for o in opts:  # an option naming both statistics and ML is the exact major in other words
+        if re.search(r"statistic", o, re.I) and re.search(r"machine learning", o, re.I):
+            return o
+    for i in range(len(_MAJOR_FAMILY)):
+        fam = [o for o in opts if _major_family(o) == i]
+        if fam:
+            return min(fam, key=len)
+    return None
+
+
+def major_next(value: str) -> Optional[str]:
+    """Next search term in the fallback chain after `value` (for searchable comboboxes whose options are not listed)."""
+    fam = _major_family(value)
+    if _norm(value).replace("and", "") == _norm(MAJOR_EXACT).replace("and", "") or fam is None:
+        return MAJOR_FALLBACKS[0]
+    return MAJOR_FALLBACKS[fam + 1] if fam + 1 < len(MAJOR_FALLBACKS) else None
+
+
+# Voluntary veteran self-identification: the exact "I am not a veteran" option, never "I identify as a veteran, just not ..."
+_VETERAN_Q = re.compile(r"\bveteran", re.I)
+_NOT_VETERAN_EXACT = re.compile(r"^\W*(no\W+)?i\s+am\s+not\s+a\s+veteran\W*$", re.I)
+
+
+def is_veteran_selfid_question(label: str, options: list[str]) -> bool:
+    return bool(_VETERAN_Q.search(label or "")) and any(_VETERAN_Q.search(o or "") and len(o) > 12 for o in options or [])
+
+
+def not_veteran_option(options: list[str]) -> Optional[str]:
+    """Only the exact 'I AM NOT A VETERAN' (or 'No, I am not a veteran'). Anything containing 'identify as' is never chosen."""
+    for o in options or []:
+        if _NOT_VETERAN_EXACT.match(o or "") and not re.search(r"identify", o, re.I):
+            return o
+    return None
 
 
 def is_source_question(text: str) -> bool:

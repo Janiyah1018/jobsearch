@@ -12,7 +12,8 @@ if (Q.has('ai')) S.ai = true;
 if (Q.has('stale')) S.stale = true;
 if (Q.has('noconfirm')) S.noconfirm = true;
 if (Q.has('src51')) S.src51 = true;
-if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
+if (Q.has('noml')) S.noml = true;
+if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('noml')) S.noml = true; if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
 S.submits = S.submits || 0; S.creates = S.creates || 0;
 const save = () => localStorage.setItem('wd', JSON.stringify(S));
 save();
@@ -121,7 +122,7 @@ function eduEntry(i) {
   return `<div role="group" class="entry"><h4>Academic Experience ${i}</h4><button aria-label="Delete Academic Experience ${i}" class="del">Delete</button>
     ${ff('schoolName', 'School or University', true, prompt(['Carnegie Mellon University', 'Carnegie Mellon University - Qatar', 'University of Pittsburgh']))}
     ${ff('degree', 'Degree', true, listbox(["Associate's Degree", "Bachelor's Degree", "Master's Degree"]))}
-    ${ff('fieldOfStudy', 'Field of Study', false, prompt(['Computer Science', 'Statistics', 'Machine Learning', 'Mathematics']))}</div>`;
+    ${ff('fieldOfStudy', 'Field of Study', false, prompt(S.noml ? ['Computer Science', 'Statistics', 'Mathematics'] : ['Computer Science', 'Statistics', 'Machine Learning', 'Mathematics']))}</div>`;
 }
 function stepHtml(n) {
   if (n === 0) return ff('source', 'How Did You Hear About Us?', true, prompt([{name: 'Job Board', children: S.src51 ? ['51 Job', '104 Job Bank', 'Bosszhipin', 'Indeed'] : ['LinkedIn', 'Indeed', 'Other Job Board']}, 'Employee Referral', 'Other']))

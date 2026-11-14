@@ -175,3 +175,24 @@ def test_best_place_option_expands_state_and_country():
 def test_removed_page_counts_as_closed():
     from apply.rules import is_closed_posting
     assert is_closed_posting("404 Oops. The page you're looking for has been removed, renamed, or is unavailable")
+
+
+# ---- item 4: major fallback chain and exact veteran option
+def test_major_choice_chain():
+    assert rules.major_choice(["Computer Science", "Statistics & Machine Learning", "Machine Learning"]) == "Statistics & Machine Learning"
+    assert rules.major_choice(["Computer Science", "Statistics", "Machine Learning"]) == "Machine Learning"
+    assert rules.major_choice(["Statistics & Decision Theory", "Computer Science"]) == "Statistics & Decision Theory"  # Enova
+    assert rules.major_choice(["Computer Science", "Mathematics", "Science"]) == "Computer Science"
+    assert rules.major_choice(["Applied Mathematics", "Biology"]) == "Applied Mathematics"
+    assert rules.major_choice(["Biology", "Science"]) is None
+    assert rules.major_next("Machine Learning") == "Statistics" and rules.major_next("Statistics") == "Computer Science"
+    assert rules.major_next("Mathematics") is None and rules.major_next("Statistics & Machine Learning") == "Machine Learning"
+
+
+def test_not_veteran_exact_only():
+    opts = ["I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN", "I IDENTIFY AS ONE OR MORE OF THE CLASSIFICATIONS OF PROTECTED VETERANS",
+            "I AM NOT A VETERAN", "I DO NOT WISH TO SELF-IDENTIFY"]
+    assert rules.not_veteran_option(opts) == "I AM NOT A VETERAN"
+    assert rules.not_veteran_option(opts[:2] + opts[3:]) is None
+    assert rules.is_veteran_selfid_question("Veteran Status", opts)
+    assert not rules.is_veteran_selfid_question("Are you a veteran?", ["Yes", "No"])  # WOTC-style yes/no stays elsewhere

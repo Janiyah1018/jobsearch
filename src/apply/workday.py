@@ -643,6 +643,22 @@ class WorkdayFiller:
         source_q = rules.is_source_question(f.label)
         if source_q:
             return self._prompt_source(f, a, [str(wants[0])] + [x for x in SOURCE_ALTERNATES if _norm(x) != _norm(str(wants[0]))])
+        if rules.is_major_question(f.label) and len(wants) == 1:
+            chain, w = [str(wants[0])], str(wants[0])
+            while (w := rules.major_next(w)) and w not in chain:
+                chain.append(w)
+            have = self._chips(c)
+            if have and rules.major_value_ok(have[-1]):
+                return FillResultWD(f, a.action, a.value, True, ", ".join(have))
+            for w in chain:
+                try:
+                    chip = self._pick_one(f, w)
+                except Exception as e:  # noqa: BLE001
+                    log.debug("major pick %r failed: %s", w, e)
+                    chip = None
+                if chip:
+                    return FillResultWD(f, a.action, w, rules.major_value_ok(chip), chip)
+            return FillResultWD(f, a.action, a.value, False, ", ".join(self._chips(c)), f"no major option in chain {chain}")
         picked = []
         for w in wants:
             w = str(w)
@@ -713,7 +729,11 @@ class WorkdayFiller:
         if self._chips(c) == before:  # a category: choose a safe leaf
             sub = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
             st = [t.strip() for t in sub.all_inner_texts()]
-            leaf = rules.source_leaf(st)
+            if source:
+                leaf = rules.source_leaf(st)
+            else:
+                j = _best(st, w)
+                leaf = st[j] if j is not None else None
             if leaf is None:
                 page.keyboard.press("Escape")
                 return None

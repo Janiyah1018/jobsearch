@@ -52,7 +52,21 @@ def test_source_overrides_specific_board():
 
 def test_major_fallback():
     f = F("m", "combobox", "Discipline", True); f.options = ["Statistics & Decision Theory"]
-    assert enforce([f], [{"key": "m", "action": "select", "value": "Statistics & Decision Theory"}], ctx())[0].value == "Machine Learning"
+    # no ML option: Statistics > CS > Math (Enova picked "Statistics & Decision Theory")
+    assert enforce([f], [{"key": "m", "action": "select", "value": "Business"}], ctx())[0].value == "Statistics & Decision Theory"
+    f.options = ["Computer Science", "Machine Learning"]
+    assert enforce([f], [{"key": "m", "action": "select", "value": "Computer Science"}], ctx())[0].value == "Machine Learning"
+    f.options = ["Statistics & Machine Learning"]
     assert enforce([f], [{"key": "m", "action": "select", "value": "Statistics & Machine Learning"}], ctx())[0].value == "Statistics & Machine Learning"
     t = F("t", "text", "Field of Study", True)
     assert enforce([t], [{"key": "t", "action": "fill", "value": "Statistics & Machine Learning"}], ctx())[0].action == "fill"
+
+
+def test_veteran_exact_option_overrides_model():
+    f = F("v", "select", "Please select the veteran status which applies to you", True)
+    f.options = ["I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN", "I AM NOT A VETERAN", "I DO NOT WISH TO SELF-IDENTIFY"]
+    a = enforce([f], [{"key": "v", "action": "select", "value": "I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN"}], ctx())[0]
+    assert a.value == "I AM NOT A VETERAN" and a.enforced == "veteran"
+    f.options = ["I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN", "I DO NOT WISH TO SELF-IDENTIFY"]
+    a = enforce([f], [{"key": "v", "action": "select", "value": "I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN"}], ctx())[0]
+    assert a.action == "pending"

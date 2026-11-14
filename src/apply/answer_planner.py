@@ -128,6 +128,10 @@ class OpenAIJSONClient:
         return json.loads(resp.choices[0].message.content or "{}")
 
 
+def _norm_val(v) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(v or "").lower()).strip()
+
+
 @dataclass
 class PlannedAction:
     key: str
@@ -210,10 +214,25 @@ def enforce(fields: list[Field], raw_actions: list[dict], ctx: Context) -> list[
             if ans and (f.required or pa.action != "skip") and not (f.value and rules.values_match(ans, f.value)):
                 pa = PlannedAction(f.key, "fill" if f.type in ("text", "textarea") else "select", ans,
                                    "FORM_ANSWERS: Job board, else Other", enforced="source")
-        if rules.is_major_question(f.label) and f.type in ("combobox", "select", "radio") and pa.action in ("fill", "select") \
-                and not rules.major_value_ok(str(pa.value or "")):
-            pa = PlannedAction(f.key, "select", rules.MAJOR_FALLBACK,
-                               "FORM_ANSWERS: no exact major option -> Machine Learning", enforced="major")
+        if rules.is_major_question(f.label) and f.type in ("combobox", "select", "radio") and pa.action in ("fill", "select", "skip", "pending") \
+                and not (pa.action == "skip" and (f.value or not f.required)):
+            why = "FORM_ANSWERS: major = exact, else ML > Statistics > Computer Science > Mathematics"
+            pick = rules.major_choice(f.options) if f.options else None
+            if pick:
+                if _norm_val(pick) != _norm_val(pa.value) or pa.action != "select":
+                    pa = PlannedAction(f.key, "select", pick, why, enforced="major")
+            elif not f.options:
+                if pa.action == "pending" or not rules.major_value_ok(str(pa.value or "")):
+                    pa = PlannedAction(f.key, "select", rules.MAJOR_FALLBACK, why, enforced="major")  # filler walks the chain
+            elif pa.action in ("fill", "select") and not rules.major_value_ok(str(pa.value or "")):
+                pa = PlannedAction(f.key, "pending", None, "no major option in ML > Statistics > CS > Math", enforced="major")
+        if f.type in ("select", "radio", "combobox", "button_group") and rules.is_veteran_selfid_question(f.label, f.options):
+            opt = rules.not_veteran_option(f.options)
+            if opt:
+                pa = PlannedAction(f.key, "select", opt, "FORM_ANSWERS: veteran = exactly 'I AM NOT A VETERAN'", enforced="veteran")
+            elif pa.action in ("fill", "select") and re.search(r"identify as a (protected )?veteran|\bi am a (protected )?veteran", str(pa.value or ""), re.I):
+                pa = PlannedAction(f.key, "pending" if f.required else "skip", None,
+                                   "veteran: no exact 'I am not a veteran' option; never 'identify as a veteran'", enforced="veteran")
         if f.entry_kind == "experience":
             pa = _enforce_experience_entry(f, pa)
         elif rules.is_current_company_question(f.label):

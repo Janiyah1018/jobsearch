@@ -212,12 +212,12 @@ class FormFiller:
                 chosen = texts[i]
                 opts.nth(i).click(timeout=TIMEOUT)
                 break
-        if chosen is None and rules.is_major_question(f.label) and rules._norm(value) != rules._norm(rules.MAJOR_FALLBACK):
+        if chosen is None and rules.is_major_question(f.label) and rules.major_next(value):
             if tag == "input":
                 _clear_input(loc)
             self.page.keyboard.press("Escape")
-            # FORM_ANSWERS: major with no exact option -> Machine Learning
-            return self._combobox(f, PlannedAction(a.key, a.action, rules.MAJOR_FALLBACK, a.reason, a.enforced), loc, mk)
+            # FORM_ANSWERS: major with no exact option -> ML > Statistics > Computer Science > Mathematics
+            return self._combobox(f, PlannedAction(a.key, a.action, rules.major_next(value), a.reason, a.enforced), loc, mk)
         if chosen is None:
             if tag == "input":
                 _clear_input(loc)
