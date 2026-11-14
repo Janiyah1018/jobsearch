@@ -124,3 +124,22 @@ def test_select_shown_skips_placeholder():
         value = "Select One"
     assert _select_shown(_C(), _F2()) == ""
     assert _best(["No", "Yes"], "No") == 0
+
+
+def test_already_has_value():
+    from types import SimpleNamespace
+    from apply.form_reader import Field
+    from apply.workday import already_has_value, _date_my
+    assert _date_my("01/2026") == (1, 2026)
+    assert _date_my("07/01/2026") == (7, 2026)
+    f = Field(key="d", frame_index=0, apply_id="d", type="date", label="From", required=True, value="01/2026", options=[], errors=[])
+    a = SimpleNamespace(action="fill", value="01/2026")
+    assert already_has_value(f, a) == "01/2026"
+    f2 = Field(key="s", frame_index=0, apply_id="s", type="combobox", label="Type to Add Skills", required=False,
+               value="JavaScript, Next.js, PostgreSQL, Python (Programming Language), RAG Pipeline, React (Software)",
+               options=[], errors=[])
+    a2 = SimpleNamespace(action="select", value=["Python (Programming Language)", "JavaScript", "Next.js"])
+    assert already_has_value(f2, a2)
+    # a different intended date is not "already has"
+    a3 = SimpleNamespace(action="fill", value="05/2027")
+    assert already_has_value(f, a3) is None

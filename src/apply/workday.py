@@ -527,6 +527,50 @@ def _select_shown(c, f=None) -> str:
     return shown
 
 
+def _date_my(s: str) -> Optional[tuple[int, int]]:
+    """Month, year from a date-like string, or None."""
+    t = s or ""
+    m = re.search(r"\b(20\d{2}|19\d{2})\b", t)
+    if not m:
+        return None
+    year = int(m.group(1))
+    names = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+    mn = None
+    mo = re.search(r"\b(0?[1-9]|1[0-2])[/-]", t)
+    if mo:
+        mn = int(mo.group(1))
+    else:
+        low = t.lower()
+        for i, n in enumerate(names, 1):
+            if re.search(rf"\b{n}", low):
+                mn = i
+                break
+    return (mn or 0, year)
+
+
+def already_has_value(f: Field, a) -> Optional[str]:
+    """If the snapshot already shows an acceptable value for this action, return it (do not reopen the widget)."""
+    have = (getattr(f, "value", None) or "").strip()
+    if not have or a.action in ("skip", "pending", "upload_resume"):
+        return None
+    want = a.value
+    if f.type == "date" or "from" == (f.label or "").strip().lower() or "to" == (f.label or "").strip().lower():
+        hv, wv = _date_my(have), _date_my(str(want or ""))
+        if hv and wv and hv[1] == wv[1] and (hv[0] == wv[0] or not hv[0] or not wv[0]):
+            return have
+        return None
+    if want is None:
+        return None
+    wants = want if isinstance(want, list) else [want]
+    for w in wants:
+        w = str(w).strip()
+        if not w:
+            continue
+        if _best([have], w) is None and _norm(w) not in _norm(have):
+            return None
+    return have
+
+
 def _best(options: list[str], want: str) -> Optional[int]:
     w = _norm(want)
     if not w:
@@ -590,12 +634,19 @@ class WorkdayFiller:
             try:
                 out.append(self._one(f, a))
             except Exception as e:
-                out.append(FillResultWD(f, a.action, a.value, False, note=f"error: {str(e)[:160]}"))
+                kept = already_has_value(f, a)
+                if kept is not None:
+                    out.append(FillResultWD(f, a.action, a.value, True, kept, note=f"kept existing after error: {str(e)[:80]}"))
+                else:
+                    out.append(FillResultWD(f, a.action, a.value, False, note=f"error: {str(e)[:160]}"))
             self.page.wait_for_timeout(150)
         return out
 
     def _one(self, f: Field, a) -> FillResultWD:
         c, page, v = self.c(f), self.page, a.value
+        kept = already_has_value(f, a)
+        if kept is not None:
+            return FillResultWD(f, a.action, a.value, True, kept)
         if a.action == "upload_resume" or (f.type == "file" and a.action in ("fill", "select")):
             if f.type != "file" or not self.resume:
                 return FillResultWD(f, a.action, v, False, note="no file input / resume")
