@@ -1554,3 +1554,28 @@ def unique_chips(chips: list[str]) -> list[str]:
         if c and not any(_norm(c) == _norm(o) for o in out):
             out.append(c)
     return out
+
+
+# Hispanic / Latino ethnicity: all info explicitly says not to infer it (Camping World 2026-11-14 got "No" from the
+# planner; Arch Capital the same question went pending). Use a decline option if offered, else pending for Ryan.
+_HISPANIC_Q = re.compile(r"\b(hispanic|latino|latina|latinx)\b", re.I)
+_DECLINE_OPT = re.compile(r"decline|prefer not|do not wish|don'?t wish|not (to )?(disclose|specify|answer)|choose not", re.I)
+HISPANIC_PENDING = "Hispanic/Latino question: all info says not to infer it; no decline option, Ryan answers"
+
+
+def is_standalone_hispanic_question(label: str, options: Optional[list[str]] = None) -> bool:
+    """'Are you Hispanic or Latino?' (yes/no style). A race list whose options merely mention
+    'Asian (Not Hispanic or Latino)' is not this question."""
+    t = label or ""
+    if not _HISPANIC_Q.search(t):
+        return False
+    if re.search(r"\brace\b", t, re.I) and not re.search(r"are you (of )?hispanic|hispanic or latino\?", t, re.I):
+        return False
+    return True
+
+
+def decline_option(options: list[str]) -> Optional[str]:
+    for o in options or []:
+        if _DECLINE_OPT.search(o or ""):
+            return o
+    return None

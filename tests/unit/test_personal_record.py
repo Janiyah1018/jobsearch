@@ -28,3 +28,16 @@ def test_fulltime_hours_during_internship_is_not_graduation_question():
     assert not rules.is_fulltime_grad_availability_question(q)
     assert rules.is_fulltime_grad_availability_question("When are you available to start full-time employment after graduation?")
     assert rules.is_fulltime_grad_availability_question("Earliest full-time start date")
+
+
+def test_hispanic_question_declines_or_pending():
+    from apply.answer_planner import enforce, Context
+    from apply.form_reader import Field
+    c = Context("", "", "", "SWE", rules.choose_salary("SWE"), "x")
+    f = Field("h", 0, "h", "select", "Are you Hispanic or Latino?", True, "", ["Yes", "No"], [])
+    a = enforce([f], [{"key": "h", "action": "select", "value": "No"}], c)[0]
+    assert a.action == "pending" and a.enforced == "hispanic"
+    f2 = Field("h", 0, "h", "select", "Are you Hispanic or Latino?", True, "", ["Yes", "No", "I do not wish to answer"], [])
+    a2 = enforce([f2], [{"key": "h", "action": "select", "value": "No"}], c)[0]
+    assert a2.value == "I do not wish to answer"
+    assert not rules.is_standalone_hispanic_question("Please select your race:", ["Asian (Not Hispanic or Latino)"])

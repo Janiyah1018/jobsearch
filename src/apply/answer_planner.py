@@ -374,6 +374,12 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
         opt = rules.positive_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
         if opt:
             return PlannedAction(f.key, "select", opt, why, enforced="adult")
+    if f.entry_kind is None and rules.is_standalone_hispanic_question(label, f.options) and f.type in (
+            "radio", "select", "button_group", "combobox"):
+        opt = rules.decline_option(f.options)
+        if opt:
+            return PlannedAction(f.key, "select", opt, "all info: do not infer Hispanic/Latino; decline", enforced="hispanic")
+        return PlannedAction(f.key, "pending" if f.required else "skip", None, rules.HISPANIC_PENDING, enforced="hispanic")
     if f.entry_kind is None and rules.is_listed_own_country_question(label):
         why = "FORM_ANSWERS export control: China citizen since birth -> a country list that names China/Guinea-Bissau = Yes"
         if f.type in ("radio", "select", "button_group", "combobox"):
