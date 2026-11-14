@@ -172,3 +172,8 @@
 - [ ] 试跑 3：目录 `/workspace/realtest/e2e-2026-11-15/`（进度见下方 checkpoint）
 - [x] 试跑 3 P2：`/workspace/realtest/e2e-2026-11-15/`，新抓 6561 行（≤7 天 1225），预过滤 162，拉 JD 144，合格 59，排出 40（`candidate_list.json/md`）。P2 自查又补 3 条通用规则（`ad1…` 见 git log：Amgen 已毕业本科+在读硕士、CACI/Motorola「obtain and maintain clearance」、Valeo Year-Round、RTX "requires a U.S. Person"、弯引号）+ rank 同公司同职位只留一个。
 - [ ] 试跑 3 P1：驱动 `p1/run_job.py <rank>`（调用 `apply.job_runner --submit`），批次 `p1/run_batch.sh`，时间线 `p1/timeline.log`。中断后：看 timeline.log 最后一行；有 `run/submit.attempted` 的岗位绝不再跑。
+
+### 检查点 2026-11-14 18:25 ET（试跑 3 P1）
+- 首批 15 个跑完：已提交 9（含 Atrium 邮件核实）；待 Ryan：Apache(#4 药检)、Arch(#11 Hispanic)、BMS(#15 政府调查问题)；需介入：Panera(#3)、HPE(#6)、T-Mobile(#7，修复后已提交)。
+- 新修复：fe8b083 Hispanic 问题不再推断；03de643 Workday 搜索结果等待（专业回落 Mathematics 的根因）、技能标签部分可选、"undergraduate university/major" 不再被当成毕业日期。
+- 下一步：Panera 重跑（进行中）→ HPE dry 诊断（dry-06）→ HPE 提交 → 汇总/归档/同步/Excel/Page。
