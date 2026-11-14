@@ -972,12 +972,14 @@ class WorkdayFiller:
             opts, texts, i = _search_prompt(page, inp, w, texts)
         if i is not None and source and rules.is_bad_source(texts[i]):
             i = None
+        log.debug("pick_one %r: %d options %s -> %s", w, len(texts), texts[:12], i)
         if i is None:
             page.keyboard.press("Escape")
             return None
         before = self._chips(c)
         opts.nth(i).click(timeout=4000)
         self._wait_chips(c, before, texts)
+        log.debug("pick_one %r: chips before %s after %s visible %s", w, before, self._chips(c), self._visible_options()[:12])
         if self._chips(c) == before and self._visible_options() not in ([], texts):  # a category: choose a safe leaf
             sub = page.locator('[role="listbox"]:visible [role="option"], [data-automation-id="promptOption"]:visible')
             st = [t.strip() for t in sub.all_inner_texts()]
