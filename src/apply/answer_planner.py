@@ -374,6 +374,18 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
         opt = rules.positive_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
         if opt:
             return PlannedAction(f.key, "select", opt, why, enforced="adult")
+    if f.entry_kind is None and rules.is_listed_own_country_question(label):
+        why = "FORM_ANSWERS export control: China citizen since birth -> a country list that names China/Guinea-Bissau = Yes"
+        if f.type in ("radio", "select", "button_group", "combobox"):
+            opt = rules.positive_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
+            if opt:
+                return PlannedAction(f.key, "select", opt, why, enforced="export_own_country")
+            return PlannedAction(f.key, "pending", None, "country-list export question names China but no Yes option",
+                                 enforced="export_own_country")
+        if f.type in ("text", "textarea"):
+            return PlannedAction(f.key, "fill", "Yes. " + rules.EXPORT_CITIZENSHIP_ANSWER, why, enforced="export_own_country")
+        if f.type == "checkbox":
+            return PlannedAction(f.key, "check", None, why, enforced="export_own_country")
     if f.entry_kind is None and rules.is_embargoed_country_question(label):
         why = "FORM_ANSWERS: embargoed-country (Cuba/Iran/North Korea/Syria) question = No"
         if f.type in ("radio", "select", "button_group", "combobox"):

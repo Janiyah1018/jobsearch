@@ -1390,9 +1390,29 @@ def positive_option(options):
     return None
 
 
-def is_embargoed_country_question(label: str) -> bool:
-    """'Are you a citizen/national/resident of Cuba, Iran, North Korea, Syria ...?' -> No."""
+# Ryan's own countries (citizen of China since birth; permanent resident of Guinea-Bissau). A "listed countries" export
+# question that names one of them is a Yes, never the embargo No (HPE 2026-11-14: list of 31 countries incl. China(PRC)).
+_OWN_COUNTRIES = re.compile(r"\bchina\b|\bPRC\b|people'?s republic of china|guinea[- ]bissau", re.I)
+
+
+def lists_own_country(label: str) -> bool:
+    t = re.sub(r"republic of china \(taiwan\)|\btaiwan\b[^,;]*", " ", label or "", flags=re.I)
+    return bool(_OWN_COUNTRIES.search(t))
+
+
+def is_listed_own_country_question(label: str) -> bool:
+    """'Are you a citizen / permanent resident of any of: ..., China(PRC), Cuba, ...?' -> Yes (China citizen)."""
     t = label or ""
+    return bool(lists_own_country(t) and (_CITIZEN_WORDS.search(t) or re.search(r"resident|reside|passport", t, re.I))
+                and (_EMBARGO_NAMES.search(t) or re.search(r"(any|one) of (the|these) (following |listed )?countr|countries listed|listed below", t, re.I)))
+
+
+def is_embargoed_country_question(label: str) -> bool:
+    """'Are you a citizen/national/resident of Cuba, Iran, North Korea, Syria ...?' -> No (only when China / Guinea-Bissau
+    are not in the list)."""
+    t = label or ""
+    if lists_own_country(t):
+        return False
     return bool(_EMBARGO_NAMES.search(t) and (_CITIZEN_WORDS.search(t) or re.search(r"resident|reside|born", t, re.I)))
 
 

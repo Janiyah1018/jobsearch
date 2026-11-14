@@ -50,3 +50,33 @@ def test_adult_question_yes():
         assert rules.is_adult_question(q), q
     assert not rules.is_adult_question("How many years of experience do you have?")
     assert rules.positive_option(["No", "Yes"]) == "Yes"
+
+
+HPE = ("For any of the countries listed below: • Are you a citizen or have a passport, or • Have dual citizenship status, or "
+       "• Have been granted a permanent resident status, or • Have been granted refugee or asylum status? Armenia, Azerbaijan, "
+       "Belarus, Burma (Myanmar), Cambodia, China(PRC), Cuba, Georgia, Hong Kong, Iran, Iraq, North Korea(DPRK), Russia, Syria, "
+       "Venezuela, Vietnam, or Yemen")
+
+
+def test_country_list_that_names_china_is_yes_not_embargo_no():
+    """HPE 2026-11-14: the planner answered NO (embargo rule) although China(PRC) is in the list."""
+    assert not rules.is_embargoed_country_question(HPE)
+    assert rules.is_listed_own_country_question(HPE)
+    f = F("h", "radio", HPE, options=["YES", "NO"])
+    a = enforce([f], [{"key": "h", "action": "select", "value": "NO"}], ctx())[0]
+    assert a.action == "select" and a.value == "YES" and a.enforced == "export_own_country"
+    q = "Are you a citizen or permanent resident of any of the following countries: Cuba, Iran, Guinea-Bissau, Syria?"
+    assert rules.is_listed_own_country_question(q)
+
+
+def test_taiwan_or_plain_embargo_list_still_no():
+    q = "Are you a citizen of Cuba, Iran, North Korea, Syria, or Republic of China (Taiwan)?"
+    assert rules.is_embargoed_country_question(q) and not rules.is_listed_own_country_question(q)
+    q2 = "Are you a citizen, national or resident of Cuba, Iran, North Korea, Syria, Guinea, or the Crimea region?"
+    assert rules.is_embargoed_country_question(q2) and not rules.is_listed_own_country_question(q2)
+
+
+def test_government_employment_country_list_not_own_country():
+    q = ("1. Within the past 5 years, have you been employed by the federal or any state or local government or public "
+         "institution within Australia, Bangladesh, Brazil, Canada, China, Ireland, Korea, Mexico?")
+    assert not rules.is_listed_own_country_question(q)
