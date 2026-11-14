@@ -88,6 +88,10 @@ def main(argv=None) -> int:
     ctx = build_context(a.resume, a.role_category.upper(), all_info=a.all_info, form_answers=a.form_answers,
                         grad_year_on_resume=a.grad_year_on_resume)
     planner = AnswerPlanner(ctx)
+    # Workday: when the page shows no confirmation after the one Submit, the employer's receipt email for this exact
+    # job title still counts as confirmation (read-only Gmail; never a second click)
+    from .email_codes import wait_for_receipt
+    ctx.check_application_receipt = lambda since, host: wait_for_receipt(since, host, a.title)
     meta = {"company": a.company, "title": a.title, "url": a.url, "resume": a.resume, "submit": a.submit,
             "started": time.strftime("%Y-%m-%d %H:%M:%S %z")}
     (job_dir / "job.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")

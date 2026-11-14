@@ -850,6 +850,12 @@ class WorkdayFiller:
         box.click(timeout=4000)
         box.fill("")
         box.fill(str(v))
+        if box.evaluate("e => e.tagName") == "TEXTAREA":
+            # some tenants only commit a textarea on real key events (HPE 2026-11-14: text visible, Workday still
+            # "required and must have a value"): end with a typed space + Backspace so keydown/keyup fire
+            box.press("End")
+            box.press("Space")
+            box.press("Backspace")
         box.press("Tab")
         got = box.input_value()
         return FillResultWD(f, a.action, v, got.strip() == str(v).strip(), got[:200])
@@ -1226,6 +1232,20 @@ def _await_confirmation(page, ctx, res, run_dir: Path, done, wait_s: Optional[in
         if (cp := _captcha(page)):
             return done(rules.CAPTCHA, f"{cp} after clicking Submit; not retried (state unclear, do not resubmit)")
         if time.time() >= deadline:
+            hook = getattr(ctx, "check_application_receipt", None)
+            if hook and res.submit_clicked:
+                host = (re.match(r"https?://([^./]+)", page.url or "") or [None, ""])[1]
+                subj = None
+                try:
+                    subj = hook(time.time() - (CONFIRM_WAIT_S if wait_s is None else wait_s) - 30, host)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("receipt check failed: %s", e)
+                if subj:
+                    res.submitted = True
+                    res.confirmation_text = f'Confirmation email: "{subj[:150]}"'
+                    res.confirmation_excerpt = f"page after Submit: {page.url} | {body[:300]}"
+                    res.screenshot = _confirmation_shot(page, run_dir, res, (ctx.job_context or "").split("\n", 1)[0][:200])
+                    return done(rules.SUBMITTED)
             res.errors.append(f"no confirmation after Submit: {(_errors(page) or [body[:200]])[0][:200]}")
             return done(rules.UNCONFIRMED, "Submit clicked but no confirmation URL/text; UNCONFIRMED, never retried")
         page.wait_for_timeout(1500)

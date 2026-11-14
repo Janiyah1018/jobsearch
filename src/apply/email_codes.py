@@ -171,3 +171,52 @@ def wait_for_link(since_epoch: float, host_hint: str = "", timeout_s: int = 240,
             log.warning("gmail poll failed: %s", str(e)[:200])
         time.sleep(interval_s)
     return None
+
+
+_RECEIPT = re.compile(r"received your application|application (has been |was )?(received|submitted)|thank you for (applying|your application|"
+                      r"your interest)|we have received|successfully (submitted|applied)", re.I)
+
+
+def _norm_words(t: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (t or "").lower()).strip()
+
+
+def receipt_matches(sender: str, subject: str, body: str, host_hint: str, title: str) -> bool:
+    """An application-receipt mail for *this* job: from the tenant (host label in the sender, e.g.
+    atriumhospitality@myworkday.com), a receipt phrase, and the job title in the subject or body."""
+    if host_hint and host_hint.lower() not in (sender or "").lower():
+        return False
+    text = f"{subject}\n{body}"
+    if not _RECEIPT.search(text):
+        return False
+    return not title or _norm_words(title) in _norm_words(text)
+
+
+def wait_for_receipt(since_epoch: float, host_hint: str, title: str, timeout_s: int = 90, interval_s: int = 8,
+                     skew_s: int = 30) -> Optional[str]:
+    """After a Submit click that showed no on-page confirmation (Atrium 2026-11-14 redirected to the job search
+    page), look for the employer's application-receipt email. Returns its subject, else None. Read-only."""
+    if not _token_path().exists():
+        return None
+    deadline = time.time() + timeout_s
+    token, seen = None, set()
+    q = f"after:{int(since_epoch) - 60} in:anywhere"
+    while time.time() < deadline:
+        try:
+            token = token or access_token()
+            for item in _get(API, token, {"q": q, "maxResults": 15}).get("messages", []):
+                if item["id"] in seen:
+                    continue
+                msg = _get(f"{API}/{item['id']}", token, {"format": "full"})
+                seen.add(item["id"])
+                if int(msg.get("internalDate", 0)) / 1000 < since_epoch - skew_s:
+                    continue
+                headers = {h["name"].lower(): h["value"] for h in msg["payload"].get("headers", [])}
+                if receipt_matches(headers.get("from", ""), headers.get("subject", ""), _body_text(msg["payload"]),
+                                   host_hint, title):
+                    log.info("application receipt email found from %s", headers.get("from", "?"))
+                    return headers.get("subject", "") or "(no subject)"
+        except Exception as e:
+            log.warning("gmail poll failed: %s", str(e)[:200])
+        time.sleep(interval_s)
+    return None
