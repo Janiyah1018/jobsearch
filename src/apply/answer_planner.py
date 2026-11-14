@@ -1,4 +1,7 @@
-"""Ask OpenAI what to put in each field; then enforce hard rules in code."""
+"""Ask the LLM what to put in each field; then enforce hard rules in code.
+
+Backend (Ryan, 2026-11-12): DeepSeek `deepseek-flash` through its OpenAI-compatible API (base_url https://api.deepseek.com,
+key in env DEEPSEEK_API_KEY). Set APPLY_LLM_BACKEND=openai to use the old OpenAI path (OPENAI_API_KEY / OPENAI_MODEL)."""
 from __future__ import annotations
 
 import json
@@ -88,36 +91,67 @@ class LLMStats:
     completion_tokens: int = 0
     seconds: float = 0.0
 
+    backend: str = "openai"
+
     def as_dict(self) -> dict:
         d = self.__dict__.copy()
-        # gpt-5.4 list price (USD per 1M tokens, Nov 2026): input 2.50, cached 0.25, output 15.00; override via env
-        pin, pc, pout = (float(os.environ.get(k, v)) for k, v in
-                         (("OPENAI_PRICE_IN", 2.5), ("OPENAI_PRICE_CACHED", 0.25), ("OPENAI_PRICE_OUT", 15.0)))
-        d["est_cost_usd"] = round(((self.prompt_tokens - self.cached_tokens) * pin + self.cached_tokens * pc
-                                   + self.completion_tokens * pout) / 1e6, 4)
+        if self.backend == "deepseek":
+            # price per 1M tokens is not hard-coded for deepseek-flash; set DEEPSEEK_PRICE_IN / _CACHED / _OUT (USD) to estimate
+            keys = (("DEEPSEEK_PRICE_IN", None), ("DEEPSEEK_PRICE_CACHED", None), ("DEEPSEEK_PRICE_OUT", None))
+        else:
+            # gpt-5.4 list price (USD per 1M tokens, Nov 2026): input 2.50, cached 0.25, output 15.00; override via env
+            keys = (("OPENAI_PRICE_IN", 2.5), ("OPENAI_PRICE_CACHED", 0.25), ("OPENAI_PRICE_OUT", 15.0))
+        prices = [os.environ.get(k, v) for k, v in keys]
+        if any(x is None for x in prices):
+            d["est_cost_usd"] = None
+        else:
+            pin, pc, pout = (float(x) for x in prices)
+            d["est_cost_usd"] = round(((self.prompt_tokens - self.cached_tokens) * pin + self.cached_tokens * pc
+                                       + self.completion_tokens * pout) / 1e6, 4)
         d["seconds"] = round(self.seconds, 1)
         return d
 
 
-class OpenAIJSONClient:
-    """Thin wrapper; anything with `.complete_json(messages) -> dict` and `.stats` can replace it in tests."""
+DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+DEEPSEEK_DEFAULT_MODEL = "deepseek-flash"
 
-    def __init__(self, model: Optional[str] = None):
+
+def llm_backend() -> str:
+    return (os.environ.get("APPLY_LLM_BACKEND") or "deepseek").strip().lower()
+
+
+class OpenAIJSONClient:
+    """Thin wrapper over any OpenAI-compatible chat API (DeepSeek by default).
+    Anything with `.complete_json(messages) -> dict` and `.stats` can replace it in tests. Keys are never logged."""
+
+    def __init__(self, model: Optional[str] = None, backend: Optional[str] = None):
         from openai import OpenAI
-        self.client = OpenAI(api_key=_read_key(), timeout=180, max_retries=2)
-        self.model = model or os.environ.get("OPENAI_MODEL", "gpt-5.4")
-        self.stats = LLMStats()
+        self.backend = (backend or llm_backend())
+        if self.backend == "deepseek":
+            key = (os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+            if not key:
+                raise RuntimeError("DeepSeek key not found: set DEEPSEEK_API_KEY (or APPLY_LLM_BACKEND=openai)")
+            self.client = OpenAI(api_key=key, base_url=os.environ.get("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+                                 timeout=180, max_retries=2)
+            self.model = model or os.environ.get("DEEPSEEK_MODEL", DEEPSEEK_DEFAULT_MODEL)
+        else:
+            self.client = OpenAI(api_key=_read_key(), timeout=180, max_retries=2)
+            self.model = model or os.environ.get("OPENAI_MODEL", "gpt-5.4")
+        self.stats = LLMStats(backend=self.backend)
 
     def complete_json(self, messages: list[dict]) -> dict:
         t0 = time.time()
         kwargs: dict[str, Any] = dict(model=self.model, messages=messages, response_format={"type": "json_object"})
-        effort = os.environ.get("OPENAI_REASONING_EFFORT", "low")
-        try:
-            resp = self.client.chat.completions.create(reasoning_effort=effort, **kwargs)
-        except Exception as e:  # model without reasoning_effort support
-            if "reasoning" not in str(e).lower():
-                raise
+        if self.backend == "deepseek":
             resp = self.client.chat.completions.create(**kwargs)
+        else:
+            effort = os.environ.get("OPENAI_REASONING_EFFORT", "low")
+            try:
+                resp = self.client.chat.completions.create(reasoning_effort=effort, **kwargs)
+            except Exception as e:  # model without reasoning_effort support
+                if "reasoning" not in str(e).lower():
+                    raise
+                resp = self.client.chat.completions.create(**kwargs)
         self.stats.calls += 1
         self.stats.seconds += time.time() - t0
         u = resp.usage
@@ -125,7 +159,9 @@ class OpenAIJSONClient:
             self.stats.prompt_tokens += u.prompt_tokens or 0
             self.stats.completion_tokens += u.completion_tokens or 0
             details = getattr(u, "prompt_tokens_details", None)
-            self.stats.cached_tokens += (getattr(details, "cached_tokens", 0) or 0) if details else 0
+            cached = (getattr(details, "cached_tokens", 0) or 0) if details else 0
+            cached = cached or (getattr(u, "prompt_cache_hit_tokens", 0) or 0)  # DeepSeek's field name
+            self.stats.cached_tokens += cached
         return json.loads(resp.choices[0].message.content or "{}")
 
 
