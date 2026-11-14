@@ -92,3 +92,24 @@ def test_export_control_boilerplate_is_only_a_flag():
                "We consider qualified applicants regardless of citizenship status, U.S. person status, or national origin."):
         v = _st("Software Intern", jd)
         assert v.status == e.ELIGIBLE, (jd, v.reasons)
+
+
+# --- trial 3 P2 self-review (2026-11-14) -------------------------------------------------------------------
+def test_completed_bachelors_plus_current_masters_is_grad_only():
+    v = _st("Grad Intern - Knowledge Graph Applications (Summer 2027)",
+            "Applicants must meet the following criteria: · 18 years or older · Graduated with a bachelor's degree from an "
+            "accredited college or university · Currently enrolled in a Master's program", "United States - Remote")
+    assert v.status == e.INELIGIBLE
+
+
+def test_obtain_and_maintain_clearance_variants():
+    for jd in ("Must be able to obtain and maintain applicable security clearance",
+               "Compliance: Ability to obtain and maintain necessary CJIS security clearances as required"):
+        assert _st("Software Intern", jd).status == e.INELIGIBLE, jd
+    assert _st("Software Intern", "Minimum Clearance Required to Start: None").status == e.ELIGIBLE
+
+
+def test_year_round_title_is_non_summer():
+    assert e.term_kind("Software Engineer Intern (Year-Round)") == "non_summer"
+    assert e.check("Software Engineer Intern (Year-Round)", "Join us.", "Troy, MI").status == e.INELIGIBLE
+    assert e.check("Software Engineer Intern (Year-Round)", "Join us.", "Pittsburgh, PA").status == e.ELIGIBLE

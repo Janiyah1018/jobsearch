@@ -46,7 +46,7 @@ _EXPORT_HARD = re.compile(
     r"\b(open|available|limited|restricted) (only )?to U\.?\s?S\.?\s+(citizens|persons)|"
     r"U\.?\s?S\.?\s+(citizens|persons) (and|or) (lawful )?(permanent residents|green card holders)( only)?\b[^.]{0,30}(only|required|eligible)|"
     r"must (be|qualify as) (a )?U\.?\s?S\.?\s+(citizen|national|person)[^.]{0,30}(or|and) (lawful )?permanent resident|"
-    r"(must|required to) (be able to )?(obtain|hold|maintain|possess)( (and|or) (obtain|hold|maintain|possess))? (an? |the )?(active |current )?(DoD |government |federal )?(security )?clearance",
+    r"(must|required to|ability to|able to) (be able to )?(obtain|hold|maintain|possess)( (and|or) (obtain|hold|maintain|possess))? (an? |the )?(\w+ ){0,2}(security )?clearances?\b",
     re.I)
 _EXPORT_SOFT = re.compile(r"export control|\bITAR\b|U\.?\s?S\.?\s+person", re.I)
 
@@ -65,10 +65,23 @@ _UNDERGRAD_OK = re.compile(r"\b(undergrad\w*|bachelor'?s?|B\.?S\.?(?=[/ ,]|$)|BS
 _SOFT_REQ = re.compile(r"\b(preferred|a plus|bonus|nice to have|desired|ideally|strongly preferred)\b", re.I)
 
 
+# "Graduated with a bachelor's degree" / "hold a BS" is a *completed*-degree requirement (Amgen Grad Intern), not an
+# undergraduate-friendly signal.
+_COMPLETED_BEFORE = re.compile(r"(graduated (with|from)|hold(s|ing)?|completed|earned|possess(es)?|ha(ve|s) (already )?(completed|earned|received)|"
+                               r"received|conferred|already have)\s+(a |an |your )?(\w+ )?$", re.I)
+
+
+def _undergrad_ok(hay: str) -> bool:
+    for m in _UNDERGRAD_OK.finditer(hay):
+        if not _COMPLETED_BEFORE.search(hay[max(0, m.start() - 40): m.start()]):
+            return True
+    return False
+
+
 def degree_level_reason(title: str, jd: str) -> str:
     """Reason string when the posting only accepts current Master's / PhD students, else ''."""
     hay = f"{title or ''} . {jd or ''}"
-    if _UNDERGRAD_OK.search(hay):
+    if _undergrad_ok(hay):
         return ""
     for m in _GRAD_REQ.finditer(hay):
         # JD bullets are flattened, so look only right around the requirement: "PhD preferred",
@@ -129,6 +142,8 @@ _SUMMER27 = re.compile(r"summer\s*(of\s*)?2027|2027\s*summer|\b2027\b[^.]{0,40}i
 _OFFCYCLE = re.compile(r"\b(fall|spring|winter|off-?cycle|co-?ops?)\b", re.I)
 _SUMMER = re.compile(r"\bsummer(?:20\d{2})?\b|\bsummer[-\s]?20\d{2}", re.I)
 _JAN_START = re.compile(r"\bjan(?:uary)?(?:\s*[-./]\s*|\s+)(?:20)?2\d\b|\bjan(?:uary)?\s+(?:start|intern)", re.I)
+# "Software Engineer Intern (Year-Round)" (Valeo): a school-year role, not a summer internship
+_YEAR_ROUND = re.compile(r"\byear[-\s]?round\b|\bpart[-\s]?time\b", re.I)
 _REMOTE_LOC = re.compile(r"\bremote\b", re.I)
 _PITTSBURGH = re.compile(r"pittsburgh", re.I)
 _REMOTE_JD = re.compile(
@@ -216,7 +231,7 @@ def term_kind(title: str, jd: str = "") -> str:
     # (e.g. "Intern - (Jan 2027)"), which is not a summer internship.
     if _SUMMER.search(title_h):
         return "summer"
-    if _OFFCYCLE.search(title_h) or _JAN_START.search(title_h):
+    if _OFFCYCLE.search(title_h) or _JAN_START.search(title_h) or _YEAR_ROUND.search(title_h):
         return "non_summer"
     hay = jd_h[:6000]
     if _SUMMER.search(hay):
