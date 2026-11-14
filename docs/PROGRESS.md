@@ -15,6 +15,10 @@
 | 9 P2 资格判断 | #10、#11、#12 | 完成，P2 用例全过，198 份缓存 JD 回归 | `5bb34e4` | 已同步 2026-11-14（SHA256 一致） |
 | A 当前公司/职位 = Augmented Design Capability Studio / Research Assistant | Ryan 决定 | 完成，171 passed（非浏览器子集） | `2f1fadc` | 已同步 2026-11-14（SHA256 一致） |
 | B 每岗位 metrics.json + 汇总 summary.json/csv | 本轮测试需求 | 完成，全套 195 passed | `6b2fef8` | 已同步 2026-11-14（SHA256 一致） |
+| W1 Workday 答案质量（名字 Ryan/LinFeng、区号 chip、地点偏好） | #17 | 完成 | `f23a3f8` | 见下 |
+| W2 Workday 翻页稳健性 | #18 | 完成 | `debb2a7` | 见下 |
+| W3 卡住页兜底 stuck_fallback | #19 | 完成 | `b5dde73` | 见下 |
+| W4 RUNBOOK_STUCK_JOB + job_runner + wd_peek | Ryan 要求 | 完成 | `6aadfb2` | 见下 |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
 
@@ -151,3 +155,12 @@
 - 公司别名：`CATL` = `宁德时代`，`FUTU` = `富途`。防诈骗套话「Unfortunately… scammers」不再判为拒信。
 - Ryan 已批准 4 条原复核确认信（Duolingo r23、宁德时代 r51、FUTU r8 备注、Greystar r49），在本次提交并同步代码之后写入 Excel。其余复核项见 `KNOWN_ISSUES.md`，未写。
 - `runs/mail_state.json` 与邮件快照不提交。
+
+## Workday 自主性（2026-11-14，Ryan 批准「ok」）
+
+- W1 `f23a3f8`：名字规则（Preferred First = Ryan，Legal First = LinFeng，不写 "LinFeng (Ryan) Zhou"）；chip 读取去重、国家/区号别名匹配；地点偏好 1/2/3 识别泛化且互不重复。薪资区间取最小值（`1c10067`）、读研意向 No（`6a38dcf`）此前已完成。
+- W2 `debb2a7`：晚翻页（stale 失败不进门禁）、Create Account 无反应重试、弹层关闭、chip/选项等待。
+- W3 `b5dde73`：`src/apply/stuck_fallback.py`，见 KNOWN_ISSUES #19。metrics.json 新增 `stuck_fallback`、`late_advances`、`gate_problems`、`errors`。
+- W4 `6aadfb2`：`docs/RUNBOOK_STUCK_JOB.md`（AGENTS 已链接）、`python -m apply.job_runner`（默认干跑）、`python -m apply.wd_peek`（只读）。
+- 本轮没有提交任何申请，也没有做真实 Workday 干跑。
+- 待同步到电脑（不含 tests）：`src/apply/{rules,answer_planner,form_reader,workday,final_gate,runner,metrics,stuck_fallback,job_runner,wd_peek}.py`、`memory/FORM_ANSWERS.md`、`AGENTS.md`、`docs/{AGENTS,RUNBOOK_STUCK_JOB,KNOWN_ISSUES,PROGRESS}.md`、`docs/platforms/workday.md`。

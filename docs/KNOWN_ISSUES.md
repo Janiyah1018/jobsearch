@@ -123,3 +123,30 @@ Ryan 最关心进入下一轮的信号（OA / Interview / Offer）。首次全�
 - 同一家多岗位对不上的确认（Affirm / Clay / Enova / Shure 等）、不在 tracker 里的公司，以及 LinkedIn / NYT 新闻、T-Mobile 问卷、Meta 建档等噪声。
 
 代码侧已加别名 `CATL`=`宁德时代`、`FUTU`=`富途`，并忽略防诈骗「Unfortunately… scammers」，避免这两类再进复核。
+
+## Workday 自主性（2026-11-14，试跑 2 之后）
+
+### 17. 名字、电话区号、地点偏好、薪资、读研意向（已修 `f23a3f8`；薪资 `1c10067`、读研 `6a38dcf` 更早已修）
+
+- Preferred First Name 一律 Ryan，Legal First Name 为 LinFeng，姓 Zhou；任何名字栏都不得写 "LinFeng (Ryan) Zhou"。识别靠字段所在分组标题（Preferred Name 区块）与 input id/name 中的 "prefer"，不只看标签（Workday 两处都叫 First Name）。
+- 电话区号 / 来源「重复 chip」是读取器把 selectedItem 与它的 li 各读了一遍，已去重；国家全称 / 别名 / "+1" 视为同一选项。
+- Preferred Location 1/2/3（含 "#2"、"Second choice"、"preferred office 3"）互不重复。
+- 薪资取职位页公布区间的最小值；"实习后是否读研" = No。
+
+### 18. 翻页不稳（已修 `debb2a7`）
+
+- 晚翻页：点 Next 后页面晚到，之前的失败填充标为 `stale`，门禁忽略，不再误判卡住；新快照发现步骤标题已变就当已翻页，绝不再点 Next。
+- Create Account 点了没反应（Salesforce run 1）：换方式最多再点 2 次；仍无变化则标记账号未确认并尝试 Sign In 一次。
+- 弹出菜单挡住点击（Salesforce Field of Study）：每次填写前后关闭弹层，被拦截时重试。
+- 学校 chip 未确认 / 专业选项未加载：等待 chip 或选项列表真的变化再判断。
+
+### 19. 卡住页兜底（新增 `b5dde73`，未在真实 Workday 上触发过）
+
+正常重试用完后，每步最多 1 次、每岗位最多 3 次调用 deepseek-flash，读结构化快照（只含阻塞字段、错误文案、已尝试答案）提修复。修复只能落在阻塞字段上，经 rules.enforce、翻页前扫描、final_gate、SubmitGuard；不点任何按钮，绝不点 Submit；未被规则或原计划覆盖的必答题进 PENDING 交 Ryan。`APPLY_STUCK_FALLBACK=0` 关闭。记录在 metrics.json `stuck_fallback`。
+
+### 20. 剩余风险
+
+- 兜底和 item 2 的修复只在本地 mock 上测过，真实租户差异（自定义控件、iframe、多语言）未验证；本轮没有做真实干跑。
+- Workday mock 测试变慢（每个约 60 秒，全套十几分钟）。
+- #14 Ashby 工作授权「any employer」仍待定。
+- 卡住时排查流程见 `docs/RUNBOOK_STUCK_JOB.md`。

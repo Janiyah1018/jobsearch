@@ -63,3 +63,13 @@ HP 题为 "Are you a protected U.S. Military Veteran?"，选项包括：
 - 专业下拉往往没有 Machine Learning：HP、Dow Jones 都选了 Statistics。
 - 导出管制后续题的国家列表可能不含 Guinea-Bissau（HP 只选了 China）。
 - 同一公司多个申请：NVIDIA Candidate Home 在提交 AI Ops 后显示 Active 1 / Inactive 1，此前的 AI Systems SWE（追踪表第 21 行，不同岗位）变为 Inactive。
+
+## 2026-11-14 自主性修复（`f23a3f8`、`debb2a7`、`b5dde73`）
+
+- **名字**：Workday 会有两组都叫 "First Name" 的栏位。`_READ_JS` 记录字段所在分组标题；分组是 Preferred Name，或 input id/name 含 "prefer" → 填 Ryan；其余 First Name 填 LinFeng，Last Name 填 Zhou。勾选 "I have a preferred name" 后再填。不写 "LinFeng (Ryan) Zhou"。
+- **chip 去重**：多选 prompt 的已选项同时出现在 selectedItem 和 li 里，读取时只取一次。电话区号读回 "United States of America (+1)" 与 "United States (+1)" 视为同一值，不重复加 chip。
+- **弹层**：打开的 menuItem / popup 会拦截下一次点击（Salesforce Field of Study）。`dismiss_popups` 在每次填写后与点击被拦截时关闭弹层再重试。
+- **Create Account 没反应**：点完后等待页面状态变化；没变化就换点击方式再试（最多 2 次），仍不行则把账号记为未确认并尝试 Sign In 一次。
+- **晚翻页**：Next 之后页面晚到时，之前记录的失败填充标 `stale`，门禁不计；新快照标题变了就算已翻页，不再点 Next。
+- **卡住兜底**：重试用完仍有必填空 / 报错 → `stuck_fallback.propose`（deepseek-flash，每步 1 次、每岗位 3 次），只改阻塞字段，经规则与门禁，不点按钮；失败时截图 `stuck-stepN.png`。
+- **排查**：`python -m apply.wd_peek` 只读查看当前步骤；`python -m apply.job_runner` 默认干跑，已有 `submit.attempted` 或追踪表重复则拒绝运行。详见 `docs/RUNBOOK_STUCK_JOB.md`。
