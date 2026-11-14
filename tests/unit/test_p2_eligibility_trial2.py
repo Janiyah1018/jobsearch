@@ -113,3 +113,11 @@ def test_year_round_title_is_non_summer():
     assert e.term_kind("Software Engineer Intern (Year-Round)") == "non_summer"
     assert e.check("Software Engineer Intern (Year-Round)", "Join us.", "Troy, MI").status == e.INELIGIBLE
     assert e.check("Software Engineer Intern (Year-Round)", "Join us.", "Pittsburgh, PA").status == e.ELIGIBLE
+
+
+def test_curly_apostrophes_and_requires_us_person():
+    v = _st("Grad Intern", "· Graduated with a bachelor\u2019s degree · Currently enrolled in a Master\u2019s program in CS")
+    assert v.status == e.INELIGIBLE
+    assert _st("Software Engineering Intern (Summer 2027)",
+               "Position Role Type: Onsite U.S. Citizen, U.S. Person, or Immigration Status Requirements: This job requires a U.S. Person.").status == e.INELIGIBLE
+    assert _st("Software Intern", "Currently pursuing a Bachelor\u2019s or Master\u2019s degree").status == e.ELIGIBLE

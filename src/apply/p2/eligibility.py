@@ -43,6 +43,7 @@ _EXPORT_HARD = re.compile(
     r"(?<!may )(?<!might )(?<!could )\b(requires?|required|involves?|will have) access to [^.]{0,80}?"
     r"(subject to|controlled under|governed by)[^.]{0,40}?(U\.?\s?S\.?\s+)?(export control|ITAR|EAR\b|Export Administration Regulations)|"
     r"\b(must|required to) (be able to )?(obtain|hold|qualify for).{0,40}?export (license|authori[sz]ation)|"
+    r"\b(job|role|position|internship) requires (a |an )?U\.?\s?S\.?\s+(person|citizen)|"
     r"\b(open|available|limited|restricted) (only )?to U\.?\s?S\.?\s+(citizens|persons)|"
     r"U\.?\s?S\.?\s+(citizens|persons) (and|or) (lawful )?(permanent residents|green card holders)( only)?\b[^.]{0,30}(only|required|eligible)|"
     r"must (be|qualify as) (a )?U\.?\s?S\.?\s+(citizen|national|person)[^.]{0,30}(or|and) (lawful )?permanent resident|"
@@ -78,9 +79,13 @@ def _undergrad_ok(hay: str) -> bool:
     return False
 
 
+def _plain_quotes(t: str) -> str:
+    return (t or "").replace("\u2019", "'").replace("\u2018", "'").replace("\u02bc", "'")
+
+
 def degree_level_reason(title: str, jd: str) -> str:
     """Reason string when the posting only accepts current Master's / PhD students, else ''."""
-    hay = f"{title or ''} . {jd or ''}"
+    hay = _plain_quotes(f"{title or ''} . {jd or ''}")
     if _undergrad_ok(hay):
         return ""
     for m in _GRAD_REQ.finditer(hay):
@@ -166,7 +171,8 @@ class Verdict:
 
 
 def check(title: str, jd: str, location: str = "", questions: str = "", open_: bool = True) -> Verdict:
-    body = _EEO.sub(" ", jd or "")
+    body = _EEO.sub(" ", _plain_quotes(jd or ""))
+    title = _plain_quotes(title or "")
     hay = f"{title} . {body}"
     v = Verdict(ELIGIBLE)
     if not open_:
