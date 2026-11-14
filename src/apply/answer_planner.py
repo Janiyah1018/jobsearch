@@ -266,15 +266,18 @@ def enforce(fields: list[Field], raw_actions: list[dict], ctx: Context) -> list[
         if rules.is_major_question(f.label) and f.type in ("combobox", "select", "radio") and pa.action in ("fill", "select", "skip", "pending") \
                 and not (pa.action == "skip" and (f.value or not f.required)):
             why = "FORM_ANSWERS: major = exact, else ML > Statistics > Computer Science > Mathematics"
-            pick = rules.major_choice(f.options) if f.options else None
-            if pick:
-                if _norm_val(pick) != _norm_val(pa.value) or pa.action != "select":
-                    pa = PlannedAction(f.key, "select", pick, why, enforced="major")
-            elif not f.options:
-                if pa.action == "pending" or not rules.major_value_ok(str(pa.value or "")):
-                    pa = PlannedAction(f.key, "select", rules.MAJOR_FALLBACK, why, enforced="major")  # filler walks the chain
-            elif pa.action in ("fill", "select") and not rules.major_value_ok(str(pa.value or "")):
-                pa = PlannedAction(f.key, "pending", None, "no major option in ML > Statistics > CS > Math", enforced="major")
+            if f.value and rules.major_value_ok(f.value):
+                pa = PlannedAction(f.key, "skip", None, f"already a chain major: {f.value}", enforced="major")
+            else:
+                pick = rules.major_choice(f.options) if f.options else None
+                if pick:
+                    if _norm_val(pick) != _norm_val(pa.value) or pa.action != "select":
+                        pa = PlannedAction(f.key, "select", pick, why, enforced="major")
+                elif not f.options:
+                    if pa.action == "pending" or not rules.major_value_ok(str(pa.value or "")):
+                        pa = PlannedAction(f.key, "select", rules.MAJOR_FALLBACK, why, enforced="major")  # filler walks the chain
+                elif pa.action in ("fill", "select") and not rules.major_value_ok(str(pa.value or "")):
+                    pa = PlannedAction(f.key, "pending", None, "no major option in ML > Statistics > CS > Math", enforced="major")
         if f.type in ("select", "radio", "combobox", "button_group") and rules.is_veteran_selfid_question(f.label, f.options):
             opt = rules.not_veteran_option(f.options)
             if opt:

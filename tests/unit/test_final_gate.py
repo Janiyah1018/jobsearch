@@ -68,3 +68,18 @@ def test_failure_on_a_remounted_field_is_cleared_by_a_later_ok_fill():
            {"page": 1, "attempt": 1, "label": "Company", "key": "e1", "ok": False},
            {"page": 1, "attempt": 2, "label": "Company", "key": "f0", "ok": True}]
     assert len(gate_problems(two, {})) == 1
+
+
+def test_stale_empty_retry_does_not_block():
+    """Salesforce: Field of Study was Computer Science (ok), then a retry failed to re-open the prompt (empty actual)."""
+    filled = [
+        {"page": 2, "step": "current step 2 of 6 My Experience", "attempt": 1, "key": "wd22",
+         "label": "Field of Study", "ok": True, "actual": "Computer Science"},
+        {"page": 2, "step": "current step 2 of 6 My Experience", "attempt": 2, "key": "wd22",
+         "label": "Field of Study", "ok": False, "actual": "",
+         "note": "no major option in chain ['Statistics & Machine Learning', 'Machine Learning', 'Statistics', 'Computer Science', 'Mathematics']"},
+    ]
+    assert final_gate.check(_res(filled), {})
+    # a later failure that reports a real (wrong/empty-on-purpose) actual still blocks
+    cleared = [filled[0], {**filled[1], "actual": "(cleared)"}]
+    assert not final_gate.check(_res(cleared), {})

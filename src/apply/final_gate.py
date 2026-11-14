@@ -26,6 +26,22 @@ def latest_answers(filled: Iterable[dict]) -> dict[tuple, dict]:
     return out
 
 
+def _stale_empty_retry(filled: Iterable[dict]) -> set[tuple]:
+    """Same (step, label, key): an earlier fill was ok with a visible value, then a later retry reported ok=False
+    with an empty actual (failed re-open / could not re-read chips). Do not treat the retry as having cleared the field."""
+    groups: dict[tuple, list] = {}
+    for e in filled or []:
+        groups.setdefault(answer_slot(e), []).append(e)
+    out: set[tuple] = set()
+    for slot, evts in groups.items():
+        last = evts[-1]
+        if last.get("ok", True) or str(last.get("actual") or "").strip():
+            continue
+        if any(e.get("ok", True) and str(e.get("actual") or "").strip() for e in evts[:-1]):
+            out.add(slot)
+    return out
+
+
 def _superseded(latest: dict[tuple, dict]) -> set[tuple]:
     """A failed fill whose field was re-rendered with a NEW key (tab switch / React remount) and then filled OK in a
     strictly later attempt on the same step/page with the same label. One later OK fill clears at most one failure,
@@ -53,7 +69,7 @@ def gate_problems(filled: Iterable[dict], pending: dict) -> list[str]:
             where = p.get("step") or f"page {p.get('page')}"
             problems.append(f"required item pending on {where}: {str(p.get('field'))[:80]} ({str(p.get('reason'))[:80]})")
     latest = latest_answers(filled)
-    stale = _superseded(latest)
+    stale = _superseded(latest) | _stale_empty_retry(filled)
     for (where, label, _key), e in latest.items():
         if not e.get("ok", True) and (where, label, _key) not in stale:
             problems.append(f"fill failed on {where}: {label[:80]} -> {str(e.get('note') or e.get('actual') or '')[:80]}")

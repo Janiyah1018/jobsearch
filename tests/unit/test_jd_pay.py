@@ -101,3 +101,12 @@ def test_preferred_location_slots_are_distinct():
         "Chicago, Illinois",
         "New York, New York",
     ]
+
+
+def test_existing_chain_major_is_not_upgraded():
+    from test_github_transcript import F, ctx, enforce
+    f = F("wd22", "combobox", "Field of Study", True)
+    f.value = "Computer Science, Computer Science"
+    act = enforce([f], [{"key": "wd22", "action": "select", "value": "Statistics & Machine Learning"}], ctx())[0]
+    assert act.action == "skip"
+    assert "Computer Science" in (act.reason or "")

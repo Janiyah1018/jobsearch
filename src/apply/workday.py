@@ -672,6 +672,9 @@ class WorkdayFiller:
             have = self._chips(c)
             if have and rules.major_value_ok(have[-1]):
                 return FillResultWD(f, a.action, a.value, True, ", ".join(have))
+            # chips can be unreadable (overlapping widget); the snapshot value is enough if already in the chain
+            if f.value and rules.major_value_ok(f.value):
+                return FillResultWD(f, a.action, a.value, True, f.value)
             for w in chain:
                 try:
                     chip = self._pick_one(f, w)
