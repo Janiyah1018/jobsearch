@@ -119,3 +119,6 @@
 
 - 目录 `/workspace/realtest/e2e-2026-11-14/`：`scraper/discover_fresh.py`（Ryan 的 `workflow.fetch_source/parse_feed`，10 个 feed 路径，Lever 在解析时剔除）→ `feed_jobs.json`（按新到旧）→ 取 ≤3 天 → `run_p2.sh`（`apply.p2.run`，每公司 90 天最多 2 个，ATS = greenhouse/ashby/workday，API key 置空）→ `make_list.py` → `candidate_list.json/.md`。
 - 全程脚本，0 次 LLM 调用。自查只标记不删除。
+- 结果：10 个 feed 路径共 6540 行；≤3 天 801 行只排出 25 个，所以放宽到 ≤7 天：1247 行 → 预筛 184 → 拿到 JD 75 → 合格 41 → 每公司上限后排出 33 个（`candidate_list.md`）。
+- 109 个抓取失败里 108 个是 Workday：2026-11-14 01:20 ET 起所有 `*.myworkdayjobs.com` 返回 Cloudflare 521，盒子和电脑都一样，是 Workday 每周六 02:00–05:00 ET 的例行维护。维护结束后重跑 `run_p2_7d.sh` + `make_list.py` 就能把这些 Workday 岗位补进来（P1 投 Workday 也要等维护结束）。
+- 顺手修了 P2（`ae2e92c`）：同一个岗位被两个 feed 列出、标题略有不同时，以前会排两次（SharkNinja、Vital Lyfe）；现在按规范化 URL 去重。已同步到电脑。
