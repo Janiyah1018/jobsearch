@@ -27,8 +27,20 @@ _HARD = [
                                r"^[^.]{0,80}\b(ph\.?d|doctoral)\b[^.]{0,20}\."),
     ("F-1 / CPT explicitly excluded", r"(unable|not able|cannot|can't|do not|don't|will not|won't) (to )?(sponsor|accept|support)[^.]{0,80}\b(F-?1|CPT|OPT)\b|"
                                       r"\b(F-?1|CPT|OPT)\b[^.]{0,60}(not eligible|ineligible|cannot be considered)|"
-                                      r"ongoing, permanent authorization to work"),
+                                      r"ongoing, permanent authorization to work|"
+                                      # "without requiring current or future visa sponsorship (e.g. H-1B, F-1/OPT)" (Addepar);
+                                      # "sponsorship not available ... This includes participation in CPT, OPT, and F-1" (CVS Health)
+                                      r"\b(not|no|without|unable to|cannot)\b[^.]{0,40}sponsor\w*[^.]{0,80}(?:\.\s*)?[^.]{0,20}"
+                                      r"(e\.g\.|including|includes?|such as)[^.]{0,60}\b(F-?1|OPT|CPT)\b|"
+                                      r"sponsor\w*\s+(is\s+)?(not|un)\w*\s+(available|offered|provided|supported)[^.]{0,60}(?:\.\s*)?[^.]{0,20}"
+                                      r"(e\.g\.|including|includes?|such as)[^.]{0,60}\b(F-?1|OPT|CPT)\b"),
 ]
+# PM / program-manager internships are outside the agreed SWE / AI / Data directions (DriveWealth "AI CAP Product Manager Intern")
+_NON_TECH_TITLE = re.compile(r"\bproduct manag\w*|\bprogram manag\w*|\bproject manag\w*|\bproduct owner\b|\bAPM\b|\bPM\b(?! ?\d)", re.I)
+# explicit "no remote" wording must win over a bare "remote or hybrid" (Vital Lyfe: "remote or hybrid work will not be considered")
+_NOT_REMOTE_JD = re.compile(
+    r"remote(?: or hybrid| and hybrid|/hybrid)? (?:work )?(?:will not|won'?t|cannot|can ?not|is not|isn'?t) (?:be )?(?:considered|available|an option|possible|offered)|"
+    r"\bnot (?:a )?remote\b|\bno remote\b|\b100% (?:on-?site|in[- ]office|in[- ]person)|\bfully (?:on-?site|in[- ]office|in[- ]person)", re.I)
 _EEO = re.compile(r"without regard to[^.]{0,300}|regardless of[^.]{0,300}|equal (employment )?opportunity[^.]{0,400}", re.I)
 _TRANSCRIPT = re.compile(r"\btranscripts?\b", re.I)
 _TRANSCRIPT_OPTIONAL = re.compile(r"transcripts?[^.]{0,40}(optional|if available|not required)|(optional|if available)[^.]{0,30}transcripts?", re.I)
@@ -70,6 +82,8 @@ def check(title: str, jd: str, location: str = "", questions: str = "", open_: b
         m = re.search(rx, hay, re.I)
         if m:
             v.reasons.append(f"{why}: \"{hay[max(0, m.start() - 50): m.end() + 50].strip()}\"")
+    if _NON_TECH_TITLE.search(title or ""):
+        v.reasons.append(f"title outside SWE / AI / Data (product / program manager): {title}")
     if location and _NON_US.search(location) and not re.search(r"\b(US|USA|United States|Remote)\b", location):
         v.reasons.append(f"non-US location: {location}")
     kind = term_kind(title, body)
@@ -130,6 +144,10 @@ def remote_or_pittsburgh(location: str, jd: str = "") -> tuple[bool, str]:
     if _PITTSBURGH.search(loc):
         return True, "Pittsburgh (onsite or hybrid)"
     head = jd or ""
+    if _NOT_REMOTE_JD.search(head):  # onsite-only wording: a "remote or hybrid" phrase nearby is a negation, not an offer
+        if _PITTSBURGH_JD.search(head):
+            return True, "Pittsburgh (from JD)"
+        return False, ""
     if _REMOTE_JD.search(head):
         return True, "remote (from JD)"
     if _PITTSBURGH_JD.search(head):

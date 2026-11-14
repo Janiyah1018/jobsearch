@@ -21,7 +21,7 @@ from . import eligibility, fit, jd_fetch, rank, selector, tracker_read
 RELEVANT = re.compile(r"software|engineer|developer|\bswe\b|machine learning|\bml\b|\bai\b|data|analytics|scien|backend|frontend|"
                       r"full.?stack|platform|infrastructure|research", re.I)
 EXCLUDE = re.compile(r"\b(phd|ph\.d|mba|hardware|mechanical|electrical|civil|chemical|manufacturing|sales|marketing|recruit|legal|"
-                     r"finance intern|accounting|design intern|product design)\b", re.I)
+                     r"finance intern|accounting|design intern|product design|product manag\w*|program manag\w*|project manag\w*|product owner)\b", re.I)
 
 
 def prefilter(rows: list[dict], tracker: str | None, dropped: list[dict] | None = None) -> list[dict]:
