@@ -878,6 +878,8 @@ class WorkdayFiller:
                     log.debug("major pick %r failed: %s", w, e)
                     chip = None
                 if chip:
+                    if w != chain[0]:
+                        log.info("major fallback: %r picked after %s found no option", chip, chain[:chain.index(w)])
                     return FillResultWD(f, a.action, w, rules.major_value_ok(chip), chip)
             return FillResultWD(f, a.action, a.value, False, ", ".join(self._chips(c)), f"no major option in chain {chain}")
         picked = []
