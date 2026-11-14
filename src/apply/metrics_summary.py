@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from typing import Optional
 from pathlib import Path
 
 PENDING_LIKE = {"PENDING", "READY_TO_SUBMIT", "CAPTCHA", "LOGIN_REQUIRED"}
@@ -26,6 +27,20 @@ def bucket(m: dict) -> str:
     if out in PENDING_LIKE:
         return "pending_ryan"
     return "not_submitted"
+
+
+def _sum_cost(runs: list) -> Optional[float]:
+    """Cost over all attempts; a run with no LLM request costs 0 even if older metrics wrote None."""
+    total = 0.0
+    for r in runs:
+        r = r or {}
+        c = r.get("est_cost_usd")
+        if c is None:
+            if int(r.get("llm_requests") or 0) == 0:
+                continue
+            return None
+        total += float(c)
+    return round(total, 6)
 
 
 def collect(root: Path) -> list[dict]:
@@ -47,8 +62,11 @@ def collect(root: Path) -> list[dict]:
             "output_tokens": t.get("output", 0), "est_cost_usd": m.get("est_cost_usd"),
             "pages": m.get("pages_traversed", 0), "attempts": 1 + len(prev),
             "attempts_duration_s": round((m.get("duration_s") or 0) + sum((r or {}).get("duration_s") or 0 for r in prev), 1),
-            "attempts_cost_usd": None if m.get("est_cost_usd") is None or any((r or {}).get("est_cost_usd") is None for r in prev)
-            else round(m["est_cost_usd"] + sum(r["est_cost_usd"] for r in prev), 6),
+            "attempts_cost_usd": _sum_cost([m] + prev),
+            "attempts_llm_requests": sum(int((r or {}).get("llm_requests") or 0) for r in [m] + prev),
+            "attempts_input_tokens": sum(int(((r or {}).get("tokens") or {}).get("input") or 0) for r in [m] + prev),
+            "attempts_cached_tokens": sum(int(((r or {}).get("tokens") or {}).get("cached_input") or 0) for r in [m] + prev),
+            "attempts_output_tokens": sum(int(((r or {}).get("tokens") or {}).get("output") or 0) for r in [m] + prev),
             "pending": "; ".join(f"{x.get('field')}: {x.get('reason')}" for x in m.get("pending_items") or [])[:300],
         })
     return rows
@@ -67,10 +85,11 @@ def summarize(rows: list[dict]) -> dict:
         "outcomes": {o: sum(1 for r in rows if r["outcome"] == o) for o in sorted({r["outcome"] for r in rows})},
         "total_duration_s": round(sum(durs), 1),
         "median_duration_s": durs[n // 2] if n else 0,
-        "total_llm_requests": sum(r["llm_requests"] for r in rows),
-        "total_input_tokens": sum(r["input_tokens"] for r in rows),
-        "total_cached_tokens": sum(r["cached_tokens"] for r in rows),
-        "total_output_tokens": sum(r["output_tokens"] for r in rows),
+        "total_llm_requests": sum(r["attempts_llm_requests"] for r in rows),
+        "total_input_tokens": sum(r["attempts_input_tokens"] for r in rows),
+        "total_cached_tokens": sum(r["attempts_cached_tokens"] for r in rows),
+        "total_output_tokens": sum(r["attempts_output_tokens"] for r in rows),
+        "totals_note": "totals include every attempt (previous_runs); per-job llm_requests/tokens columns are the final run",
         "total_est_cost_usd": round(sum(costs), 4) if costs and all(c is not None for c in costs) else None,
         "jobs_with_intervention": sum(1 for r in rows if r["intervention"] not in ("none", "")),
     }

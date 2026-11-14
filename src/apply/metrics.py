@@ -55,7 +55,10 @@ def build(res, started: float, ended: float, llm_stats=None, model: str = "", jo
         tot = {"prompt_tokens": getattr(llm_stats, "prompt_tokens", 0), "cached_tokens": getattr(llm_stats, "cached_tokens", 0),
                "completion_tokens": getattr(llm_stats, "completion_tokens", 0)}
     costs = [r.get("cost_usd") for r in reqs]
-    cost = round(sum(costs), 6) if reqs and all(c is not None for c in costs) else None
+    if reqs:
+        cost = round(sum(costs), 6) if all(c is not None for c in costs) else None
+    else:  # no LLM call at all (e.g. stopped at sign-in): nothing was spent
+        cost = 0.0 if not int(getattr(llm_stats, "calls", 0) or 0) else None
     pages = getattr(res, "pages", []) or []
     return {
         "job": job or {},

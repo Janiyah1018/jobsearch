@@ -52,3 +52,9 @@ def test_summary_buckets(tmp_path):
     s = json.loads((tmp_path / "summary.json").read_text())["summary"]
     assert s["buckets"] == {"self_submitted": 1, "submitted_with_help": 1, "pending_ryan": 1, "not_submitted": 1}
     assert s["total_llm_requests"] == 4 and (tmp_path / "summary.csv").exists()
+
+
+def test_attempt_totals_treat_no_llm_runs_as_free():
+    from apply.metrics_summary import _sum_cost
+    assert _sum_cost([{"est_cost_usd": 0.002, "llm_requests": 1}, {"est_cost_usd": None, "llm_requests": 0}]) == 0.002
+    assert _sum_cost([{"est_cost_usd": None, "llm_requests": 2}]) is None
