@@ -29,3 +29,10 @@ def test_disability_question_is_not_a_major_question():
          "that substantially limits one or more of your major life activities, including mobility?")
     assert not rules.is_major_question(q)
     assert rules.is_major_question("What is your major?") and rules.is_major_question("Field of Study")
+
+
+def test_computer_and_information_science_is_the_cs_fallback():
+    assert rules.major_value_ok("Computer and Information Science")
+    assert rules.major_choice(["Computer and Information Science", "Statistics", "History"]) == "Statistics"
+    assert rules.major_choice(["Computer and Information Science", "History"]) == "Computer and Information Science"
+    assert not rules.major_value_ok("Information Technology")

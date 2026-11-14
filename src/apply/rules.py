@@ -316,7 +316,7 @@ def is_major_question(text: str) -> bool:
 
 # No exact major option: Machine Learning (or closest ML), else Statistics > Computer Science > Mathematics (Ryan, 2026-11-12)
 MAJOR_FALLBACKS = ("Machine Learning", "Statistics", "Computer Science", "Mathematics")
-_MAJOR_FAMILY = (r"machine learning|\bml\b", r"\bstatistic", r"computer science|\bcomputing\b", r"\bmath")
+_MAJOR_FAMILY = (r"machine learning|\bml\b", r"\bstatistic", r"computer science|\bcomputing\b|computer (and|&) information sciences?", r"\bmath")
 
 
 def _major_family(value: str) -> Optional[int]:
