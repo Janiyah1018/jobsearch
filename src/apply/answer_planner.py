@@ -174,7 +174,16 @@ class OpenAIJSONClient:
                 "prompt_tokens": u.prompt_tokens or 0, "cached_tokens": cached, "completion_tokens": u.completion_tokens or 0,
                 "seconds": round(time.time() - t0, 2),
                 "cost_usd": request_cost(self.model, u.prompt_tokens or 0, cached, u.completion_tokens or 0, t0)})
-        return json.loads(resp.choices[0].message.content or "{}")
+        content = resp.choices[0].message.content or "{}"
+        try:
+            return json.loads(content)
+        except json.JSONDecodeError:
+            import re as _re
+            m = _re.search(r"\{.*\}", content, _re.S)
+            if m:
+                return json.loads(m.group(0))
+            raise
+
 
 
 def _norm_val(v) -> str:

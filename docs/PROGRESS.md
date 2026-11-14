@@ -141,3 +141,13 @@
   - `p1/archive/` 30 个文件拷入 `resumes\Tech\...` 与 `runs\`，逐个 SHA256 一致。
   - `tech投递2027.xlsx` 追加第 88–102 行（15 行 Applied，先查重无重复；N 列为相对路径且目标 PDF 存在）。Samsung 标题为单空格。
   - `公司账号.xlsx` 追加第 23–26 行：Vanderlande、State of Wisconsin Investment Board、Salesforce、Samsung（邮箱 ryanzhou@andrew.cmu.edu；密码未出现在日志里）。读回核对通过。
+
+## 邮件状态同步（2026-11-14）
+
+- 新增 `src/apply/mail_sync/`：从 Gmail 同步申请状态到 tracker（只改 L/M）。最终规则见 `docs/EMAIL_STATUS_SYNC_DESIGN.md`。报告优先列出 Offer / Interview / OA。
+- 首次全量（andrew + 旧邮箱 `zhouryan63@gmail.com`，窗口 `after:2026/10/26`）已跑完并写入 Excel。花费约 $0.046。进入下一轮：OA 1（Netic r50）；面试 0；Offer 0。
+- 修了两处匹配：短名 `FUTU` 不再误匹配 `future`；职位季节/年份不再被剥掉（Genius Winter ≠ Summer）；「Google Meet」不当成雇主 Google。
+- Excel 首次写入时，空 L/M 自闭合格的替换正则吞掉了同行 N/O/Q，已恢复并修好（见设计文档）。
+- 公司别名：`CATL` = `宁德时代`，`FUTU` = `富途`。防诈骗套话「Unfortunately… scammers」不再判为拒信。
+- Ryan 已批准 4 条原复核确认信（Duolingo r23、宁德时代 r51、FUTU r8 备注、Greystar r49），在本次提交并同步代码之后写入 Excel。其余复核项见 `KNOWN_ISSUES.md`，未写。
+- `runs/mail_state.json` 与邮件快照不提交。

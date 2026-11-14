@@ -96,3 +96,30 @@ Vital Lyfe（Ashby，已提交）：「Are you legally authorized to work in the
 - Ashby / Workday 的公开 JD API 不含申请表上的成绩单等字段；这类题要到 P1 才拦下来（例如更早的 Armadin）。
 - Greenhouse embed 拉取 JD 偶发 `IndexError`（本轮 Databricks、Coinbase）；Wells Fargo Workday JD 返回 HTTP 406。失败的岗位不会进入申请列表。
 - Lever 整平台排除，不修 Lever 填表。
+
+## 邮件状态同步
+
+### 15. 自闭合单元格写入会吞掉 N/O/Q（已修，本次提交）
+
+空的 L/M 是 `<c r="L7" s="1"/>`。旧正则把自闭合的 `>` 当成开标签，`.*?</c>` 会删掉后面的简历链接和岗位 URL。2026-11-14 首次写入后已从超链接和共享字符串恢复；`excel_update._set_cells` 改为先匹配自闭合格、再按列重建行。
+
+### 16. 复核清单（不猜，不自动写）
+
+Ryan 最关心进入下一轮的信号（OA / Interview / Offer）。首次全量里这类只有 Netic r50 的 OA；没有面试或 Offer。
+
+以下 4 条确认信 Ryan 已于 2026-11-14 批准，在代码提交并同步之后写入（只改 L/M）：
+
+- r23 Duolingo：投递确认（正文有防诈骗「Unfortunately… scammers」）。→ Applied，备注 `10-30 收到确认`（旧邮箱）。
+- r51 宁德时代：中文确认信，发件 CATL。→ Applied，备注 `11-02 收到确认`。
+- r8 FUTU：中文确认「感谢你投递富途…」。状态已是 Applied，只追加 `10-27 收到确认`。
+- r49 Greystar：「Application Was Received」，规则与模型曾不一致。→ Applied，备注 `10-31 收到确认`。
+
+其余仍未写、留待以后看的包括：
+
+- Notion「Thank you for applying」规则/模型不一致，未改状态。
+- Netflix「Complete Your Application」不是拒信。
+- CBC Marketing 面试邀请不是 Google 的面试（第 55 行只记了 Google 确认）。
+- 两封 NBA 确认因同一家两行，没有按岗位拆开补备注（两行状态已是 Applied）。
+- 同一家多岗位对不上的确认（Affirm / Clay / Enova / Shure 等）、不在 tracker 里的公司，以及 LinkedIn / NYT 新闻、T-Mobile 问卷、Meta 建档等噪声。
+
+代码侧已加别名 `CATL`=`宁德时代`、`FUTU`=`富途`，并忽略防诈骗「Unfortunately… scammers」，避免这两类再进复核。
