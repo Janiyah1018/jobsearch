@@ -131,3 +131,4 @@
 - Workday 5 个（#1 #10 #13 #15 #16）等周六维护结束（约 05:00 ET）后跑。
 - 恢复状态：已提交的不再跑（各目录有 `submit.attempted`，驱动会拒绝）。未跑的按上面编号顺序 `python run_job.py <rank>`。
 - 检查点 02:40 ET：Greenhouse/Ashby 10 个已提交。#1 Vanderlande 02:34 那次被跳到 Workday 维护页，什么都没填、没点（无 `submit.attempted`），已移到 `01-vanderlande/maintenance-attempt-0234/`，视为未跑。`p1/wait_workday.sh` 每 15 分钟探测一次，全部恢复后依次跑 `run_job.py 1 10 13 15 16`，然后 `python -m apply.metrics_summary p1 --out p1`、`python collect_batch.py`（只收集，不写 Excel）。
+- 检查点 03:28 ET：wd12 恢复后跑了 #10 SWIB（接手：诊断 + CIS 规则 + 重跑 → 已提交）、#13 / #16 Salesforce（待 Ryan：问是否打算读研究生 Yes/No/Maybe/TBD，all info 里没有，不代答）。wd3 03:22 恢复；#1 Vanderlande 第一次 PENDING（第 1 步第 3 轮填写在页面已前进时超时，最终闸门拦住，没点 Submit），只读查看草稿后用标准驱动重跑（03:26 开始）。之后跑 #15。诊断目录移到 `e2e-2026-11-14/p1_diagnostics/`，不计入汇总。`767dd1c`：没调 LLM 的运行费用记 0，汇总合计包含所有尝试。待同步到电脑：CIS 规则、`62c2ac5`、postgrad 规则、`767dd1c`、PROGRESS（电脑离线时先不同步）。
