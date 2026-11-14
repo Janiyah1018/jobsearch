@@ -1164,7 +1164,11 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 return done(rules.BLOCKED if cp == "DataDome" else rules.CAPTCHA, f"{cp} after '{before_step}'")
             new_snap, new_step = read_step(page)
             errs = _errors(page)
-            if new_step != before_step and not errs:
+            if new_step and new_step != before_step:
+                # the wizard moved on: any error text now belongs to the NEW step. Never re-plan the new step under the
+                # old step's name (that skipped My Experience setup and clicked its Next unseen, SWIB 2026-11-14).
+                if errs:
+                    history.append(f"advanced to '{new_step}' (page shows errors: {errs[:5]})")
                 advanced = info["advanced"] = True
                 break
             history.append(f"clicked Save and Continue but stayed on '{before_step}'. errors: {errs[:10]}")
