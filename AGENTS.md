@@ -2,7 +2,7 @@
 
 自动投递流水线：P2 筛选岗位，P1 填表提交。代码在 box 的 `/workspace/apply-v2`，同步到电脑 `E:\自动投递工作流v2`。旧项目 `E:\自动投递工作` 只读，禁止修改或删除。
 
-更细的平台经验和待修问题见同目录下的 `platforms/`、`KNOWN_ISSUES.md`、`TRIAL_LOG.md`、`P2_DESIGN.md`。填表标准答案以 `memory/FORM_ANSWERS.md` 为准（部分条目已落后于下面「已决定、待写回」的规则，解冻后需对齐）。
+更细的平台经验和待修问题见同目录下的 `platforms/`、`KNOWN_ISSUES.md`、`TRIAL_LOG.md`、`P2_DESIGN.md`。填表标准答案以 `memory/FORM_ANSWERS.md` 为准（2026-11-13 已对齐通勤、竞业、退伍军人、专业回退、无「最接近」回退等口径）。
 
 ## 流水线
 
@@ -10,9 +10,9 @@
 2. **P1 填表提交**：
    1. `form_reader` 读出当前页所有字段；
    2. `rules.py` 按固定规则作答；
-   3. `answer_planner.py` 补规则没覆盖的题（目前仍走 OpenAI `gpt-5.4`；已决定改接 DeepSeek，**尚未改代码**）；
+   3. `answer_planner.py` 补规则没覆盖的题（默认 DeepSeek `deepseek-flash`；`APPLY_LLM_BACKEND=openai` 可切回 OpenAI）；
    4. `form_filler` 填入并读回核对；
-   5. Review 页的 `confirm_submit` 门禁检查答案，通过后才能点 Submit，并用 `submit.attempted` 加锁，同一岗位最多点一次 Submit。
+   5. 翻页前在新读取的页面上扫一遍必填项（含每条经历块）；Review 页先过项目级 `final_gate`（所有步骤按「步骤 + 标签」核对），再过调用方的 `confirm_submit`；之后只有 `SubmitGuard.click_submit()` 能点 Submit（`submit.attempted` 锁先写后点，同一岗位最多一次；点了没确认记 UNCONFIRMED，不重试）。
 
 Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓取阶段就被丢掉，P1 也不会打开 Lever 链接。
 
@@ -31,9 +31,10 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 - 验证码一律由 Ryan 在 box 上手动过，不自动重试 Submit。
 - 出口管制：国籍 China（2006 年起），永久居留 Guinea-Bissau（2018 年起）；禁运国家：No。年满 18 岁：Yes（2006 年出生）。
 - STEM 24 个月 OPT 延期资格：Yes。这与「目前是否在 OPT 期内」不是同一题。
-- 专业没有完全对应选项时：先 Machine Learning（或最接近的 ML）；没有 ML 则按 **Statistics > Computer Science > Mathematics** 回退。`src` 里目前仍只允许 Machine Learning，尚未改。
+- 专业没有完全对应选项时：先 Machine Learning（或最接近的 ML）；没有 ML 则按 **Statistics > Computer Science > Mathematics** 回退。`src` 已实现（`rules.major_choice`）。
 - 「从哪里得知职位」：任何合理选项均可（Job Board / Other / LinkedIn / Indeed）。**不要**选 51 Job、104 Job Bank、Bosszhipin、MOKA 等明显不是来源的网站；Workday 在「Job Board」分组下没有 Other 时，不要选分组里的第一个叶子。
-- 通勤 / 居住：能通勤、实习期间会在当地、愿意搬迁，答 Yes。后文「已决定、待写回」里有与 `FORM_ANSWERS.md` 不一致的口径。
+- 通勤 / 居住：现在是否住在通勤范围内、能否通勤、实习期间会不会在当地、愿不愿意搬迁 / 现场办公，对任何城市答 Yes（`src` 已实现）。搬迁补贴题不在此列。
+- 下拉没有符合事实的选项时，不选「最接近」/ 第一个 / 唯一一个结果；必填记待决定。
 - 成绩单：不上传；必填则其余填完后标待决定，由 Ryan 自己传。
 - SSN、出生日期：永不填写；WOTC / 第三方评估问卷标待决定，不自动完成。
 - 雇主 canary 词（例如 "Marigold"）不得出现在答案里。
@@ -50,15 +51,15 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 - `公司账号.xlsx` 的密码列（PW）不得出现在日志、报告或终端里。
 - ATS 账号：邮箱用 `ryanzhou@andrew.cmu.edu`。共用密码只存在 `/home/box/.secrets/apply-v2/workday-password.txt`（以及环境变量 `WORKDAY_PASSWORD`）。**只写路径，永远不要打印、记录或写出密码本身。** 网站拒绝该密码时，用网站推荐或按规则生成的密码，并立刻记入 `公司账号.xlsx`。
 
-## 后端模型（已决定，尚未接入代码）
+## 后端模型
 
-以后的答题模型改为 DeepSeek **`deepseek-flash`**，OpenAI 兼容接口，`base_url=https://api.deepseek.com`，密钥环境变量 `DEEPSEEK_API_KEY`。密钥已保存，不在聊天或仓库里出现。`src` 仍使用 OpenAI `gpt-5.4`（`OPENAI_API_KEY` / `OPENAI_MODEL`），解冻后再改接线。
+答题模型默认 DeepSeek **`deepseek-flash`**（`answer_planner.OpenAIJSONClient`，OpenAI 兼容接口，`base_url=https://api.deepseek.com`，密钥环境变量 `DEEPSEEK_API_KEY`，可用 `DEEPSEEK_MODEL` 覆盖）。密钥不在聊天、日志或仓库里出现。`APPLY_LLM_BACKEND=openai` 切回 OpenAI `gpt-5.4`（`OPENAI_API_KEY` / `OPENAI_MODEL`）。DeepSeek 单价未写死，`est_cost_usd` 为空，除非设 `DEEPSEEK_PRICE_IN/_CACHED/_OUT`。
 
 ## 代码状态
 
-`src/**/*.py` 仍冻结，除非 Ryan 明确说开始改。试跑里的修复只写在 `/workspace/realtest/e2e-2026-11-11/apply/*/run_*.py` 里，还没有回写到 `src`。待修清单见 `KNOWN_ISSUES.md`。
+2026-11-13 Ryan 让开始改代码。`KNOWN_ISSUES.md` 的 #1–#6、#9–#12 已在 `src` 修好，#7 部分（项目级门禁 + 翻页前必填扫描），每项的提交和测试见 `docs/PROGRESS.md`。`run_*.py` 试跑脚本保留作证据，不再是唯一实现。
 
-向电脑同步代码或文档时：原地覆盖，不留 `.bak`，用 SHA256 核对。
+向电脑同步代码或文档时：原地覆盖，不留 `.bak`，用 SHA256 核对；测试代码不同步。
 
 ## 文档索引
 
@@ -68,16 +69,15 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 | `platforms/greenhouse.md` | Greenhouse |
 | `platforms/ashby.md` | Ashby |
 | `KNOWN_ISSUES.md` | 待修问题与证据 |
+| `PROGRESS.md` | 2026-11-13 起改代码的逐项进度、提交号、待同步清单 |
 | `TRIAL_LOG.md` | 批次 1–3 与 11-11/12 端到端试跑结果 |
 | `P2_DESIGN.md` | P2 设计（已批准的排序规则） |
 | `SYNC_README.md` | 代码同步与 Excel 原地写入 |
 | `REFERENCE_PROJECTS_REVIEW.md` | 三个参考仓库的思路评估（只借思路，不抄代码） |
 | `ACCEPTANCE_BATCH2-3.md` / `OPEN_QUESTIONS_2026-11-10.md` | 2026-11-10 的历史记录；其中部分建议已被后来的决定取代 |
 
-## 已决定、待写回 FORM_ANSWERS / skill 的口径
+## 仍待决定 / 待写回 skill
 
-下面几条是后来定下来的，或试跑后需要纠正的，**尚未**完全写回 `memory/FORM_ANSWERS.md` 和 Job application form answers skill（skill 只读，提出的修改见执行报告）：
+`memory/FORM_ANSWERS.md` 已于 2026-11-13 对齐。Job application form answers skill（只读）尚未同步这些新口径，修改建议见执行报告。
 
-- 通勤和居住类问题，可以对任何工作城市答「住在当地 / 可以通勤：Yes」。`FORM_ANSWERS.md` 里仍把「现在是否住在通勤范围内」限制为只有 Pittsburgh 才答 Yes（ID.me 误答后曾收紧过）；需在解冻时对齐。
-- 「从哪里得知」不纠结具体选项，合理即可，但仍禁止 51 Job 一类明显错误来源。
 - Current Company 按现行 `FORM_ANSWERS.md` 仍填 PwC，但 PwC 不是当前雇主（Affirm 申请已这样提交并告知过）。是否改规则尚未另作决定。

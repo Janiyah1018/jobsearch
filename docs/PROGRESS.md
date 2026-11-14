@@ -9,6 +9,10 @@
 | 3 Workday「得知来源」选项 | #2 | 完成，相关用例全过 | `6467f43` | 待同步（电脑离线） |
 | 4 专业回退 + 退伍军人精确选项 | #1、#5 | 完成，178 passed | `d6be190` | 待同步（电脑离线） |
 | 5 多出的空白经历条：删除而不崩溃 | #6 | 完成，全套 179 passed | `cbfbd51` | 待同步（电脑离线） |
+| 6 翻页前必填扫描（新快照、按经历块） | #7 部分 | 完成，全套 186 passed | `796382d` | 待同步（电脑离线） |
+| 7 规则：通勤 Yes、竞业/NDA No、无「最接近」回退、FORM_ANSWERS | AGENTS 待写回项 | 完成，全套 186 passed | `0028775` | 待同步（电脑离线） |
+| 8 DeepSeek 后端 `deepseek-flash` | 后端决定 | 完成，烟雾调用 1 次成功 | `f4a643b` | 待同步（电脑离线） |
+| 9 P2 资格判断 | #10、#11、#12 | 完成，P2 用例全过，198 份缓存 JD 回归 | `5bb34e4` | 待同步（电脑离线） |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
 
@@ -47,3 +51,43 @@
 - 测试：Workday mock `dupadd=1`（第 3 次 Add 时多出一个空白「Work Experience 4」），验证被删掉、经历恰好 PwC / SDIC / CMU HCII、只提交一次。全套单元测试 179 passed（11 分 38 秒）。
 
 > 21:47 ET 左右 box 被恢复过一次：`.venv`、`runs/`、Playwright 浏览器缓存丢失，本文件的 item 5 记录也丢了（已补写）。已重建 `.venv`（pytest、playwright、openai、openpyxl、pypdf）并重装 Playwright Chromium。
+
+## Item 6 — 翻页前必填扫描（KNOWN_ISSUES #7 部分）
+
+- 通用翻页器：每次点 Next 前用刚读的页面快照找「必填且为空、又不在待决定里」的字段；还有重试次数就带着缺项重新规划，否则逐项记待决定（字段名前带所在经历块，如 `Work Experience 2: Job Title`）并停下，不翻页。
+- Workday：填完一步后重新 `read_step()`，同样检查本步所有必填（含每条经历 / 教育块），缺了先重试、最后记待决定，不点 Save and Continue。
+- 同时去掉 Workday 多选框里的「最接近」回退：搜索后只剩一个不匹配的结果不再选它；分组里没有匹配叶子时不再选 Other 或第一个叶子（来源题、专业题有各自的规则）。
+- 测试：mock `extrareq=1`（第一步多一个规划器填不了的必填框）→ PENDING、0 次提交、不离开第一步；`_field_desc` 带经历块名。
+
+## Item 7 — 规则修正 + FORM_ANSWERS.md
+
+- `rules.is_commute_question()`：现在是否住在通勤范围 / 能否通勤 / 每周到办公室 / 实习期间是否在当地 / 是否愿意搬迁 / 能否现场办公 → 任何城市都答 Yes（选项、勾选框；填空题只在问句是 Yes/No 句式时填 Yes）。搬迁补贴类、问「住哪个城市」的不算。
+- `rules.is_restrictive_covenant_question()`：是否受 non-compete / non-solicit / NDA / confidentiality agreement / restrictive covenant 约束 → No。「是否愿意签 NDA」类不算。
+- 规划器提示词第 5 条：没有符合事实的选项时，必填记待决定、选填跳过，不选「最接近」/ 第一个 / 唯一一个选项。
+- `memory/FORM_ANSWERS.md`：通勤三条合并为「任何城市 Yes」（取代只有 Pittsburgh 才 Yes）；新增竞业/NDA、退伍军人精确选项、不选最接近选项三条。
+- 测试：`tests/unit/test_rules_item7.py`（Mountain View 通勤、Enova「local to Chicago」、搬迁、Bedrock 每周 5 天到岗、竞业、NDA 及两类反例）。
+
+## Item 8 — DeepSeek 后端
+
+- `answer_planner.OpenAIJSONClient` 默认 `APPLY_LLM_BACKEND=deepseek`：`base_url=https://api.deepseek.com`、密钥 `DEEPSEEK_API_KEY`、模型 `deepseek-flash`（可用 `DEEPSEEK_MODEL` 改）。DeepSeek 不传 `reasoning_effort`；缓存命中读 `prompt_cache_hit_tokens`。没设单价时 `est_cost_usd` 为空，不再按 gpt-5.4 价格误算。`APPLY_LLM_BACKEND=openai` 仍可切回 gpt-5.4。
+- 烟雾测试（2026-11-13 约 22:10 ET）：1 次调用，返回 `{"ok": true}`，63 输入 + 22 输出 token，0.9 秒。没有做和 gpt-5.4 的对比测试（按 Ryan 的要求）。
+- 测试：`tests/unit/test_llm_backend.py`（默认后端 / base_url / 缺密钥报错 / 仍可选 OpenAI；不发网络请求）。
+
+## Item 9 — P2 资格判断（KNOWN_ISSUES #10–#12）
+
+- F-1 / OPT / CPT 在「不赞助」句子里被点名（如 Addepar「without requiring ... sponsorship (e.g. H-1B, F-1/OPT)」、CVS「sponsorship not available ... This includes ... CPT, OPT, and F-1」）→ 不合格。笼统的「不赞助签证」仍只打标。
+- 非暑期岗位：JD 写明只能现场（「remote or hybrid work will not be considered」「100% onsite」「fully on-site」「no remote」）时不再被当成远程（Vital Lyfe）。
+- 标题含 Product / Program / Project Manager、Product Owner、APM、PM 的岗位不合格（`eligibility.check` 和 `p2/run.py` 预过滤都加了）。
+- 回归：对 `/workspace/realtest/p2/jd_cache/` 198 份缓存 JD 新旧对比，只有 7 份结果变化，全部是预期的：CVS Health 4 份、Vital Lyfe Spring 2027、DriveWealth AI CAP PM、另一份 AI Product Manager - MBA Intern。
+- 测试：`tests/unit/test_p2_eligibility_item9.py`。
+
+## 待同步到电脑（`E:\自动投递工作流v2`，电脑离线中）
+
+只同步生产代码和文档，不同步 tests；原地覆盖，不留 `.bak`，SHA256 逐个核对，用完删暂存。相对基线 `1e4d183` 有变化的文件：
+
+- `AGENTS.md`、`docs/AGENTS.md`、`docs/KNOWN_ISSUES.md`、`docs/PROGRESS.md`
+- `memory/FORM_ANSWERS.md`
+- `src/apply/answer_planner.py`、`src/apply/final_gate.py`（新）、`src/apply/form_filler.py`、`src/apply/rules.py`、`src/apply/runner.py`、`src/apply/submit_guard.py`（新）、`src/apply/workday.py`
+- `src/apply/p2/eligibility.py`、`src/apply/p2/run.py`
+
+电脑上运行需要的环境变量：`DEEPSEEK_API_KEY`（若在电脑上跑 P1）。
