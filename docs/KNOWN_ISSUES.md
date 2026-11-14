@@ -81,6 +81,11 @@ DriveWealth "AI CAP Product Manager Intern - Summer 2027" 被排到第 9，不�
 - 残疾自我认同题里的 "major life activities" 被当成「专业」题（SharkNinja），导致待决定。已修 `69571e4`。
 - Ashby 切换 Overview/Application 标签后字段换了 key，第 1 轮的超时失败一直留在门禁里（Parspec），其实第 2 轮已全部填好。已修：同页同标签、后一轮成功的填写可以抵消前一轮换了 key 的失败（`final_gate._superseded`，一个成功只抵一个失败）。
 - Workday 经历里 lab 那条现在勾「I currently work here」、不填结束日期（`rules.EXPERIENCE_ENTRIES[2].current=True`，`1c10067`）。
+- Workday 字段学科没有 ML/Statistics 时，CS 选项叫「Computer and Information Science」，现在算作 CS 那一档（SWIB）。
+- Workday 点 Next 后标题还没变，就把正在切换的旧步骤重新规划，填写全部超时，最终闸门拦下（SWIB 是跳过了 My Experience，Vanderlande 是两次待决定）。已修 `62c2ac5` + `f7313af`：标题变了就算前进；标题没变且没有报错时，最多再等 12 秒再重新规划。
+- 「是否打算读研究生（postgraduate）」不是毕业时间题（Salesforce 曾填成 May 2028）。现在归待 Ryan 决定。
+- Create Account 后页面状态不明、但随后收到验证邮件或能登录时，账号其实已建好；以前不记账号（Salesforce、Samsung，本次手工补记到 `account.json`）。已修 `f7313af`：之后确认时补调 `on_account_created`。
+- 指标：没调 LLM 的运行费用记 0；汇总合计包含所有尝试（`767dd1c`）。
 
 ### 14. 待定：工作授权单选题选了「authorized … for any employer」（未修）
 
