@@ -122,3 +122,11 @@
 - 结果：10 个 feed 路径共 6540 行；≤3 天 801 行只排出 25 个，所以放宽到 ≤7 天：1247 行 → 预筛 184 → 拿到 JD 75 → 合格 41 → 每公司上限后排出 33 个（`candidate_list.md`）。
 - 109 个抓取失败里 108 个是 Workday：2026-11-14 01:20 ET 起所有 `*.myworkdayjobs.com` 返回 Cloudflare 521，盒子和电脑都一样，是 Workday 每周六 02:00–05:00 ET 的例行维护。维护结束后重跑 `run_p2_7d.sh` + `make_list.py` 就能把这些 Workday 岗位补进来（P1 投 Workday 也要等维护结束）。
 - 顺手修了 P2（`ae2e92c`）：同一个岗位被两个 feed 列出、标题略有不同时，以前会排两次（SharkNinja、Vital Lyfe）；现在按规范化 URL 去重。已同步到电脑。
+
+## 试跑 2（2026-11-14，P1 投 15 个，Ryan 01:46 ET 批准）
+
+- 驱动：`/workspace/realtest/e2e-2026-11-14/p1/run_job.py <rank>`，通用、不分公司，只调 `src`（`build_context` → `AnswerPlanner`（deepseek-flash）→ `run_application(submit=True)`，Gmail 只读收验证码/验证链接，Workday 用共用密码文件、新账号只记到 `account.json`，不写 Excel）。每岗位 `NN-公司/run/metrics.json` + `result.json`；时间线 `p1/timeline.log`。
+- Greenhouse/Ashby 10 个（02:12 ET 前全部处理）：#2 #3 #4 #5 #6 #9 #14 #18 #20 #21 全部已提交；#3、#4 是代码修复后重跑（`metrics.set_intervention` 已标）。
+- 本轮修复：`1c10067`（lab 在职 + 岗位页薪资）、`69571e4`（残疾题不是专业题）、final_gate 换 key 抵消。见 KNOWN_ISSUES #13/#14。
+- Workday 5 个（#1 #10 #13 #15 #16）等周六维护结束（约 05:00 ET）后跑。
+- 恢复状态：已提交的不再跑（各目录有 `submit.attempted`，驱动会拒绝）。未跑的按上面编号顺序 `python run_job.py <rank>`。

@@ -75,6 +75,17 @@
 
 DriveWealth "AI CAP Product Manager Intern - Summer 2027" 被排到第 9，不在约定的 SWE / AI / Data 方向里，人工判断剔除。预过滤应按标题排除 PM / Product Manager 实习。该 JD 同时还有不赞助签证、不支持 work authorization 的措辞。
 
+### 13. 试跑 2（2026-11-14）发现并已修的 P1 问题
+
+- 期望薪资没读岗位页上公布的薪资：Niural 页面写 $20–$25/hr，答了默认 $30（已提交，无法改）。已修 `1c10067`：`runner.adopt_jd_pay()` 从岗位页读薪资，区间取最低值（all info.txt 口径）。
+- 残疾自我认同题里的 "major life activities" 被当成「专业」题（SharkNinja），导致待决定。已修 `69571e4`。
+- Ashby 切换 Overview/Application 标签后字段换了 key，第 1 轮的超时失败一直留在门禁里（Parspec），其实第 2 轮已全部填好。已修：同页同标签、后一轮成功的填写可以抵消前一轮换了 key 的失败（`final_gate._superseded`，一个成功只抵一个失败）。
+- Workday 经历里 lab 那条现在勾「I currently work here」、不填结束日期（`rules.EXPERIENCE_ENTRIES[2].current=True`，`1c10067`）。
+
+### 14. 待定：工作授权单选题选了「authorized … for any employer」（未修）
+
+Vital Lyfe（Ashby，已提交）：「Are you legally authorized to work in the United States?」是单选，模型选了 "I am authorized to work in the United States for any employer"。按 all info.txt，一般性的「是否有美国工作授权」答 Yes，但 F-1 只能通过 CPT 为特定雇主工作，「for any employer」这一项不准确。没看到其余选项，规则尚未写；需要 Ryan 定口径后再加代码规则（例如有「需要 sponsorship / 签证」类选项时不选「any employer」）。
+
 ## 其他已知限制（不是新发现的代码缺陷）
 
 - Ashby / Workday 的公开 JD API 不含申请表上的成绩单等字段；这类题要到 P1 才拦下来（例如更早的 Armadin）。

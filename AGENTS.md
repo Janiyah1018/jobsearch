@@ -23,7 +23,8 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 - **禁止重复提交**。同一岗位最多点一次 Submit；点过但没有确认页，一律记「未提交」，`resubmit_safe=false`，不再自动重试。
 - 状态三分：已提交 / 待决定 / 未提交。追踪表状态列按现有约定写英文 `Applied` 表示已提交。
 - 只有雇主页出现明确成功确认（通常还有确认邮件）才写「已提交」。只在提交成功后截确认页，写入 Excel。
-- 经历只填三段：PwC（IT Consulting Intern）、SDIC Securities、CMU HCII Research Assistant。Lucina 是个人项目，不是雇主，不写入经历或 Current Company。PwC、SDIC 是过往实习。
+- 经历只填三段：PwC（IT Consulting Intern）、SDIC Securities、CMU HCII Research Assistant。Lucina 是个人项目，不是雇主，不写入经历或 Current Company。PwC、SDIC 是过往实习；lab 这条是在职：勾「I currently work here」，结束日期留空。
+- 期望薪资：岗位页公布了薪资就用它，区间取最低值（`runner.adopt_jd_pay`）；没公布再按 Levels.fyi / 默认值。
 - Current Company / Current Employer 填实验室名 **Augmented Design Capability Studio**（不写 CMU），当前职位 **Research Assistant**（Ryan 2026-11-14 定，`rules.CURRENT_COMPANY` / `CURRENT_TITLE`）。
 - 毕业时间必须与当次上传的简历一致：2028 模板填 **2028 年 5 月**、年级 Junior；P2 选用 2029 版 SWE 简历（`SWE\Ryan Zhou Resume.pdf`）时填 **2029 年 6 月**、Sophomore。暑期实习最早入职仍是 2027 年 5 月 1 日。
 - 竞业 / NDA / 保密协议类问题：答 **No**。
@@ -54,7 +55,7 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。Lever 在抓�
 
 ## 后端模型
 
-答题模型默认 DeepSeek **`deepseek-flash`**（`answer_planner.OpenAIJSONClient`，OpenAI 兼容接口，`base_url=https://api.deepseek.com`，密钥环境变量 `DEEPSEEK_API_KEY`，可用 `DEEPSEEK_MODEL` 覆盖）。密钥不在聊天、日志或仓库里出现。`APPLY_LLM_BACKEND=openai` 切回 OpenAI `gpt-5.4`（`OPENAI_API_KEY` / `OPENAI_MODEL`）。DeepSeek 单价未写死，`est_cost_usd` 为空，除非设 `DEEPSEEK_PRICE_IN/_CACHED/_OUT`。
+答题模型默认 DeepSeek **`deepseek-flash`**（`answer_planner.OpenAIJSONClient`，OpenAI 兼容接口，`base_url=https://api.deepseek.com`，密钥环境变量 `DEEPSEEK_API_KEY`，可用 `DEEPSEEK_MODEL` 覆盖）。密钥不在聊天、日志或仓库里出现。`APPLY_LLM_BACKEND=openai` 切回 OpenAI `gpt-5.4`（`OPENAI_API_KEY` / `OPENAI_MODEL`）。每岗位的 tokens 与估算费用写在运行目录的 `metrics.json`（`src/apply/metrics.py`，按 DeepSeek 官方价格页 2026-11-14 的 deepseek-flash 价格，区分高峰/非高峰），汇总用 `python -m apply.metrics_summary <runs_root>`。
 
 ## 代码状态
 

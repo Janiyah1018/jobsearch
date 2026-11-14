@@ -7,7 +7,7 @@
 - 不管 early program / junior / senior 的措辞，也不管 CPT、sponsorship 的说明。
 
 ## 标准答案
-- 期望薪资：JD 写了就填 JD 的数；没写且必填时，查 Levels.fyi / Glassdoor 上该公司同类实习的中位数；查不到时 SWE/AI 填 $30/小时，Data 填 $25/小时。按表单单位换算（年薪 = 时薪 x 2080，月薪 = 时薪 x 173.3），并在日志里记下来源。
+- 期望薪资：JD 或岗位页写了就填写的数（区间取最低值，见 all info.txt）；没写且必填时，查 Levels.fyi / Glassdoor 上该公司同类实习的中位数；查不到时 SWE/AI 填 $30/小时，Data 填 $25/小时。按表单单位换算（年薪 = 时薪 x 2080，月薪 = 时薪 x 173.3），并在日志里记下来源。
 - 驾照：没有。
 - 从哪里得知职位：Job board；没有 Job board 选项时选 Other。若 Job Board 是分组、下面只有具名招聘网站、没有 Other：不要选分组里的第一个（2026-11-12 NVIDIA 已误选 51 Job，一个中国招聘网站，提交后无法修改）。优先选 LinkedIn Jobs 或 Indeed；不要选 51 Job、104 Job Bank、Bosszhipin、MOKA 等明显不是来源的网站。Ryan 实际是通过 Simplify / GitHub internship feeds 找到岗位的，这些通常不在列表里。Workday 分页时同一 field ID 会在后续页被覆盖，提交前核对应保留每一页的来源答案，不能只留最后一页。
 - Pronouns：He/Him。
@@ -38,6 +38,7 @@
 - 经历/雇主类字段一般只填这三段：PricewaterhouseCoopers (PwC)（IT Consulting Intern）；SDIC Securities（Assistant to Chief Analyst, Chemical Industry Research）；Carnegie Mellon University HCII / Human-Computer Interaction Institute — Augmented Design Capability Studio（Research Assistant）。不要填 Lucina、Fumount 等个人项目作雇主。
 - GitHub 链接：https://github.com/RyanZhou123232
 - 要求上传成绩单（transcript）：不上传任何文件；必填时其余照常填完，标记待决定（原因 "transcript required"），由 Ryan 自己上传；选填就留空。
+- 经历里 CMU HCII（Augmented Design Capability Studio）这一条是在职：勾「I currently work here / 目前在职」，结束日期留空（2026-11-14）。PwC、SDIC 不勾，填结束日期。
 - 可重复添加的经历区块（Add another / Add Work Experience）：依次填 PwC、SDIC Securities、CMU HCII 三段，不够就点 Add 补齐；教育只填 CMU 一段；网站、语言等其他区块不额外添加。
 
 - 问是否年满 18 岁（18 years of age or older）：Yes（依据：出生于 2006 年，见上方 export control 答案）。
