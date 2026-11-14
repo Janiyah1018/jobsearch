@@ -6,6 +6,7 @@
 |---|---|---|---|---|
 | 1 唯一受保护的 Submit 通道 | #4 | 完成，165 passed | `19cdac7` | 待同步（电脑离线） |
 | 2 项目级最终门禁（按步骤+标签） | #3、#7（部分） | 完成，175 passed | `f809808` | 待同步（电脑离线） |
+| 3 Workday「得知来源」选项 | #2 | 完成，相关用例全过 | `6467f43` | 待同步（电脑离线） |
 
 ## Item 1 — 唯一 Submit 通道（KNOWN_ISSUES #4）
 
@@ -23,3 +24,10 @@
 - 拦截条件：任何步骤还有必填的待决定项；任何字段最后一次填写 `ok=False`。拦下记 PENDING，原因写入 `res.errors` 和 `res.gate_problems`。
 - #7 里「LLM 对没见过的必填题作答」尚未单独识别（无法可靠区分「已知题」），仍靠规划器把缺事实的必填题标 pending；这一部分留待后续。
 - 测试：`tests/unit/test_final_gate.py`（NVIDIA 同 key 覆盖场景等 5 条）。
+
+## Item 3 — Workday「得知来源」（KNOWN_ISSUES #2）
+
+- `rules.is_bad_source()`：51 Job、104 Job Bank、Bosszhipin/Boss直聘、MOKA、智联、猎聘、拉勾、前程无忧 永不选。`source_answer()` 跳过这些；没有 Job board / Other / 求职网站选项时，LinkedIn 也算合理答案（按 AGENTS.md）。
+- `rules.source_leaf()`：进入「Job Board」这类分组后，按 通用 Other / Job Board 叶子 > LinkedIn > Indeed 选；找不到安全叶子就退出，不再选第一个叶子。
+- `WorkdayFiller._prompt_source()`：覆盖打在 Workday 填充路径上。依次尝试规划值、Job Board、LinkedIn、Indeed、Other；若最终 chip 是禁选来源或什么都没选上，记 `ok=False`，item 2 的最终门禁会拦下，不会提交。
+- 测试：`test_source_jobsite.py` 新增 2 条（原「只有 LinkedIn 时返回 None」改为返回 LinkedIn，符合后来的口径）；Workday mock 新增 `src51=1`（分组叶子前三个是 51 Job / 104 / Bosszhipin），`test_workday.py` 验证选 Indeed 并只提交一次。
