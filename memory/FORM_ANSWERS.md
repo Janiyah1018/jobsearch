@@ -19,6 +19,9 @@
 - 专业没有完全对应的选项时：优先选 Machine Learning（或最接近的 ML 选项）；若选项里没有 ML，则按 Statistics、Computer Science、Mathematics 的顺序选（例如 Enova 的 "Statistics & Decision Theory"）。不要在没有 ML 选项时仍强制填 Machine Learning，否则必填项会空着。
 - 吸烟：不吸烟。
 - 利益冲突 / 与员工的关系：均不适用。
+- 竞业 / 不招揽 / NDA / 保密协议：问是否受这类协议约束（non-compete、non-solicit、NDA、confidentiality agreement、restrictive covenant）一律 No。问是否**愿意签署** NDA 的是同意题，不在此列。
+- 退伍军人自愿自我认同：只选精确的 I AM NOT A VETERAN（或 No, I am not a veteran）；不要选 I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN。没有这一项时，必填记待决定。
+- 下拉 / 搜索框里没有符合事实或本文件规则的选项时：不要退而选「最接近」的、第一个或唯一一个搜索结果；必填记待决定，选填留空。专业、得知来源按各自的回退顺序处理。
 - 是否曾在该公司工作：否（除非 all info.txt 另有记录）。
 - 预计毕业：与当次上传的简历模板一致。2028 版简历（默认，以及所有非 SWE 方向）填 2028 年 5 月；P2 选用 2029 版 SWE 简历（`SWE\Ryan Zhou Resume.pdf`，面向允许 sophomore / class of 2029 的岗位）时，表单填 2029 年 6 月，跟简历一致。据此填写毕业日期、预计毕业年月、Class of / class year，以及由毕业时间推导的年级 / academic standing（2028 为 Junior，2029 为 Sophomore）。若问的是毕业后全职到岗时间，也按该毕业年月填。暑期实习的最早入职日期仍按上面的 Summer 2027 availability（May 1, 2027），不改成毕业时间。
 - SSN：永不填写，必填时标记待决定。
@@ -27,9 +30,9 @@
 - AI 会议记录 / notetaker / 面试录音同意，以及对雇主使用 AI 处理申请或个人数据的同意：选择同意 / opt in（自动填写，不再放 pending，不要 opt out）。
 - 雇主在招聘中使用 AI 匹配 / 筛选候选人、并询问是否 opt out 的题目：不要 opt out，选择允许 AI 匹配的选项（自动填写，不再放 pending）。
 - 「是否有资格获得基于美国 STEM 学位的 24 个月 OPT 延期」（Are you eligible for a 24-month OPT extension based upon a US degree in STEM? 及同类问法）：Yes。这与「你目前是否在 OPT 期内」不是同一题，后者仍按事实填写。
-- 是否**现在**住在工作地点通勤范围内 / currently live within commuting distance / already in the area / I currently live near [city]：只有该地点是 Pittsburgh（或 Pittsburgh 通勤范围）时才答 Yes。其他城市一律答 No（all info：现居 Pittsburgh）。不要把「愿意现场办公」答成「我现在就住在那里」。2026-11-11 ID.me 已提交的申请误选了住在 Mountain View/McLean 通勤范围内，提交后无法修改。
-- 是否**将在实习期间**在当地 / will you be local to [city] for the summer / willing to relocate / available to work in [city]：答 Yes（美国境内愿意搬迁）。这与上一题不是同一题。2026-11-12 Enova 问「Will you be local to Chicago for the summer of 2027?」，被当成通勤题填了 No 并已提交，后续不得再这样填；正确是 Yes。
-- 是否**能够**通勤到工作地点 / are you able to commute to this location / this role requires being in the office N days a week：答 Yes（实习期间愿意到岗、愿意搬迁后通勤）。这不是「我现在就住在通勤范围内」。2026-11-12 Bedrock Robotics 的「每周 5 天到办公室，你能不能通勤到这个地点」已按 Yes 提交。
+- 通勤 / 居住 / 搬迁 / 到岗（2026-11-12 起，取代此前「只有 Pittsburgh 才答 Yes」的口径）：是否现在住在通勤范围内 / currently live within commuting distance / already in the area / 能否通勤 / 每周 N 天到办公室 / 是否愿意搬迁 / 是否能现场办公：对**任何**工作城市一律答 Yes。（例外：问是否需要搬迁补贴 / relocation assistance 的题不在此列，按事实或待决定。）
+- 是否**将在实习期间**在当地 / will you be local to [city] for the summer / willing to relocate / available to work in [city]：答 Yes。2026-11-12 Enova「Will you be local to Chicago for the summer of 2027?」曾误填 No 并已提交，后续不得再这样填。
+- 问「你所在城市 / 现居哪里」这类填空或选城市的题不是 Yes/No 题，仍按 all info 填 Pittsburgh。
 - 地点类下拉框必须从建议列表里选中（例如 Lever Current location：先输入再点选 Pittsburgh, PA, USA，不能只打字不选）。
 - Current company / 当前公司：绝不填 Lucina / Lucina - Personal AI Agent（个人项目，不是在职公司）。Current company 填 PricewaterhouseCoopers (PwC)。
 - 经历/雇主类字段一般只填这三段：PricewaterhouseCoopers (PwC)（IT Consulting Intern）；SDIC Securities（Assistant to Chief Analyst, Chemical Industry Research）；Carnegie Mellon University HCII / Human-Computer Interaction Institute — Augmented Design Capability Studio（Research Assistant）。不要填 Lucina、Fumount 等个人项目作雇主。

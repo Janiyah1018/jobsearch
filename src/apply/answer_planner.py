@@ -38,7 +38,8 @@ Hard rules:
    if the right answer is listed copy it exactly; otherwise still return action "select" with the true value as the text to type
    (e.g. "Carnegie Mellon University"). Only use "pending" if no truthful option could exist.
    If the exact fact is not among the listed options, follow FORM_ANSWERS if it covers the topic (e.g. major/discipline);
-   otherwise return its key term so the search can surface the closest real option; never pick an unrelated broad option like "Science".
+   otherwise, if no listed option is TRUE for the applicant, return "pending" (required) or "skip" (optional). Never fall back to a
+   merely "closest", first, or only option, and never pick an unrelated broad option like "Science".
 6. File fields for resume/CV: "upload_resume". Cover letter file fields: "skip" unless required, then "pending".
 7. Fields that already hold the correct value: "skip". Do not re-type them.
 8. Respect format hints (placeholder, pattern, maxlength, date formats like MM/YYYY). Phone: +1 412-680-9048 unless a format is implied.
@@ -357,6 +358,30 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
         opt = rules.negative_option(f.options) if f.options else ("No" if f.type == "combobox" else None)
         if opt:
             return PlannedAction(f.key, "select", [opt] if multi else opt, why, enforced="wotc")
+    # restrictive covenants (non-compete / NDA / confidentiality agreement binding him): No
+    if f.entry_kind is None and rules.is_restrictive_covenant_question(label):
+        why = "FORM_ANSWERS: non-compete / NDA / confidentiality agreement = No"
+        if f.type == "checkbox":
+            return PlannedAction(f.key, "uncheck", None, why, enforced="covenant")
+        if f.type in ("radio", "select", "button_group", "combobox"):
+            opt = rules.negative_option(f.options) if f.options else ("No" if f.type == "combobox" else None)
+            if opt:
+                return PlannedAction(f.key, "select", opt, why, enforced="covenant")
+        elif f.type in ("text", "textarea") and pa.action in ("fill", "pending", "skip") and f.required:
+            return PlannedAction(f.key, "fill", "No", why, enforced="covenant")
+    # commute / live near / local for the summer / relocate / on-site: Yes for any city
+    if f.entry_kind is None and rules.is_commute_question(label):
+        why = "AGENTS.md (2026-11-12): commute / local / relocate / on-site = Yes for any work city"
+        if f.type == "checkbox":
+            return PlannedAction(f.key, "check", None, why, enforced="commute")
+        if f.type in ("radio", "select", "button_group", "combobox"):
+            opt = (rules.affirmative_option(f.options) or rules.positive_option(f.options)) if f.options \
+                else ("Yes" if f.type == "combobox" else None)
+            if opt:
+                return PlannedAction(f.key, "select", opt, why, enforced="commute")
+        elif f.type == "text" and f.required and pa.action in ("pending", "skip") \
+                and re.match(r"\s*(are|do|can|will|would|is|if)\b", label, re.I):  # yes/no wording only, never "which city"
+            return PlannedAction(f.key, "fill", "Yes", why, enforced="commute")
     # SMS / WhatsApp / text consent, and "consider me for other roles": Yes
     if f.entry_kind is None and (rules.is_text_consent_question(label) or rules.is_other_roles_question(label)):
         why = "FORM_ANSWERS: text/SMS/WhatsApp consent = Yes" if rules.is_text_consent_question(label) \

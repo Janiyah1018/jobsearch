@@ -845,6 +845,36 @@ def is_other_roles_question(text: str) -> bool:
     return bool(_OTHER_ROLES_Q.search(text or ""))
 
 
+# Commute / residence / relocation (Ryan, 2026-11-12, AGENTS.md): Yes for ANY work city. Supersedes the older
+# FORM_ANSWERS line that only allowed "currently live within commuting distance" = Yes for Pittsburgh.
+_COMMUTE_Q = re.compile(
+    r"\bcommut\w*|\brelocat\w*|\bwithin (a )?(reasonable )?(driving|commuting) distance|"
+    r"\b(live|reside|located|based) (in|near|within|around)\b.{0,60}\b(area|city|office|location|distance|region|metro)|"
+    r"\bbe local to\b|\blocal to (the )?\w+|\b(in|to) the office\b.{0,40}\b(days?|week|onsite|on-site|hybrid)|"
+    r"\b(able|willing) to work (on-?site|in[- ]person|in (the )?office|from (our|the) \w+ office)|"
+    r"\bwork (on-?site|in[- ]person|in office)\b.{0,40}\b(able|willing|can you|are you)", re.I)
+
+
+def is_commute_question(text: str) -> bool:
+    """Yes/No question about commuting, living near / being local to the office, relocating, or working on-site.
+    Not: relocation assistance / package / reimbursement questions (those are not a yes-for-any-city answer)."""
+    t = text or ""
+    return bool(_COMMUTE_Q.search(t)) and not re.search(r"assistance|package|reimburs|stipend|benefit|bonus|expense", t, re.I)
+
+
+# Restrictive covenants: non-compete / non-solicit / NDA / confidentiality agreements binding him -> No (Ryan, 2026-11-12)
+_COVENANT_Q = re.compile(
+    r"non[- ]?compet\w*|non[- ]?solicit\w*|restrictive covenant|\bNDA\b|non[- ]?disclosure agreement|"
+    r"confidentiality (agreement|obligation)|(bound by|subject to|party to) (any )?(an? )?(agreement|contract|covenant)", re.I)
+
+
+def is_restrictive_covenant_question(text: str) -> bool:
+    """'Are you bound by / subject to a non-compete, NDA, confidentiality agreement ...?' (answer No).
+    Not 'are you willing to sign / do you agree to an NDA' (that is a consent question)."""
+    t = text or ""
+    return bool(_COVENANT_Q.search(t)) and not re.search(r"willing to (sign|enter|abide)|agree to|will you sign|acknowledge|please sign", t, re.I)
+
+
 def affirmative_option(options: list[str]) -> Optional[str]:
     """First 'Yes' / 'I consent' / 'I agree' option (judged on the part before any dash or comma)."""
     for o in options or []:
