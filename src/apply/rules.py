@@ -921,6 +921,21 @@ def is_restrictive_covenant_question(text: str) -> bool:
     return bool(_COVENANT_Q.search(t)) and not re.search(r"willing to (sign|enter|abide)|agree to|will you sign|acknowledge|please sign", t, re.I)
 
 
+# Postgraduate enrollment after this internship (Ryan, 2026-11-14): No. Not a graduation-date question.
+_POSTGRAD_INTENT_Q = re.compile(
+    r"(intend|plan|planning|expect|going) to (enroll|pursue|attend|complete|begin|start).{0,60}"
+    r"(post-?graduate|graduate degree|master'?s|ph\.?d|\bMBA\b)"
+    r"|enroll in (a )?(post-?graduate|graduate) degree"
+    r"|(post-?graduate|graduate) (degree|studies|program|school).{0,50}"
+    r"(following|after|upon) (the )?completion|following (completion of )?this internship",
+    re.I)
+
+
+def is_postgraduate_intent_question(text: str) -> bool:
+    """'Do you intend to enroll in a postgraduate degree following this internship?' -> No."""
+    return bool(_POSTGRAD_INTENT_Q.search(text or ""))
+
+
 def affirmative_option(options: list[str]) -> Optional[str]:
     """First 'Yes' / 'I consent' / 'I agree' option (judged on the part before any dash or comma)."""
     for o in options or []:
@@ -1232,7 +1247,7 @@ _LOC_PREF_Q = re.compile(
 _CURRENT_LOC_Q = re.compile(r"current(ly)? (location|city|based|located|reside)|where (are|do) you (currently )?(live|located|based|reside)|"
                             r"city and state of residence|location \(city\)|^location$|^city$|home address", re.I)
 _ANY_LOC_OPT = re.compile(r"^\s*(either|any|both|all( of the above| locations)?|no preference|open to (any|all)|flexible|anywhere)\b", re.I)
-_NOT_A_LOC_OPT = re.compile(r"none of the above|^\s*none\b|^\s*other\b|not (open|willing|interested)|prefer not|^\s*no\b|n/?a\b", re.I)
+_NOT_A_LOC_OPT = re.compile(r"none of the above|^\s*none\b|^\s*other\b|not (open|willing|interested)|prefer not|^\s*no\b|n/?a\b|^\s*(select|choose)(\s+one)?\b", re.I)
 LOCATION_RANKING = [  # FORM_ANSWERS: posted location first, then this order
     ("Bay Area", r"san francisco|\bsf\b|bay area|san jose|palo alto|mountain view|menlo park|sunnyvale|santa clara|redwood city|"
                  r"oakland|berkeley|cupertino|san mateo|foster city|burlingame|san bruno|fremont|milpitas|silicon valley"),
@@ -1275,6 +1290,43 @@ def rank_location_option(options: list[str], job_context: str = "") -> Optional[
         for o in opts:
             if re.search(pats[label], o, re.I):
                 return o
+    return None
+
+
+def preferred_location_slot(label: str) -> Optional[int]:
+    """1/2/3 from 'Preferred Location 1/2/3'; None if the field is not a numbered preference."""
+    m = re.search(r"preferred location\s*([1-9])\b", label or "", re.I)
+    return int(m.group(1)) if m else None
+
+
+def ranked_location_options(options: list[str], job_context: str = "") -> list[str]:
+    """Distinct real locations in preference order (posted, then Bay Area > Chicago > NY > Pittsburgh > LA, then the rest).
+    Skips Either/Any and None/Other so Preferred Location 1/2/3 can be filled with different cities."""
+    opts = [o for o in options or [] if o and not _NOT_A_LOC_OPT.search(o)
+            and not re.fullmatch(r"\s*(select|choose)\.*\s*", o, re.I)
+            and not _ANY_LOC_OPT.search(o)]
+    out: list[str] = []
+    pats = dict(LOCATION_RANKING)
+    order = posted_locations(job_context) + [l for l, _ in LOCATION_RANKING]
+    for label in order:
+        for o in opts:
+            if o not in out and re.search(pats[label], o, re.I):
+                out.append(o)
+    for o in opts:
+        if o not in out:
+            out.append(o)
+    return out
+
+
+def pick_preferred_location(options: list[str], job_context: str = "", slot: Optional[int] = None) -> Optional[str]:
+    """Nth distinct preferred location (1-based). None if that slot has no remaining distinct option."""
+    ranked = ranked_location_options(options, job_context)
+    if not ranked:
+        return None
+    if slot is None:
+        return ranked[0]
+    if 1 <= slot <= len(ranked):
+        return ranked[slot - 1]
     return None
 
 

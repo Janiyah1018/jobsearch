@@ -43,3 +43,61 @@ def test_postgraduate_intent_is_not_a_graduation_date_question():
     assert not rules.is_grad_question(q, None, ["Select One", "Yes", "No", "Maybe/TBD"])
     assert rules.is_grad_question("Please input your anticipated graduation date")
     assert rules.is_grad_question("Expected graduation date (undergraduate)")
+
+
+def test_postgraduate_intent_answers_no():
+    q = "Do you intend to enroll in a postgraduate degree following completion of this internship term?"
+    assert rules.is_postgraduate_intent_question(q)
+    assert not rules.is_postgraduate_intent_question("Please input your anticipated graduation date")
+    assert not rules.is_postgraduate_intent_question("Expected graduation date (undergraduate)")
+    from test_github_transcript import F, ctx, enforce
+    f = F("q", "select", q, True)
+    f.options = ["Select One", "Yes", "No", "Maybe/TBD"]
+    act = enforce([f], [{"key": "q", "action": "pending", "value": None}], ctx())[0]
+    assert act.action == "select" and act.value == "No"
+
+
+def test_preferred_location_slots_are_distinct():
+    opts = [
+        "Select One",
+        "San Francisco/Palo Alto, California",
+        "Seattle, Washington",
+        "New York, New York",
+        "Indianapolis, Indiana",
+        "Atlanta, Georgia",
+        "Chicago, Illinois",
+    ]
+    # posted SF/Palo Alto first, then Chicago, then NY, then remaining
+    job = "Location: California - Palo Alto\nSummer 2027 Intern"
+    assert rules.preferred_location_slot("Preferred Location 1:") == 1
+    assert rules.preferred_location_slot(
+        "Our Futureforce roles are offered in the locations listed below. Preferred Location 1:"
+    ) == 1
+    assert rules.preferred_location_slot("Preferred Location 2:") == 2
+    assert rules.preferred_location_slot("Preferred Location 3:") == 3
+    assert rules.preferred_location_slot("What is your preferred geographic location?") is None
+    a = rules.pick_preferred_location(opts, job, 1)
+    b = rules.pick_preferred_location(opts, job, 2)
+    c = rules.pick_preferred_location(opts, job, 3)
+    assert a == "San Francisco/Palo Alto, California"
+    assert b == "Chicago, Illinois"
+    assert c == "New York, New York"
+    assert len({a, b, c}) == 3
+    # only one real option: slot 2/3 have nothing distinct
+    only = ["Select One", "San Francisco/Palo Alto, California"]
+    assert rules.pick_preferred_location(only, job, 1) == "San Francisco/Palo Alto, California"
+    assert rules.pick_preferred_location(only, job, 2) is None
+    from test_github_transcript import F, ctx, enforce
+    fields, planned = [], []
+    for i, lab in enumerate(["Preferred Location 1:", "Preferred Location 2:", "Preferred Location 3:"], 1):
+        f = F(f"wd{i}", "select", lab, i == 1)
+        f.options = list(opts)
+        fields.append(f)
+        planned.append({"key": f.key, "action": "select", "value": "San Francisco/Palo Alto, California"})
+    c = ctx(); c.job_context = job
+    out = enforce(fields, planned, c)
+    assert [a.value for a in out] == [
+        "San Francisco/Palo Alto, California",
+        "Chicago, Illinois",
+        "New York, New York",
+    ]

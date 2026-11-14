@@ -34,6 +34,8 @@
 - 是否**将在实习期间**在当地 / will you be local to [city] for the summer / willing to relocate / available to work in [city]：答 Yes。2026-11-12 Enova「Will you be local to Chicago for the summer of 2027?」曾误填 No 并已提交，后续不得再这样填。
 - 问「你所在城市 / 现居哪里」这类填空或选城市的题不是 Yes/No 题，仍按 all info 填 Pittsburgh。
 - 地点类下拉框必须从建议列表里选中（例如 Lever Current location：先输入再点选 Pittsburgh, PA, USA，不能只打字不选）。
+- 偏好工作地点 1/2/3（多个下拉、要求排序，如 Salesforce Preferred Location 1/2/3）：选互不相同的地点，按「JD 地点优先，然后 Bay Area > Chicago > New York > Pittsburgh > Los Angeles」，再用不在该名单里的其余选项补齐；选项不够就不填后面的（Location 1 仍必填）。不要三个都填同一个城市。
+- 实习结束后是否打算攻读研究生 / enroll in a postgraduate degree following completion of this internship（2026-11-14 Ryan 定）：一律答 No。这与预计毕业日期不是同一题（毕业日期仍按简历模板填）。
 - Current company / Current employer / 当前公司（2026-11-14 Ryan 定）：填实验室名 **Augmented Design Capability Studio**（CMU HCII 的 lab，不写 Carnegie Mellon University）；问当前职位 / current title 填 **Research Assistant**。PwC、SDIC 都是过往实习，不是当前雇主。绝不填 Lucina / Lucina - Personal AI Agent（个人项目）。
 - 经历/雇主类字段一般只填这三段：PricewaterhouseCoopers (PwC)（IT Consulting Intern）；SDIC Securities（Assistant to Chief Analyst, Chemical Industry Research）；Carnegie Mellon University HCII / Human-Computer Interaction Institute — Augmented Design Capability Studio（Research Assistant）。不要填 Lucina、Fumount 等个人项目作雇主。
 - GitHub 链接：https://github.com/RyanZhou123232

@@ -421,6 +421,15 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
                 return PlannedAction(f.key, "select", opt, why, enforced="covenant")
         elif f.type in ("text", "textarea") and pa.action in ("fill", "pending", "skip") and f.required:
             return PlannedAction(f.key, "fill", "No", why, enforced="covenant")
+    # postgraduate enrollment after this internship (Ryan 2026-11-14): No
+    if f.entry_kind is None and rules.is_postgraduate_intent_question(label):
+        why = "FORM_ANSWERS: postgraduate enrollment after this internship = No"
+        if f.type in ("radio", "select", "button_group", "combobox"):
+            opt = rules.negative_option(f.options) if f.options else ("No" if f.type == "combobox" else None)
+            if opt:
+                return PlannedAction(f.key, "select", opt, why, enforced="postgrad_intent")
+        elif f.type in ("text", "textarea") and f.required:
+            return PlannedAction(f.key, "fill", "No", why, enforced="postgrad_intent")
     # commute / live near / local for the summer / relocate / on-site: Yes for any city
     if f.entry_kind is None and rules.is_commute_question(label):
         why = "AGENTS.md (2026-11-12): commute / local / relocate / on-site = Yes for any work city"
@@ -463,6 +472,19 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
             if allopts:
                 return PlannedAction(f.key, "select", allopts, "FORM_ANSWERS: open to all locations", enforced="locations_all")
         elif f.type in ("radio", "select", "button_group", "combobox"):
+            slot = rules.preferred_location_slot(label)
+            if slot:
+                pick = rules.pick_preferred_location(f.options, ctx.job_context, slot)
+                if pick:
+                    return PlannedAction(
+                        f.key, "select", pick,
+                        f"FORM_ANSWERS: preferred location {slot} = distinct ranked city",
+                        enforced="location_rank")
+                # optional later slots: leave empty rather than repeating location 1
+                return PlannedAction(
+                    f.key, "skip", None,
+                    f"no distinct option left for preferred location {slot}",
+                    enforced="location_rank")
             best = rules.rank_location_option(f.options, ctx.job_context)
             if best:
                 return PlannedAction(f.key, "select", best,
