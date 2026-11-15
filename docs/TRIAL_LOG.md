@@ -109,7 +109,7 @@ Ryan：Hispanic = No（不选不愿透露）；药检 = Yes；所有犯罪 / 政
 - #4 Apache Industrial 18:55 Application Submitted
 - #6 HPE 18:57 Application Submitted（completed-application URL）
 - #11 Arch Capital 18:59 Application Submitted
-- #15 Bristol Myers Squibb 19:03 Application Submitted。学校/专业文本题已正确（CMU / Statistics & Machine Learning / N/A），但 Workday「Field of Study」沿用草稿里的 Mathematics（planner 跳过了已有值；`2f…` 之后会重选）。
+- #15 Bristol Myers Squibb 19:03 Application Submitted。学校/专业文本题已正确（CMU / Statistics & Machine Learning / N/A），但 Workday「Field of Study」沿用草稿里的 Mathematics（planner 跳过了已有值；`f934469` 之后会重选）。
 
 最终：15/15 已提交（自主 8，接入后 7），Workday 7/14 自主。124 次 LLM，约 $0.119，66.5 分钟，中位 177 秒；诊断 dry run 另 $0.0115。Excel tracker 第 114–117 行（Arch 的 job id 修正为 R26_1137）。
 
