@@ -65,6 +65,7 @@ def append_applications(
     xlsx: Path,
     entries: list[dict],
     applied_date: date | datetime | int | float | None = None,
+    snapshot_path: Path | None = None,
 ) -> list[int]:
     """Append one or more tracker rows to the live workbook and read them back.
 
@@ -205,6 +206,8 @@ def append_applications(
                 f"date_ok={str(d.get('G') or '') == exp['serial']} "
                 f"url_ok={url_ok} resume_link_ok={resume_ok} confirmation_link_ok={shot_ok}"
             )
+    from apply.mail_sync.snapshot import update_after_write
+    update_after_write(xlsx, snapshot_path)
     return written
 
 

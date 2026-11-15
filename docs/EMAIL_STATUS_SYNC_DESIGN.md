@@ -62,3 +62,13 @@ Ryan 最关心的是申请是否往下走。每次同步的结果报告必须把
 - andrew 全量：592 封扫描、225 封分类，约 $0.044；旧邮箱定向分类 8 封，约 $0.002。合计约 $0.046。
 - 写入后状态（含随后批准的 4 条确认，见 `KNOWN_ISSUES.md`）：以 Excel 读回为准。进入下一轮的只有 Netic OA；无面试、无 Offer。
 - 其余复核项仍不自动写，见 `docs/KNOWN_ISSUES.md`。
+
+---
+
+## 4. Tracker 快照
+
+邮件扫描在 box 上对照 `runs/mail_sync/tracker_rows.json`，不直接读电脑上的 Excel。
+
+- 每次 `update_rows`（状态写入）或 `append_applications`（试跑追加行）成功后，用读回的 workbook 更新这份快照。对电脑上的 live 文件，快照会写到 `E:\自动投递工作流v2\runs\mail_sync\tracker_rows.json`，需要再拷回 box。
+- 同步开始时，若本机读得到 live Excel（电脑在线、或设了 `APPLY_LIVE_TRACKER` / `--refresh-from-excel`），先从 Excel 刷新快照。
+- 电脑离线时沿用现有快照，但丢掉「目标状态已等于快照」的提议，以及已经在先前 *已写入* 的 changeset（文件带 `excel_written`，或 `mail_state.json` 的 runs 记录了 `excel_written`）里出现过的变更。未实际写入的 changeset 不算。

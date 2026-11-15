@@ -1,6 +1,7 @@
 """Unit tests for mail status sync: noise, rules, match, propose, excel write-back."""
 from __future__ import annotations
 
+import json
 import zipfile
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -428,3 +429,101 @@ def test_catl_and_futu_aliases_match():
         "",
     )
     assert all(r["company"] != "FUTU" for r in future)
+
+
+def test_excel_write_refreshes_snapshot_from_readback(tmp_path):
+    from apply.mail_sync import snapshot
+    tracking = tmp_path / "tracking"
+    tracking.mkdir()
+    xlsx = tracking / "tech投递2027.xlsx"
+    _mini_xlsx(xlsx)
+    snap = tmp_path / "tracker_rows.json"
+    update_rows(
+        xlsx,
+        [{
+            "row": 6, "company": "Coinbase", "title": "Data Engineer Intern",
+            "old_status": "waiting first round", "new_status": "Rejected",
+            "old_note": "no portal", "new_note": "no portal; 11-13 拒信",
+            "g_serial": "46322",
+        }],
+        snapshot_path=snap,
+    )
+    rows = json.loads(snap.read_text(encoding="utf-8"))
+    by = {r["row"]: r for r in rows}
+    assert by[6]["status"] == "Rejected"
+    assert "11-13 拒信" in by[6]["note"]
+    assert by[6]["g_serial"] == "46322"  # column G must stay untouched
+    assert by[6]["company"] == "Coinbase"
+    # A write against a temp workbook must not create a sidecar unless asked.
+    assert not (tracking / "tracker_rows.json").exists()
+
+
+def test_offline_sync_drops_stale_and_already_applied_writes(tmp_path):
+    from apply.mail_sync import snapshot
+    from apply.mail_sync.pipeline import run_sync
+
+    snap_rows = [
+        {"row": 6, "company": "NBA", "title": "AI Intern", "status": "Applied",
+         "note": "already written", "email": "", "url": "", "app_date": "2026-10-28",
+         "g_serial": "46323", "E": "", "Q": "", "Q_link": "", "E_link": ""},
+        {"row": 7, "company": "FUTU", "title": "数据分析实习生", "status": "waiting first round",
+         "note": "", "email": "", "url": "", "app_date": "2026-10-28",
+         "g_serial": "46323", "E": "", "Q": "", "Q_link": "", "E_link": ""},
+        {"row": 8, "company": "Netic", "title": "SWE Intern", "status": "Applied",
+         "note": "", "email": "", "url": "", "app_date": "2026-10-28",
+         "g_serial": "46323", "E": "", "Q": "", "Q_link": "", "E_link": ""},
+    ]
+    tracker = tmp_path / "tracker_rows.json"
+    tracker.write_text(json.dumps(snap_rows), encoding="utf-8")
+    changeset = tmp_path / "changeset-andrew-20261114.json"
+    changeset.write_text(json.dumps({
+        "account": "ryanzhou@andrew.cmu.edu",
+        "excel_written": True,
+        "changes": [{"row": 7, "new_status": "Applied", "message_id": None}],
+    }), encoding="utf-8")
+
+    # Direct filter: target status already in the snapshot.
+    kept, dropped = snapshot.drop_already_applied(
+        [{"row": 6, "new_status": "Applied", "kind": "confirmation", "new_note": "11-15 收到确认"}],
+        snap_rows,
+        report_dir=tmp_path,
+    )
+    assert kept == []
+    assert dropped[0]["drop_reason"] == "status_already_in_snapshot"
+
+    # A genuine new OA is kept.
+    kept, dropped = snapshot.drop_already_applied(
+        [{"row": 8, "new_status": "OA", "kind": "oa", "new_note": "11-15 OA"}],
+        snap_rows,
+        report_dir=tmp_path,
+    )
+    assert [w["row"] for w in kept] == [8] and dropped == []
+
+    report = run_sync(
+        account="ryanzhou@andrew.cmu.edu",
+        tracker_path=tracker,
+        state_path=tmp_path / "mail_state.json",
+        report_dir=tmp_path,
+        dry_run=True,
+        write_excel=False,
+        prefetched=[],
+        include_normalize=True,
+        client=_FakeClient([]),
+    )
+    assert report["snapshot_refreshed"] is False
+    assert report["writes"] == []
+    assert any(d["row"] == 7 and d["drop_reason"] == "already_in_applied_changeset"
+               for d in report["stale_dropped"])
+    # Unapplied changeset next to the report must not hide a real new status.
+    pending = tmp_path / "changeset-20261115-090207.json"
+    pending.write_text(json.dumps({
+        "account": "ryanzhou@andrew.cmu.edu",
+        "changes": [{"row": 8, "new_status": "OA"}],
+    }), encoding="utf-8")
+    kept, dropped = snapshot.drop_already_applied(
+        [{"row": 8, "new_status": "OA", "kind": "oa"}],
+        snap_rows,
+        report_dir=tmp_path,
+    )
+    assert [w["row"] for w in kept] == [8]
+

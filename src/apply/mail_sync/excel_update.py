@@ -37,7 +37,7 @@ def _set_cells(row_inner: str, rn: int, values: dict[str, str]) -> str:
     return "".join(cells[c] for c in order)
 
 
-def update_rows(xlsx: Path, changes: list[dict]) -> list[dict]:
+def update_rows(xlsx: Path, changes: list[dict], snapshot_path=None) -> list[dict]:
     """Apply status/note changes in place and read them back.
 
     Each change needs: row, company, title, old_status, new_status, old_note, new_note, g_serial.
@@ -94,6 +94,8 @@ def update_rows(xlsx: Path, changes: list[dict]) -> list[dict]:
             if (prev.get(col) or "") != (got.get(col) or ""):
                 raise RuntimeError(f"read-back {col} changed at row {rn}")
         verified.append({**c, "verified": True})
+    from apply.mail_sync.snapshot import update_after_write
+    update_after_write(xlsx, snapshot_path)
     return verified
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Optional
 from zoneinfo import ZoneInfo
 
 from apply.answer_planner import OpenAIJSONClient
-from apply.mail_sync import accounts, classify, gmail, match, propose, state
+from apply.mail_sync import accounts, classify, gmail, match, propose, snapshot, state
 from apply.mail_sync.accounts import ANDREW
 
 ET = ZoneInfo("America/New_York")
@@ -147,12 +148,15 @@ def run_sync(
     started = time.time()
     st = state.load(state_path)
     rows = []
+    snapshot_refreshed = False
     if tracker_path:
         tracker_path = Path(tracker_path)
         if tracker_path.suffix.lower() == ".json":
+            snapshot_refreshed = snapshot.try_refresh(tracker_path)
             rows = match.hydrate_rows(json.loads(tracker_path.read_text(encoding="utf-8")))
         else:
             rows = match.load_open_rows(tracker_path)
+            snapshot_refreshed = True
     companies = []
     seen = set()
     for r in rows:
@@ -244,6 +248,11 @@ def run_sync(
     normalize = propose.legacy_normalize_updates(rows) if include_normalize and not pilot else []
     # Don't let a later email write get overwritten by a bare normalize; merge per row.
     merged = propose.merge_row_updates(normalize + writes)
+    stale_dropped: list[dict] = []
+    if not snapshot_refreshed:
+        merged, stale_dropped = snapshot.drop_already_applied(
+            merged, rows, report_dir=report_dir, state_path=state_path,
+        )
 
     # Offer flags
     offers = [u for u in merged if u.get("new_status") == "Offer" or u.get("kind") == "offer"]
@@ -276,6 +285,8 @@ def run_sync(
         "cost": cost,
         "excel_written": False,
         "excel_pending": False,
+        "snapshot_refreshed": snapshot_refreshed,
+        "stale_dropped": stale_dropped,
     }
 
     if pilot:
@@ -340,6 +351,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("--account", default=ANDREW)
     p.add_argument("--since", default=DEFAULT_SINCE.isoformat())
     p.add_argument("--tracker", default=str(DEFAULT_REPORT_DIR / "tracker_rows.json"))
+    p.add_argument("--refresh-from-excel", default="", help="Refresh the JSON snapshot from this xlsx first (default: live PC path if present).")
     p.add_argument("--query", default="")
     p.add_argument("--pilot", action="store_true")
     p.add_argument("--write", action="store_true", help="Mark IDs processed and emit a changeset (Excel write is separate).")
@@ -350,6 +362,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.write:
         dry = False
     tracker = Path(args.tracker) if args.tracker else None
+    if args.refresh_from_excel:
+        os.environ["APPLY_LIVE_TRACKER"] = args.refresh_from_excel
     report = run_sync(
         account=args.account,
         since=since,
@@ -359,9 +373,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         write_excel=args.write and not dry,
         query=(args.query or None),
     )
-    summary = {k: report[k] for k in report if k not in ("writes", "reviews", "skips", "normalize", "cost", "writes_from_email", "pilot_checks")}
+    summary = {k: report[k] for k in report if k not in ("writes", "reviews", "skips", "normalize", "cost", "writes_from_email", "pilot_checks", "stale_dropped")}
     summary["write_count"] = len(report.get("writes") or [])
     summary["review_count"] = len(report.get("reviews") or [])
+    summary["stale_dropped_count"] = len(report.get("stale_dropped") or [])
     summary["cost_usd"] = (report.get("cost") or {}).get("est_cost_usd")
     summary["llm_requests"] = (report.get("cost") or {}).get("llm_requests")
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
