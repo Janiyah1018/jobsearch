@@ -141,6 +141,37 @@ def is_ai_use_question(text: str) -> bool:
     return bool(_AI_TERM.search(t) and _AI_VERB.search(t) and _AI_OBJECT.search(t))
 
 
+# US work authorization (Ryan 2026-11-15): ALWAYS Yes, including "unrestricted employment authorization ... any employer
+# ... unlimited duration" (Motorola 2026-11-15 was answered No by the model). Sponsorship / visa-status / citizenship /
+# CPT-already-approved questions are NOT this rule and stay truthful.
+_WORK_AUTH = re.compile(r"(legally |currently )?(authori[sz]ed|authori[sz]ation|eligible|permitted) to work\b"
+                        r"|employment authori[sz]ation|work authori[sz]ation|authori[sz]ation to work", re.I)
+_WORK_AUTH_NOT = re.compile(r"sponsor|\bvisa\b|h-?1b|citizen|green card|permanent resident|\bcpt\b|\bopt\b|"
+                            r"clearance|type of|which|what is|describe|explain|expir|status|"
+                            r"canada|united kingdom|\\buk\\b|europe|\\beu\\b|india|mexico|singapore|china|japan|germany|ireland|israel|australia", re.I)
+
+
+def is_work_authorization_question(text: str) -> bool:
+    """'Are you legally authorized to work in the US?' / 'Do you currently have unrestricted employment authorization that
+    will allow you to work with any employer in the US for an unlimited duration?' -> Yes. Not sponsorship questions."""
+    t = text or ""
+    # long IRCA preambles: judge the question sentence (the last '?' sentence) when there is one
+    qs = re.findall(r"[^.?!]*\?", t)
+    q = qs[-1] if qs else t
+    return bool(_WORK_AUTH.search(q)) and not _WORK_AUTH_NOT.search(q)
+
+
+def work_authorized_option(options) -> Optional[str]:
+    """Yes, or an 'I am (legally) authorized ...' option that is not a 'require sponsorship' / 'not authorized' one."""
+    o = positive_option(options)
+    if o:
+        return o
+    for o in options or []:
+        if re.search(r"\bauthori[sz]ed\b", str(o), re.I) and not re.search(r"\bnot\b|sponsor|require", str(o), re.I):
+            return o
+    return None
+
+
 def is_stem_opt_extension_question(text: str) -> bool:
     """'Are you eligible for a 24-month OPT extension based upon a US degree in STEM?'"""
     return bool(_STEM_OPT_EXT.search(text or ""))

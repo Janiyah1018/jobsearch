@@ -1001,11 +1001,19 @@ class WorkdayFiller:
         """Select one value in a multiselect prompt; returns the new chip text or None. For 'How did you hear' prompts the
         leaf inside a category comes from rules.source_leaf (never the first leaf, never 51 Job & co)."""
         page, c = self.page, self.c(f)
+        start = self._chips(c)
         inp, opts = _open_prompt(page, f.key)
         texts = [t.strip() for t in opts.all_inner_texts()]
         i = _best(texts, w, loose)
         if i is None:  # searchable prompt: type the value and look again
             opts, texts, i = _search_prompt(page, inp, w, texts, loose=loose)
+            # Enter on a search with a single hit SELECTS it (Tapestry/HUB 2026-11-15: chip 'Statistics' was already there,
+            # so the click left the chips "unchanged" -> None -> major fell back to Mathematics). Accept that chip.
+            now = self._chips(c)
+            if now != start and now and _best([now[-1]], w, loose) is not None \
+                    and not (source and rules.is_bad_source(now[-1])):
+                page.keyboard.press("Escape")
+                return now[-1]
         if i is not None and source and rules.is_bad_source(texts[i]):
             i = None
         log.debug("pick_one %r: %d options %s -> %s", w, len(texts), texts[:12], i)

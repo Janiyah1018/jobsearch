@@ -152,3 +152,23 @@ def test_voluntary_disability_self_id_not_treated_as_wotc():
     assert not rules.is_wotc_eligibility_question(label, "Software Engineer Intern application", opts)
     a = one(F("d", "radio", label, options=opts), "select", "I do not wish to answer")
     assert a.enforced != "wotc"
+
+
+# --- US work authorization = Yes (Ryan 2026-11-15); sponsorship untouched ---
+MOTO = ("As required by the Immigration Reform and Control Act of 1986 (IRCA), Motorola has a legal obligation to employ only "
+        "persons who can establish identity and authorization to work in the United States. Do you currently have unrestricted "
+        "employment authorization that will allow you to work with any employer in the United States for an unlimited duration?")
+SPONSOR = "Will you now or in the future require sponsorship for employment visa status (e.g. H-1B)?"
+
+
+def test_work_authorization_yes_overrides_model():
+    assert rules.is_work_authorization_question(MOTO)
+    assert rules.is_work_authorization_question("Are you legally authorized to work in the United States?")
+    assert not rules.is_work_authorization_question(SPONSOR)
+    a = one(F("m", "select", MOTO, options=["Yes", "No"]), "select", "No")
+    assert a.action == "select" and a.value == "Yes" and a.enforced == "work_auth"
+    opts = ["I am authorized to work in the United States for any employer", "I require sponsorship to work in the United States"]
+    a = one(F("v", "radio", "Are you legally authorized to work in the United States?", options=opts), "select", opts[1])
+    assert a.value == opts[0]
+    a = one(F("s", "select", SPONSOR, options=["Yes", "No"]), "select", "Yes")
+    assert a.value == "Yes" and a.enforced != "work_auth"

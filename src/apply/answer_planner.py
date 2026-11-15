@@ -467,6 +467,13 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
                 r"\b(consent|agree|authorize|opt[\s-]?in)\b", label, re.I) else "Yes"
         if opt:
             return PlannedAction(f.key, "select", [opt] if multi else opt, why, enforced="ai_matching")
+    # US work authorization = Yes (Ryan 2026-11-15, incl. 'unrestricted ... any employer ... unlimited duration')
+    if f.entry_kind is None and rules.is_work_authorization_question(label) \
+            and f.type in ("radio", "select", "button_group", "combobox"):
+        why = "FORM_ANSWERS: US work authorization questions = Yes (sponsorship stays truthful)"
+        opt = rules.work_authorized_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
+        if opt:
+            return PlannedAction(f.key, "select", [opt] if multi else opt, why, enforced="work_auth")
     # 24-month STEM OPT extension eligibility = Yes
     if f.entry_kind is None and rules.is_stem_opt_extension_question(label) \
             and f.type in ("radio", "select", "button_group", "combobox", "checkbox"):

@@ -10,6 +10,7 @@
 - 期望薪资：JD 或岗位页写了就填写的数（区间取最低值，见 all info.txt）；没写且必填时，查 Levels.fyi / Glassdoor 上该公司同类实习的中位数；查不到时 SWE/AI 填 $30/小时，Data 填 $25/小时。按表单单位换算（年薪 = 时薪 x 2080，月薪 = 时薪 x 173.3），并在日志里记下来源。
 - 驾照：没有。
 - 从哪里得知职位：Job board；没有 Job board 选项时选 Other。若 Job Board 是分组、下面只有具名招聘网站、没有 Other：不要选分组里的第一个（2026-11-12 NVIDIA 已误选 51 Job，一个中国招聘网站，提交后无法修改）。优先选 LinkedIn Jobs 或 Indeed；不要选 51 Job、104 Job Bank、Bosszhipin、MOKA 等明显不是来源的网站。Ryan 实际是通过 Simplify / GitHub internship feeds 找到岗位的，这些通常不在列表里。Workday 分页时同一 field ID 会在后续页被覆盖，提交前核对应保留每一页的来源答案，不能只留最后一页。
+- 美国工作授权（2026-11-15 Ryan 定）：所有「是否有权在美国工作」类问题一律答 Yes / 选「I am authorized ...」，包括「unrestricted employment authorization ... any employer ... unlimited duration」这种问法（Motorola 2026-11-15 被模型答成 No）。Sponsorship / 签证 / 公民身份 / CPT 是否已批准等问题不归这条，照旧如实回答。
 - Pronouns：He/Him。
 - 名字（2026-11-14 Ryan 定）：法定名 First Name = LinFeng，Last Name = Zhou，全名 / Legal Name / 签名 = LinFeng Zhou；首选名（Preferred First Name / Preferred Name / Workday「Preferred Name」分组下的 First Name）= **Ryan**，Preferred Last Name = Zhou。「I have a preferred name」勾选。任何名字栏都不要写「LinFeng (Ryan) Zhou」。
 - 办公地点 / 可去哪些城市：多选题一律全选（勾选所有列出的地点，None / Other 除外）。只能单选或要排序时：优先 JD 本身写的工作地点，其次 Bay Area（San Francisco / SF Bay Area / San Jose / Palo Alto 等）> Chicago > New York > Pittsburgh > Los Angeles，选列表里排名最高的；有 Either / Any / 都可以 这类选项时直接选它。
