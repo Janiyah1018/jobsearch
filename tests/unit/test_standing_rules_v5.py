@@ -158,3 +158,13 @@ def test_todays_date_acknowledgement():  # HUB International 2026-11-15
     assert a.value == rules.format_date_for_field(rules.todays_date_text(), "MM/DD/YYYY", "", True)
     assert not rules.is_todays_date_question("Date of birth")
     assert not rules.is_start_date_question(lab)
+
+
+def test_grad_select_named_option_and_yes_no_ft():  # Tapestry 2026-11-15
+    opts = ["Select One", "December 2026", "May/June 2027", "December 2027", "May/June 2028",
+            "December 2028 or later", "Other/Not applicable"]
+    a = one(F("g", "select", "What is your graduation date or expected graduation date?", options=opts), "select", "May 2028")
+    assert a.action == "select" and a.value == "May/June 2028"
+    b = one(F("f", "select", "Will you be eligible and available for full-time employment following the conclusion "
+                              "of this program?", options=["Select One", "Yes", "No"]), "select", "Yes")
+    assert b.value == "Yes"

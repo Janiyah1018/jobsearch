@@ -646,6 +646,22 @@ def _enforce_graduation(f: Field, pa: PlannedAction, ctx: Context) -> Optional[P
     if f.type in types_choice:
         val = rules.format_grad_for_field(
             month, year, f.placeholder, f.input_type, bool(f.extra.get("date_picker")), f.options)
+        opts = [o for o in (f.options or []) if o and o.strip()]
+        if opts and val not in opts:
+            # Tapestry 2026-11-15: options 'May/June 2028' (free text 'May 2028' is not an option) and a Yes/No
+            # full-time-availability select that got 'May 2028'. Pick the option naming the month and year;
+            # a Yes/No select is not a date field, so keep the planner's answer.
+            mname = rules.MONTH_NAMES[month]
+            hit = [o for o in opts if str(year) in o and re.search(rf"\b{mname[:3]}", o, re.I)]
+            if len(hit) == 1:
+                return PlannedAction(f.key, "select", hit[0], why, enforced="graduation")
+            if all(re.fullmatch(r"\s*(yes|no|select one|please select|--)\b.*", o, re.I) for o in opts):
+                if pa.action == "select" and pa.value in opts:
+                    return None
+                return PlannedAction(f.key, "pending" if f.required else "skip", None,
+                                     "Yes/No question has no valid planned option", enforced="graduation")
+            return PlannedAction(f.key, "pending" if f.required else "skip", None,
+                                 f"no {mname} {year} option in graduation dropdown", enforced="grad_year")
         action = "select"
         return PlannedAction(f.key, action, val, why, enforced="graduation")
     return None
