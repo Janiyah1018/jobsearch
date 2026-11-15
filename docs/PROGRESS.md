@@ -189,3 +189,8 @@
 - Ryan 回答后 4 个待定全部提交（Apache 18:55、HPE 18:57、Arch 18:59、BMS 19:03）。15/15 已提交：自主 8、接入后 7。
 - 规则：敏感背景题 No、药检 Yes、Hispanic No（`a7a70a4`）；专业宽松匹配 + 空列表等待 + 草稿弱专业重选。
 - Excel tracker 第 114–117 行；账号无新增（10 个已在第 27–36 行）。
+
+### 2026-11-15 00:10 ET：stuck_fallback 修正
+- 试跑 3 的 2 次兜底失败原因：HPE 文本框「显示有值但未提交」被填写器当作已填跳过；T-Mobile 规则值 May 2028 不在 Yes/No 选项里却覆盖了模型的正确答案。修正见 KNOWN_ISSUES #19。
+- 改动：`src/apply/stuck_fallback.py`、`src/apply/workday.py`（`already_has_value` 遇错误不跳过、retype 按键输入）、`src/apply/answer_planner.py`（`PlannedAction.mode`）；测试 `tests/unit/test_stuck_fallback.py` 9 个通过。离线重放 `e2e-2026-11-15/fallback_replay/`。
+- 未同步电脑（离线），待同步上面 3 个 src 文件和 docs/KNOWN_ISSUES.md、docs/PROGRESS.md。

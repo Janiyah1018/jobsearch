@@ -202,6 +202,7 @@ class PlannedAction:
     value: Any = None
     reason: str = ""
     enforced: str = ""  # set when code overrode the model
+    mode: str = ""      # filler hint: "retype" = clear and type with real key events (stuck fallback, value not committed)
 
     def as_dict(self) -> dict:
         return {k: v for k, v in self.__dict__.items() if v not in (None, "")}

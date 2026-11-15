@@ -698,6 +698,10 @@ def already_has_value(f: Field, a) -> Optional[str]:
     have = (getattr(f, "value", None) or "").strip()
     if not have or a.action in ("skip", "pending", "upload_resume"):
         return None
+    if getattr(f, "errors", None) or getattr(a, "mode", "") == "retype":
+        # a value Workday flags ("required and must have a value" under visible text) is not accepted: refill it.
+        # HPE 2026-11-14: every retry and the stuck fallback were skipped here, so the textarea was never re-committed.
+        return None
     want = a.value
     if f.type == "date" or "from" == (f.label or "").strip().lower() or "to" == (f.label or "").strip().lower():
         hv, wv = _date_my(have), _date_my(str(want or ""))
@@ -890,7 +894,14 @@ class WorkdayFiller:
         box = c.locator("textarea, input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=file])").first
         box.click(timeout=4000)
         box.fill("")
-        box.fill(str(v))
+        if getattr(a, "mode", "") == "retype" or f.errors:
+            # value shown but not committed (React state never saw it): clear with keys and type it with real key events
+            # (career-ops quirk "set-value doesn't register on React fields")
+            box.press("Control+A")
+            box.press("Delete")
+            page.keyboard.type(str(v), delay=8 if len(str(v)) < 400 else 0)
+        else:
+            box.fill(str(v))
         if box.evaluate("e => e.tagName") == "TEXTAREA":
             # some tenants only commit a textarea on real key events (HPE 2026-11-14: text visible, Workday still
             # "required and must have a value"): end with a typed space + Backspace so keydown/keyup fire

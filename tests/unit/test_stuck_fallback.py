@@ -126,3 +126,48 @@ def test_fallback_disabled_keeps_old_behaviour(tmp_path, monkeypatch):
     client = StuckClient({"phone number": "4126809048"})
     res, st, *_ = _run_with(tmp_path, "&badphone=1", client)
     assert client.stuck_calls == 0 and res.status == rules.FAILED and st["submits"] == 0, (res.status, res.errors)
+
+
+def test_commit_failure_is_retyped_without_llm_call():
+    """HPE 2026-11-14: textarea shows the planner's text but Workday says 'required and must have a value'."""
+    step = "Application Questions"
+    lab = "For those locations or countries in which you are seeking employment, indicate all locations ... (N/A)."
+    ta = _fld("wd6", lab, typ="textarea", value="United States",
+              errors=[f"Error: The field {lab} is required and must have a value."])
+    filled = [{"step": step, "label": lab, "key": "wd6", "attempt": 4, "ok": True, "value": "United States",
+               "actual": "United States"}]
+    pl = _planner({"actions": []})
+    acts, rec = stuck_fallback.propose(pl, _snap([ta, _fld("wd7", "City", value="Pittsburgh")]), step, [],
+                                       ["Errors Found"], filled, {}, 4)
+    by = {a.key: a for a in acts}
+    assert by["wd6"].action == "fill" and by["wd6"].value == "United States" and by["wd6"].mode == "retype"
+    assert by["wd7"].action == "skip" and pl.client.calls == 0
+    # the filler must not skip a flagged field as 'already has value'
+    assert workday.already_has_value(ta, by["wd6"]) is None
+
+
+def test_format_error_still_goes_to_llm():
+    phone = _fld("wd0", "Phone Number", value="412-680-9048", errors=["Phone Number must contain digits only."])
+    assert not stuck_fallback.commit_failure(phone, {"value": "412-680-9048", "actual": "412-680-9048"})
+
+
+def test_misfired_format_rule_on_choice_field_uses_models_option(monkeypatch):
+    """T-Mobile 2026-11-14: the '40 hours/week' Yes/No select got the graduation rule's 'May 2028' (not an option);
+    enforce overrode the fallback's correct 'Yes'. Simulate the old misfire."""
+    monkeypatch.setattr(rules, "is_fulltime_grad_availability_question", lambda label: True)
+    step = "Application Questions 2 of 2"
+    lab = ("This internship requires availability for full-time hours (40 hours per week) during regular business hours "
+           "(Monday–Friday). Are you available to work full-time (40 hours per week), Monday through Friday, during "
+           "normal business hours throughout the internship period?")
+    sel = Field("wd1", 0, "wd1", "select", lab, True, "", ["Yes", "No"], [])
+    filled = [{"step": step, "label": lab, "key": "wd1", "attempt": 4, "ok": False, "value": "May 2028",
+               "actual": "", "note": "option not found"}]
+    pl = _planner({"diagnosis": "May 2028 is not an option", "actions": [{"key": "wd1", "action": "select", "value": "Yes"}]})
+    acts, rec = stuck_fallback.propose(pl, _snap([sel]), step, [], [], filled, {}, 4)
+    assert acts[0].action == "select" and acts[0].value == "Yes", acts
+    snap_row = rec["snapshot"]["blocking"][0]
+    assert snap_row["last_attempt"]["value"] == "May 2028" and snap_row["options"] == ["Yes", "No"]
+    # no valid model answer -> pending, never the unselectable rule value
+    pl2 = _planner({"actions": [{"key": "wd1", "action": "select", "value": "Maybe"}]})
+    acts2, _ = stuck_fallback.propose(pl2, _snap([sel]), step, [], [], filled, {}, 4)
+    assert acts2[0].action == "pending"

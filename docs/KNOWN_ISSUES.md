@@ -140,9 +140,14 @@ Ryan 最关心进入下一轮的信号（OA / Interview / Offer）。首次全�
 - 弹出菜单挡住点击（Salesforce Field of Study）：每次填写前后关闭弹层，被拦截时重试。
 - 学校 chip 未确认 / 专业选项未加载：等待 chip 或选项列表真的变化再判断。
 
-### 19. 卡住页兜底（新增 `b5dde73`，未在真实 Workday 上触发过）
+### 19. 卡住页兜底（新增 `b5dde73`；试跑 3 后修正，见下）
 
 正常重试用完后，每步最多 1 次、每岗位最多 3 次调用 deepseek-flash，读结构化快照（只含阻塞字段、错误文案、已尝试答案）提修复。修复只能落在阻塞字段上，经 rules.enforce、翻页前扫描、final_gate、SubmitGuard；不点任何按钮，绝不点 Submit；未被规则或原计划覆盖的必答题进 PENDING 交 Ryan。`APPLY_STUCK_FALLBACK=0` 关闭。记录在 metrics.json `stuck_fallback`。
+
+**试跑 3 复盘（2026-11-15）：用 2 次、救回 0，已修。**
+- HPE 第 3 步：sponsorship 文本框显示 "United States"，Workday 仍报「required and must have a value」（值没被页面 React 状态接收）。`already_has_value()` 看到框里有字就跳过，所以之后的重试和兜底都没真正重新输入；模型无论答什么都执行不到。修法：字段带错误时不再跳过；兜底识别「显示有值但报必填」= 提交失败，不调模型，直接清空后用真实按键重新输入（`mode="retype"`）。
+- T-Mobile 第 4 步：「40 小时/周」Yes/No 下拉被毕业日期规则填 "May 2028"（不是选项）。兜底模型答对了 Yes，但 `enforce` 用规则值覆盖回 May 2028。修法：日期/薪资等格式类规则在下拉上给出的值不在选项里 = 规则误判，改用模型给出的、在选项里的答案（且 planner 答过此题）；否则 PENDING。
+- 快照里每个阻塞字段新增 `last_attempt`（填的值 / 读回 / 是否成功 / 备注）和 `value_shown_but_rejected`；记录里保存发给模型的快照（参考 AIHawk 把执行结果回传模型、career-ops 7b 读回状态）。离线重放：HPE 0 次调用得到 retype；T-Mobile 1 次 deepseek 调用得到 Yes 并被执行。
 
 ### 20. 剩余风险
 
