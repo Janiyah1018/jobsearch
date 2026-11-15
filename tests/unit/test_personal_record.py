@@ -92,3 +92,11 @@ def test_skills_label():
     assert rules.is_skills_label("Type to Add Skills")
     assert rules.is_skills_label("Skills")
     assert not rules.is_skills_label("Field of Study")
+
+
+def test_saved_draft_mathematics_major_is_repicked():
+    f = Field("m", 0, "m", "combobox", "Field of Study", False, "Mathematics", None, [])
+    a = enforce([f], [{"key": "m", "action": "skip", "value": None}], _ctx())[0]
+    assert a.action == "select" and a.enforced == "major" and a.value == rules.MAJOR_EXACT
+    f2 = Field("m", 0, "m", "combobox", "Field of Study", False, "Machine Learning", None, [])
+    assert enforce([f2], [{"key": "m", "action": "skip", "value": None}], _ctx())[0].action == "skip"

@@ -277,7 +277,14 @@ def enforce(fields: list[Field], raw_actions: list[dict], ctx: Context) -> list[
             if ans and (f.required or pa.action != "skip") and not (f.value and rules.values_match(ans, f.value)):
                 pa = PlannedAction(f.key, "fill" if f.type in ("text", "textarea") else "select", ans,
                                    "FORM_ANSWERS: Job board, else Other", enforced="source")
-        if rules.is_major_question(f.label) and f.type in ("combobox", "select", "radio") and pa.action in ("fill", "select", "skip", "pending") \
+        # a saved draft holding a weak fallback (CS / Mathematics) is re-picked so the filler can upgrade it
+        # (BMS 2026-11-14 kept Mathematics from the earlier run because the planner skipped the prefilled field)
+        weak_draft = bool(f.value) and rules.major_value_ok(f.value) and (rules._major_family(f.value) or 0) >= 2 \
+            and f.type == "combobox" and not f.options
+        if weak_draft and rules.is_major_question(f.label):
+            pa = PlannedAction(f.key, "select", rules.MAJOR_EXACT, f"saved draft major {f.value!r}: try ML > Statistics first",
+                               enforced="major")
+        elif rules.is_major_question(f.label) and f.type in ("combobox", "select", "radio") and pa.action in ("fill", "select", "skip", "pending") \
                 and not (pa.action == "skip" and (f.value or not f.required)):
             why = "FORM_ANSWERS: major = exact, else ML > Statistics > Computer Science > Mathematics"
             if f.value and rules.major_value_ok(f.value):
