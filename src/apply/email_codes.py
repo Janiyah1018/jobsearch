@@ -173,8 +173,9 @@ def wait_for_link(since_epoch: float, host_hint: str = "", timeout_s: int = 240,
     return None
 
 
-_RECEIPT = re.compile(r"received your application|application (has been |was )?(received|submitted)|thank you for (applying|your application|"
-                      r"your interest)|we have received|successfully (submitted|applied)", re.I)
+_RECEIPT = re.compile(r"received your application|application (has been |was )?(received|submitted)|(thank you|thanks) for (applying|your "
+                      r"application|your interest)|we have received|successfully (submitted|applied)|"
+                      r"your application (to|for) .{1,200}? is in\b", re.I)  # GM 2026-11-15: "Your application to <title> is in!"
 
 
 def _norm_words(t: str) -> str:
