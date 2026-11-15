@@ -114,3 +114,16 @@ Ryan：Hispanic = No（不选不愿透露）；药检 = Yes；所有犯罪 / 政
 最终：15/15 已提交（自主 8，接入后 7），Workday 7/14 自主。124 次 LLM，约 $0.119，66.5 分钟，中位 177 秒；诊断 dry run 另 $0.0115。Excel tracker 第 114–117 行（Arch 的 job id 修正为 R26_1137）。
 
 专业回落 Mathematics 根因：Workday 默认专业表里 CS 叫 "Computer and Information Science"，严格匹配 "Computer Science" 找不到；Statistics 的搜索结果要 >1.2 s 才出来（中间有一段空列表加载态），旧代码读到旧列表或空列表就判定没有。修复：专业用词集合宽松匹配、空列表不算结果、草稿里的弱专业重新选。
+
+## 试跑 4（2026-11-15 00:16–00:49 ET，目录 `/workspace/realtest/e2e-2026-11-16`）
+目的：验证 `43b82b4` 的 stuck_fallback / retype 改动，只投 Workday。新抓取 7 天内 1202 行 → 预筛 103 → JD 84 → 合格 24（0 次 LLM）。排除 tracker 第 117 行以前、历次运行目录、Lever；Cigna（点名排除 CPT/OPT）、Entegris（「需要 STEM OPT 担保的不要申请」）、Piedmont（季节不明）人工跳过。
+
+| # | 公司 | 岗位 | 提交时间 ET | 结果 |
+|---|---|---|---|---|
+| 1 | HUB International | AI Engineering Intern | 00:36 | 接入：「今天日期」确认题被标待决定 → `311f042` 后重跑提交。专业回落 Mathematics。 |
+| 3 | Tapestry | Summer IT, Digital & Data Analytics Internship | 00:22 | 自主。stuck_fallback 触发 1 次并成功（毕业下拉 May/June 2028、全职题 Yes）；`85015f8` 让规则直接答对。专业回落 Mathematics。 |
+| 4 | Cisco | Software Engineer Embedded Systems I (Intern) - United States | 00:25 | 自主。 |
+| 5 | General Motors | 2027 Summer Intern – Machine Learning Engineer, AV/AI Platform | 00:45 | 接入：Degree 读到残留 prompt 选项（`4c065f3`）、School chip 晚出现被门禁拦（`e37c265`）；第 3 次点一次 Submit，页面未确认，收件邮件 00:45 ET 核实（`dded460` 以后自动识别）。 |
+| 8 | Motorola Solutions | Software Engineering Intern - 2027 Summer Internship | 00:32 | 自主。「无限制、任何雇主、无限期工作授权」答 No，待 Ryan 确认口径。 |
+
+stuck_fallback：触发 1 次（Tapestry），成功 1 次。retype 路径（有错误的文本框按键重输）本轮没有被触发；所有文本框读回与填写一致，没有重复输入或乱码。LLM 47 次（含所有尝试），约 $0.040，总 25.3 分钟，中位 232 秒。汇总 `e2e-2026-11-16/p1/summary.json`。

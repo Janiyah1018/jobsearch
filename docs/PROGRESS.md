@@ -194,3 +194,8 @@
 - 试跑 3 的 2 次兜底失败原因：HPE 文本框「显示有值但未提交」被填写器当作已填跳过；T-Mobile 规则值 May 2028 不在 Yes/No 选项里却覆盖了模型的正确答案。修正见 KNOWN_ISSUES #19。
 - 改动：`src/apply/stuck_fallback.py`、`src/apply/workday.py`（`already_has_value` 遇错误不跳过、retype 按键输入）、`src/apply/answer_planner.py`（`PlannedAction.mode`）；测试 `tests/unit/test_stuck_fallback.py` 9 个通过。离线重放 `e2e-2026-11-15/fallback_replay/`。
 - 未同步电脑（离线），待同步上面 3 个 src 文件和 docs/KNOWN_ISSUES.md、docs/PROGRESS.md。
+
+### 2026-11-15 00:55 ET：试跑 4（5 个 Workday）
+- 5/5 已提交（自主 3：Tapestry、Cisco、Motorola；接入后 2：HUB、GM〔邮件核实〕）。stuck_fallback 1 次 1 成功；retype 未触发。
+- 修复 `311f042`、`85015f8`、`4c065f3`、`e37c265`、`dded460`（KNOWN_ISSUES #27–#31）。
+- 43b82b4 的 5 个文件已同步到电脑（SHA256 一致）。电脑随后离线：待同步 `src/apply/rules.py`、`answer_planner.py`、`workday.py`、`email_codes.py`、`docs/KNOWN_ISSUES.md`、`docs/PROGRESS.md`、`docs/TRIAL_LOG.md`；待写 Excel（`e2e-2026-11-16/pc_stage/`：tracker 5 行、账号 5 行、归档 zip）。

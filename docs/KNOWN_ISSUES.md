@@ -175,3 +175,24 @@ Camping World #12 #14 已提交且答了 No。现在：有「不愿透露」选�
 
 ### 26. 「undergraduate university / major」被当成毕业日期（已修 `03de643`）
 `graduat\w*` 匹配到 undergraduate。BMS 草稿受影响（未提交）。
+
+## 试跑 4（2026-11-15，`/workspace/realtest/e2e-2026-11-16`）
+
+### 27. 「Enter today's date to acknowledge」被标待决定（已修 `311f042`）
+HUB International 合理便利声明下的日期确认题。现在填当天日期（America/New_York），不涉及出生日期。
+
+### 28. 毕业日期下拉选项是「May/June 2028」，Yes/No 全职题被塞进 May 2028（已修 `85015f8`）
+Tapestry。stuck_fallback 已经救回（模型给 May/June 2028 和 Yes），现在规则直接选含月份+年份的选项；Yes/No 选项保留模型的合法答案。
+
+### 29. Workday 下拉读到上一个 prompt 的选项（已修 `4c065f3`）
+GM：Degree 的「选项」读成 School prompt 的 ['Carnegie Mellon University'] → 待决定。打开 listbox 前、收集选项后都先关闭残留弹层。
+
+### 30. prompt chip 晚出现被判未确认，门禁拦下（已修 `e37c265`）
+GM：School chip 就是 Carnegie Mellon University，但等待结束后才出现。现在读回的 chips 正好是想要的值就算已填。
+
+### 31. 收件确认邮件「Your application to … is in!」没被识别（已修 `dded460`）
+GM 第 3 次运行点了一次 Submit，页面没确认（UNCONFIRMED，未重试）；00:45 ET 收到确认邮件，人工核实为已提交。
+
+### 32. 待观察
+- HUB、Tapestry 专业回落 Mathematics（日志：Statistics / Computer Science 都没找到）。未核实这两个租户是否真的没有 CS 选项（#23 相关）。
+- Motorola「unrestricted employment authorization … any employer … unlimited duration?」答了 No（F-1 属实）；按 Ryan「any employer 措辞也答 Yes」的口径可能应答 Yes，待 Ryan 确认是否包括「无限期」措辞。已提交。
