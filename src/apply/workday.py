@@ -985,6 +985,11 @@ class WorkdayFiller:
                 picked.append(chips[-1] if chips else w)
         chips = self._chips(c)
         ok = bool(chips) and len(picked) == len(wants)
+        if not ok and chips and all(_best(chips, str(w)) is not None or any(rules.same_choice(h, str(w)) for h in chips)
+                                    for w in wants):
+            # GM 2026-11-15: the School chip appeared after _wait_chips gave up, so the pick was not counted although the
+            # read-back chip is exactly the wanted value (final gate then blocked a filled field). Trust the read-back.
+            ok = True
         if not ok and picked and rules.is_skills_label(f.label):
             # Panera 2026-11-14: tenant skill list has no 'R'; a skills tag list is satisfied by the skills it does offer
             log.info("skills: %s not offered, kept %s", [w for w in wants if _best(chips, str(w)) is None], chips)
