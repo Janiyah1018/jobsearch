@@ -544,6 +544,9 @@ def read_step(page) -> tuple[Snapshot, str]:
 
 
 def _open_listbox(page, key: str):
+    # a prompt / listbox left open by the previous field would be read as this select's options
+    # (GM 2026-11-15: Degree "options" were the School prompt's ['Carnegie Mellon University'] -> pending)
+    dismiss_popups(page)
     btn = page.locator(f'[data-wd-key="{key}"] button[aria-haspopup="listbox"]').first
     try:
         btn.click(timeout=5000)
@@ -643,6 +646,7 @@ def harvest_options(page, snap: Snapshot) -> None:
             log.debug("could not open %s: %s", f.label[:40], e)
         page.keyboard.press("Escape")
         page.wait_for_timeout(150)
+        dismiss_popups(page)
 
 
 # ------------------------------------------------------------------ filling
