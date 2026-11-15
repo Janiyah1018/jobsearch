@@ -147,3 +147,14 @@ def test_2029_template_jobs_plan_june_2029():
         assert by["m"].value == "June", company
         assert by["s"].value == "Sophomore", company
         assert by["f"].value == "06/2029", company
+
+
+def test_todays_date_acknowledgement():  # HUB International 2026-11-15
+    lab = ("Reasonable Accommodations: HUB provides reasonable accommodations ... "
+           "Enter in today's date to acknowledge the above statement.")
+    a = one(F("t", "date", lab, placeholder="MM/DD/YYYY", extra={"date_picker": True}),
+            "pending", None, "requires today's date")
+    assert a.action == "fill" and a.enforced == "today_date"
+    assert a.value == rules.format_date_for_field(rules.todays_date_text(), "MM/DD/YYYY", "", True)
+    assert not rules.is_todays_date_question("Date of birth")
+    assert not rules.is_start_date_question(lab)

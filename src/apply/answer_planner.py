@@ -535,6 +535,10 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
     g = _enforce_graduation(f, pa, ctx)
     if g is not None:
         return g
+    # "enter today's date to acknowledge": today's date (America/New_York)
+    if rules.is_todays_date_question(label) and f.entry_kind is None and f.type in ("text", "date"):
+        val = rules.format_date_for_field(rules.todays_date_text(), f.placeholder, f.input_type, bool(f.extra.get("date_picker")))
+        return PlannedAction(f.key, "fill", val, "FACT: today's date (acknowledgement)", enforced="today_date")
     # earliest start date on a summer internship: Summer availability from ALL_INFO
     if rules.is_start_date_question(label) and f.entry_kind is None and f.type in ("text", "textarea", "date") \
             and not rules.is_fulltime_grad_availability_question(label) \

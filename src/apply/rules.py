@@ -1267,6 +1267,24 @@ _NOT_SUMMER_JOB = re.compile(r"\b(fall|autumn|winter|spring) (20\d\d|semester|te
 _SUMMER_JOB = re.compile(r"\bsummer\b", re.I)
 
 
+# "Enter today's date to acknowledge / sign": a deterministic fact (America/New_York), never DOB
+_TODAY_Q = re.compile(r"\b(enter|type|provide|input|insert)\b[^.?]{0,20}\b(today'?s|today’s|the current|current) date\b|"
+                      r"\btoday'?s date\b|\btoday’s date\b", re.I)
+
+
+def is_todays_date_question(text: str) -> bool:
+    t = text or ""
+    return bool(_TODAY_Q.search(t)) and not re.search(r"birth|\bdob\b", t, re.I)
+
+
+def todays_date_text() -> str:
+    """Today's date in America/New_York, e.g. 'November 15, 2026'."""
+    import datetime
+    from zoneinfo import ZoneInfo
+    d = datetime.datetime.now(ZoneInfo("America/New_York")).date()
+    return f"{d.strftime('%B')} {d.day}, {d.year}"
+
+
 def is_start_date_question(text: str) -> bool:
     return bool(_START_Q.search(text or ""))
 
