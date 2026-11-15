@@ -103,3 +103,14 @@ P2 先修资格规则（`f9b3d2c` 及后续）：只招在读硕博、加拿大�
 | 15 | Bristol Myers Squibb | Data & Quantitative Sciences Intern-Summer 2027 | Workday | — | 待 Ryan：政府/执照机构调查题；草稿第 1 页「本科学校 / 专业」被填 May 2028（`03de643` 已修，重跑会改正）。 |
 
 结果：已提交 11（自主 8、接入后 3），待 Ryan 4，失败 0。Workday 14 个里 7 个自主（试跑 2：5 个里 1 个）。stuck_fallback 用 2 次（HPE 未解决；T-Mobile 的 Yes 被规则覆盖），成功 0。指标（含所有尝试）：102 次 LLM，约 145 万 input / 130 万 cached / 12.3 万 output tokens，约 $0.100，总 56.3 分钟，中位 158 秒；诊断 dry run 另 9 次 / $0.0115。汇总在 `e2e-2026-11-15/p1/summary.json`。
+
+### 试跑 3 补交（2026-11-14 18:53–19:03 ET，Ryan t138u 回答后）
+Ryan：Hispanic = No（不选不愿透露）；药检 = Yes；所有犯罪 / 政府调查 / 行政处分等敏感题 = No；CMU 公民题 No 没问题。规则化于 `a7a70a4`，各重跑一次、SubmitGuard 只点一次：
+- #4 Apache Industrial 18:55 Application Submitted
+- #6 HPE 18:57 Application Submitted（completed-application URL）
+- #11 Arch Capital 18:59 Application Submitted
+- #15 Bristol Myers Squibb 19:03 Application Submitted。学校/专业文本题已正确（CMU / Statistics & Machine Learning / N/A），但 Workday「Field of Study」沿用草稿里的 Mathematics（planner 跳过了已有值；`2f…` 之后会重选）。
+
+最终：15/15 已提交（自主 8，接入后 7），Workday 7/14 自主。124 次 LLM，约 $0.119，66.5 分钟，中位 177 秒；诊断 dry run 另 $0.0115。Excel tracker 第 114–117 行（Arch 的 job id 修正为 R26_1137）。
+
+专业回落 Mathematics 根因：Workday 默认专业表里 CS 叫 "Computer and Information Science"，严格匹配 "Computer Science" 找不到；Statistics 的搜索结果要 >1.2 s 才出来（中间有一段空列表加载态），旧代码读到旧列表或空列表就判定没有。修复：专业用词集合宽松匹配、空列表不算结果、草稿里的弱专业重新选。

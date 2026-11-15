@@ -184,3 +184,8 @@
 - 汇总 `e2e-2026-11-15/p1/summary.json|csv`；Page：https://cursor.com/canvas/store-074e6c02-1cb4-4d21-b7de-05a071d5c6b7/9027a954-a588-41de-882f-ef16a4212c85
 - Excel 已原地写入：tracker 第 103–113 行，公司账号第 27–36 行；归档 22 个文件已复制到电脑。
 - 待办：4 个待 Ryan 的题；专业回落 Mathematics 根因（KNOWN_ISSUES #23）；WOTC 重罪题口径（#24）。
+
+### 检查点 2026-11-14 19:10 ET（试跑 3 全部提交）
+- Ryan 回答后 4 个待定全部提交（Apache 18:55、HPE 18:57、Arch 18:59、BMS 19:03）。15/15 已提交：自主 8、接入后 7。
+- 规则：敏感背景题 No、药检 Yes、Hispanic No（`a7a70a4`）；专业宽松匹配 + 空列表等待 + 草稿弱专业重选。
+- Excel tracker 第 114–117 行；账号无新增（10 个已在第 27–36 行）。
