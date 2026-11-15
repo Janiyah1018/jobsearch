@@ -103,13 +103,13 @@ def test_preferred_location_slots_are_distinct():
     ]
 
 
-def test_existing_chain_major_is_not_upgraded():
+def test_existing_weak_major_is_repicked():
+    # f934469: a saved-draft CS/Math major is re-picked so the filler can upgrade it
     from test_github_transcript import F, ctx, enforce
     f = F("wd22", "combobox", "Field of Study", True)
     f.value = "Computer Science, Computer Science"
     act = enforce([f], [{"key": "wd22", "action": "select", "value": "Statistics & Machine Learning"}], ctx())[0]
-    assert act.action == "skip"
-    assert "Computer Science" in (act.reason or "")
+    assert act.action == "select"
 
 
 def test_select_shown_skips_placeholder():
