@@ -199,3 +199,8 @@
 - 5/5 已提交（自主 3：Tapestry、Cisco、Motorola；接入后 2：HUB、GM〔邮件核实〕）。stuck_fallback 1 次 1 成功；retype 未触发。
 - 修复 `311f042`、`85015f8`、`4c065f3`、`e37c265`、`dded460`（KNOWN_ISSUES #27–#31）。
 - 43b82b4 的 5 个文件已同步到电脑（SHA256 一致）。电脑随后离线：待同步 `src/apply/rules.py`、`answer_planner.py`、`workday.py`、`email_codes.py`、`docs/KNOWN_ISSUES.md`、`docs/PROGRESS.md`、`docs/TRIAL_LOG.md`；待写 Excel（`e2e-2026-11-16/pc_stage/`：tracker 5 行、账号 5 行、归档 zip）。
+
+### 2026-11-16 13:05 ET：P4 编排器（`apply.orchestrate`）
+- 一条命令串起 抓取 → P2（0 LLM）→ 选前 N（去重、90 天每公司 2 个、审查标记）→ P1（job_runner）→ 归档 → Excel（电脑上直接写，否则 `pc_stage/` 暂存，`apply.p4_excel` 在电脑上写）→ 快照 → 汇总。默认干跑。
+- 输出 `runs/p4/<run_id>/run.json`、`jobs.json`、`summary.md`，追加 `runs/p4/index.jsonl`。说明与 schema：`docs/P4_ORCHESTRATOR.md`。
+- 干跑 `20261116-130435-plan`：新抓 6382 行 → 7 天内 1181 → 去掉历史尝试后 1086 → P2 合格 12、排序 8 → 选 6（Cigna、Entegris 因 CPT/OPT 排除措辞跳过）。0 次 LLM。
