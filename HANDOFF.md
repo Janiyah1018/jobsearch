@@ -9,6 +9,7 @@
 - 数据已按新结构重组：70 份已提交申请 → `applications/2026/...`；追踪表 N/O/P 链接已改指向新文件夹（暂存副本，PC 原件未改）。
 - 旧 bot 的每日邮件扫描已暂停，没有未写入的变更。迁移完成后在新结构里重建（命令 + 任意触发器）。
 - 迁移期间不要写 PC 上的 Excel，也不要跑 `--submit`。
+- 2026-11-27 文档清理：规则统一到 `rules/`（FORM_ANSWERS / WORKFLOW / RESUME / WRITING），文档地图见 `AGENTS.md`。
 
 ## 数据来源与校验
 
@@ -17,18 +18,23 @@
 - `profile/all_info.txt` 用 VM 上较新的版本（含 2026-11-09 加的 GitHub）；PC 那份放 `archive/pc-2026-11/reference-doc/all info.pc-stale.txt`。
 - `state/attempts.jsonl`（527 行，165 个去重 URL）从 VM 的试跑目录和 `runs/` 回填，与 `orchestrate.Ledger` 的结果逐项一致；`state/applications.jsonl` 是追踪表 117 行的镜像。
 
+## 已决定（2026-11-27，已写进 rules/）
+
+- JD 逐岗保存为 `applications/.../jd.txt`，追踪表 I 列（`jd`）链到它（`rules/WORKFLOW.md` §5–6）。旧申请没有 JD，不补。
+- `公司账号.xlsx` 的 PW 列可以明文；仍不得打印 / 写日志。删除了旧「密码不放明文 Excel」。
+- 年级跟简历模板：2028 → Junior，2029 → Sophomore（FORM_ANSWERS）。删除了旧「当前实际年级为 sophomore」。
+- 账号表第 7 行 futu 邮箱 `gamil` → `gmail`（暂存副本已改；PC 原件未改）。
+- Censys 未匹配简历、追踪表第 15 行空公司名：不处理。
+- `E:\求职` 剩余内容（consulting、工作记录、简历\Consulting、旧 xlsx）已拷进 `inbox/qiuzhi-2026-11/`（SHA 清单 `inbox/qiuzhi-2026-11.MANIFEST.tsv`）；`密码.xlsx` 在 `local-secrets/`。待整合。
+
 ## 待 Ryan 决定
 
-1. 每份申请要不要存 `jd.txt`？`memory/RESUME_STANDARDS.md` 和旧 `AGENTS.md` 写的是「JD 默认不逐岗保存」。现在旧申请都没有 jd.txt；`meta.json` 里 `jd_saved=false`。
-2. `memory/WORKFLOW_PREFERENCES.md` 与现行规则冲突（规则文件未改，等决定）：
-   - 「密码不放明文 Excel」vs 现在 `公司账号.xlsx` 的 PW 列是明文（Ryan 2026-11-27 说 Mac 上就放 Excel）。
-   - 「当前实际年级为 sophomore」vs `FORM_ANSWERS.md`：用 2028 模板时年级填 Junior。
-3. `E:\求职` 里的 `consulting\`（71 MB，含一个 `密码.xlsx`）、`工作记录\`（PwC、国投证券，94 MB）、根目录旧追踪表/账号表/`投递.xlsx` 要不要迁。目前不迁；`resumes/consulting/` 已从 v2 带过来。
-4. `resumes/templates/SWE-2028/Ryan Zhou swe.docx` 是推断的（v2 里和 2028 PDF 放在一起的旧 docx），需确认。
-5. Censys（`2027 Software Engineering Intern - 8795029002`）有定制简历但追踪表里没有这一行，像是没投；放在 `archive/pc-2026-11/unmatched-resumes/`。
-6. 追踪表第 15 行公司名为空（「2027 Technology Summer Internship – Early Careers (Data Engineering)」）。
-7. 账号表第 7 行 futu 的邮箱写成 `zhouryan63@gamil.com`（gamil），可能是笔误。
-8. 第 53（Vestwell）、54（Cloudflare）行 P 列在 PC 上本来就没有截图文件，现在链接指向该申请文件夹。
+1. `resumes/templates/SWE-2028/Ryan Zhou swe.docx` 是推断的（v2 里和 2028 PDF 放在一起的旧 docx），需确认。
+2. 追踪表 I 列放 `jd.txt` 的链接（默认），还是 JD 全文？（单元格上限 32767 字，长 JD 会截断）
+3. 资格判断：FORM_ANSWERS 原写「不管 CPT、sponsorship 的说明」，但 `p2/eligibility.py` 和旧 WORKFLOW_PREFERENCES 对「明确排除 F-1/CPT/OPT、要求公民/许可/ITAR/绿卡」判不投。现按代码写进 FORM_ANSWERS，请确认。
+4. 薪资：旧 WORKFLOW_PREFERENCES「JD 没公布且只能填数字 → 待处理」已被 FORM_ANSWERS「Levels.fyi → 默认 $30/$25」取代（按 FORM 为准），确认即可。
+5. 第 53（Vestwell）、54（Cloudflare）行 P 列在 PC 上本来就没有截图，现在链接指向该申请文件夹。
+6. 定时运行时间（旧 11:00 / 23:00 已作废）。
 
 ## TODO（按顺序）
 
@@ -49,5 +55,7 @@
 - [ ] 统一 CLI（如 `apply run`、`apply sync`、`apply sync-mail`）；`requirements.txt` 已加，后续换 pyproject。
 - [ ] DeepSeek key 也支持文件路径（现在只读环境变量）。
 - [ ] `scraper/config/runtime.json` 里是旧 Windows 路径（只被旧 `workflow.py` 主流程用，P4 只调 `fetch_source/parse_feed`）。
-- [ ] 文档里的 `E:\` 和 `/workspace/` 路径逐步改成 repo 相对路径；Grok skill「Job application form answers」改成只指向 `memory/FORM_ANSWERS.md`。
+- [ ] 文档里的 `E:\` 和 `/workspace/` 路径逐步改成 repo 相对路径；Grok skill「Job application form answers」改成只指向 `rules/FORM_ANSWERS.md`（不再另存一份答案）。
+- [ ] JD 归档：`orchestrate.archive_submitted` 把 P2 抓到的 JD 写成 `jd.txt`（首行 URL + 抓取日期），`meta.json` 的 `jd_saved=true`；写表时填 I 列链接；`state/applications.jsonl` 镜像加 `jd` 字段。
+- [ ] `scraper/src/workflow.py:307,327-329`（旧主流程）仍读 `reference doc/*.txt`、`memory/RESUME_STANDARDS.md`、`.cursor/rules/resume-standards.mdc`（都已不存在）；P3 实现时改读 `rules/RESUME.md`，旧主流程删掉。
 - [ ] 运行产物保留期：截图/录屏 30 天，`jd_cache` 去重为一份，`mail_state.json` 的已处理 ID 只留窗口内的。

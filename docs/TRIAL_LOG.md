@@ -6,7 +6,7 @@
 
 独立岗位共试了 29 个，成功提交 20 个（自动 17，Ryan 协助 3），未提交 9 个。干跑未点 Submit 的不计入上述总数。
 
-平台粗览（见 `docs/ACCEPTANCE_BATCH2-3.md` 与 `/workspace/realtest/TEST_SUMMARY_2026-11-10.md`）：
+平台粗览（见 `docs/history/ACCEPTANCE_BATCH2-3.md` 与 `/workspace/realtest/TEST_SUMMARY_2026-11-10.md`）：
 
 | 平台 | 结果 |
 |---|---|
@@ -127,3 +127,7 @@ Ryan：Hispanic = No（不选不愿透露）；药检 = Yes；所有犯罪 / 政
 | 8 | Motorola Solutions | Software Engineering Intern - 2027 Summer Internship | 00:32 | 自主。「无限制、任何雇主、无限期工作授权」答 No，待 Ryan 确认口径。 |
 
 stuck_fallback：触发 1 次（Tapestry），成功 1 次。retype 路径（有错误的文本框按键重输）本轮没有被触发；所有文本框读回与填写一致，没有重复输入或乱码。LLM 47 次（含所有尝试），约 $0.040，总 25.3 分钟，中位 232 秒。汇总 `e2e-2026-11-16/p1/summary.json`。
+
+## 零星记录
+
+- 2026-11-09 Wellmark（Software Engineer Internship - AI Platform Team）：薪资按 Levels.fyi 的 $21/小时填写；状态待决定，未提交。（原在 FORM_ANSWERS「记录」节）

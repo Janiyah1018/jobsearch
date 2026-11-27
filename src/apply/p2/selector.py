@@ -3,8 +3,8 @@
 Templates (Ryan's PC, read-only): E:\\求职\\简历\\Tech\\<category>\\ — the file at a category's top level is the
 template; company-named subfolders hold tailored versions. Data has two sub-templates (Data Engineer,
 General Data). SWE has two mother templates: Ryan Zhou Resume 28.pdf (Expected Jun 2028) and
-Ryan Zhou Resume.pdf (Expected Jun 2029). Tailoring rule (memory/WORKFLOW_PREFERENCES.md): template +
-small pivot by default; a tailored version only when the JD needs it (RESUME_STANDARDS.md: JD hard
+Ryan Zhou Resume.pdf (Expected Jun 2029). Tailoring rule (rules/WORKFLOW.md): template +
+small pivot by default; a tailored version only when the JD needs it (rules/RESUME.md: JD hard
 skills that Ryan has real evidence for but the template does not show).
 """
 from __future__ import annotations

@@ -53,8 +53,8 @@ pool; they do not simulate a recruiter's real score.
    template. There is no separate 2028 `.docx`; both SWE PDFs share
    `Ryan Zhou swe.docx` as the editable source (the 2029 docx). A company-tailored folder for the
    same company is reported for reuse.
-6. **needs_tailoring** — per `memory/WORKFLOW_PREFERENCES.md` (template + small pivot by default) and
-   `memory/RESUME_STANDARDS.md` (only real, evidenced skills): `True` only when the JD asks for skills
+6. **needs_tailoring** — per `rules/WORKFLOW.md` (template + small pivot by default) and
+   `rules/RESUME.md` (only real, evidenced skills): `True` only when the JD asks for skills
    that ALL_INFO has evidence for but the template text does not show (≥ 3 such gaps, or any gap with a
    low text-fit score). Never adds unevidenced skills.
 7. **Text fit** — `apply/p2/fit.py` (deterministic, offline): JD-frequency-weighted hard-skill coverage
@@ -124,7 +124,7 @@ so each SWE job is scored against the chosen mother template.
   metrics do not; they suggest ≥ 75%. Sources: Jobscan support "What exactly is being checked?"
   (jobscansupport.frontkb.com/en/articles/11537409), "How can I increase my match rate?" (…/11538497),
   jobscan.co/video-resume-match-report.
-- **Real ATS behaviour** (already in RESUME_STANDARDS.md): Greenhouse Talent Filtering = exact keyword
+- **Real ATS behaviour** (already in rules/RESUME.md): Greenhouse Talent Filtering = exact keyword
   search with AND (required) / OR (preferred); Auto-reject works on application answers; Talent
   Matching is AI-assisted but does not auto-advance or reject. So exact standard skill names matter;
   a single "ATS score" does not exist.

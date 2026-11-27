@@ -65,7 +65,7 @@ def main(argv=None) -> int:
     ap.add_argument("--grad-year-on-resume", type=int, choices=[2028, 2029])
     ap.add_argument("--all-info", default=os.environ.get("APPLY_ALL_INFO") or None,
                     help="default: $APPLY_ALL_INFO, else <project>/reference doc/all info.txt (box: /workspace/apply-demo/all_info.txt)")
-    ap.add_argument("--form-answers", default=str(Path(__file__).resolve().parents[2] / "memory" / "FORM_ANSWERS.md"))
+    ap.add_argument("--form-answers", default=str(Path(__file__).resolve().parents[2] / "rules" / "FORM_ANSWERS.md"))
     ap.add_argument("--headless", action="store_true")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

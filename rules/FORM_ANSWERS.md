@@ -1,16 +1,17 @@
 # 表单标准答案（FORM_ANSWERS）
 
-投递 agent 每次填表前必读。个人事实以 `reference doc/all info.txt` 和 `memory/WORKFLOW_PREFERENCES.md` 为准；不编造，答不了的必填项留空并标记「待决定」。
+投递 agent 每次填表前必读；**填表答案的唯一来源**（代码也把它整份读进答题模型）。个人事实以 `profile/all_info.txt` 为准；流程、状态、写表见 `rules/WORKFLOW.md`。不编造，答不了的必填项留空并标记「待决定」。新定下来的答案只改本文件。
 
 ## 资格判断
 - 只要 JD 没有明确要求 Master 或 PhD 学生，就可以投。
-- 不管 early program / junior / senior 的措辞，也不管 CPT、sponsorship 的说明。
+- 不管 early program / junior / senior 的措辞，2028 或 2029 毕业窗口都可以投；不因地点跳过。
+- 只写「不提供 sponsorship」不拦。例外（`p2/eligibility.py` 已实现）：明确排除 F-1 / CPT / OPT，或要求美国公民 / U.S. person、安全许可、ITAR、绿卡时，不投。
 
 ## 标准答案
 - 期望薪资：JD 或岗位页写了就填写的数（区间取最低值，见 all info.txt）；没写且必填时，查 Levels.fyi / Glassdoor 上该公司同类实习的中位数；查不到时 SWE/AI 填 $30/小时，Data 填 $25/小时。按表单单位换算（年薪 = 时薪 x 2080，月薪 = 时薪 x 173.3），并在日志里记下来源。
 - 驾照：没有。
 - 从哪里得知职位：Job board；没有 Job board 选项时选 Other。若 Job Board 是分组、下面只有具名招聘网站、没有 Other：不要选分组里的第一个（2026-11-12 NVIDIA 已误选 51 Job，一个中国招聘网站，提交后无法修改）。优先选 LinkedIn Jobs 或 Indeed；不要选 51 Job、104 Job Bank、Bosszhipin、MOKA 等明显不是来源的网站。Ryan 实际是通过 Simplify / GitHub internship feeds 找到岗位的，这些通常不在列表里。Workday 分页时同一 field ID 会在后续页被覆盖，提交前核对应保留每一页的来源答案，不能只留最后一页。
-- 美国工作授权（2026-11-15 Ryan 定）：所有「是否有权在美国工作」类问题一律答 Yes / 选「I am authorized ...」，包括「unrestricted employment authorization ... any employer ... unlimited duration」这种问法（Motorola 2026-11-15 被模型答成 No）。Sponsorship / 签证 / 公民身份 / CPT 是否已批准等问题不归这条，照旧如实回答。
+- 美国工作授权（2026-11-15 Ryan 定）：所有「是否有权在美国工作」类问题一律答 Yes / 选「I am authorized ...」，包括「unrestricted employment authorization ... any employer ... unlimited duration」这种问法（Motorola 2026-11-15 被模型答成 No）。Sponsorship / 签证 / 公民身份 / CPT 是否已批准等问题不归这条，照旧如实回答：现在或将来是否需要雇主签证担保 = Yes；实习能否使用 / 是否需要 CPT = Yes；是否**已经拿到**本岗位的 CPT 批准 = 按实际状态。
 - Pronouns：He/Him。
 - 名字（2026-11-14 Ryan 定）：法定名 First Name = LinFeng，Last Name = Zhou，全名 / Legal Name / 签名 = LinFeng Zhou；首选名（Preferred First Name / Preferred Name / Workday「Preferred Name」分组下的 First Name）= **Ryan**，Preferred Last Name = Zhou。「I have a preferred name」勾选。任何名字栏都不要写「LinFeng (Ryan) Zhou」。
 - 办公地点 / 可去哪些城市：多选题一律全选（勾选所有列出的地点，None / Other 除外）。只能单选或要排序时：优先 JD 本身写的工作地点，其次 Bay Area（San Francisco / SF Bay Area / San Jose / Palo Alto 等）> Chicago > New York > Pittsburgh > Los Angeles，选列表里排名最高的；有 Either / Any / 都可以 这类选项时直接选它。
@@ -47,27 +48,11 @@
 
 - 问是否年满 18 岁（18 years of age or older）：Yes（依据：出生于 2006 年，见上方 export control 答案）。
 - 出口管制（export control）问国籍 / 永久居留国家：填 "China, citizen since birth (2006); Guinea-Bissau, permanent resident since 2018"（下拉 / 选项式：国籍选 China，永久居留选 Guinea-Bissau）。问是否为禁运国家（North Korea / Syria / Iran / Cuba 等）公民、国民或居民：No。自动填写，不再放 pending。
-- 雇主 / ATS 注册账号（Workday 每家公司一个、iCIMS、Taleo 等）：邮箱用 Andrew 邮箱；密码默认用 Ryan 的共用密码（环境变量 WORKDAY_PASSWORD）。网站嫌复杂度不够时，用网站自己推荐的强密码；没有推荐就按网站列出的规则生成一个强密码。账号建好后立刻把实际使用的密码记进 tracking\公司账号.xlsx。日志和报告里不出现密码。
+- 雇主 / ATS 注册账号（Workday 每家公司一个、iCIMS、Taleo 等）：邮箱用 Andrew 邮箱；密码默认用 Ryan 的共用密码（环境变量 WORKDAY_PASSWORD）。网站嫌复杂度不够时，用网站自己推荐的强密码；没有推荐就按网站列出的规则生成一个强密码。账号建好后立刻把实际使用的密码记进 `tracking/公司账号.xlsx`（PW 列可以明文）。日志、报告、终端里不出现密码。
 
-## 提交前
-- 每个字段填完都要读回核对。不做提交前截图；只在提交成功后截确认页，存档并写进 Excel。
-- 还有待决定事项，或者没有 Ryan 的同意（在开启自动提交之前），一律不提交。
-
-## Excel 记录
-- 更新 `tracking\tech投递2027.xlsx` 和 `tracking\公司账号.xlsx` 时，必须在 Ryan 的电脑上直接改正在用的那两个文件（用本仓库的 `apply.tracker_write` / `apply.accounts.append_account`，在电脑上对着直播路径跑）。不要把 Excel 拷到 VM 改完再传回去，也不要用一份 `.new.xlsx` 整文件覆盖。
-- 不要做任何备份：不要 `.bak`、`*.backup-*.xlsx`，也不要 `tracking\backups` 文件夹。写完读回核对。
-- `公司账号.xlsx` 的密码列（PW）不出现在日志、报告或终端输出里。
-
-## 状态
-- 已提交：雇主页面有明确的成功确认；截图并写入 tech投递2027.xlsx。
-- 待决定（pending）：表已填好，但需要 Ryan 决定（AI 题、薪资、答不了的题、要不要提交）。
-- 未提交：提交失败，或决定不投。被反爬拦截（DataDome / Cloudflare 等，状态 BLOCKED）或弹出验证码拼图（CAPTCHA）时也记未提交，写明原因；点过 Submit 之后不自动重试。
-
-## 维护
-新定下来的常见问题答案，同时更新本文件和 Grok Bot 里的「Job application form answers」skill。
-
-## 记录
-- 2026-11-09 Wellmark（Software Engineer Internship - AI Platform Team）：薪资按 Levels.fyi 的 $21/小时填写；状态为待决定，未提交。
+## 其他
+- 雇主在 JD / 表单里埋的 canary 词（例如 "Marigold"）不得出现在任何答案里。
+- 每个字段填完读回核对；提交、状态、截图、写 Excel 的规则见 `rules/WORKFLOW.md`。
 
 ## 敏感信息题（Ryan，2026-11-14）
 - 「Are you Hispanic or Latino?」：No（不是西语裔）。不要选「不愿透露」。种族仍按 Asian。

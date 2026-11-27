@@ -7,6 +7,7 @@
 /runs/
 /archive/
 /inbox/
+/local-secrets/
 /outbox/
 /scraper/state/
 # ---- machine-local config & secrets ----

@@ -554,7 +554,7 @@ def build_context(resume: str, role_category: str, all_info: Optional[str] = Non
                   salary_hint: Optional[dict] = None, jd_pay: Optional[dict] = None, job_context: str = "",
                   grad_year_on_resume: Optional[int] = None) -> Context:
     all_info_path = Path(all_info or os.environ.get("APPLY_ALL_INFO") or ROOT / "reference doc" / "all info.txt")
-    fa_path = Path(form_answers or ROOT / "memory" / "FORM_ANSWERS.md")
+    fa_path = Path(form_answers or ROOT / "rules" / "FORM_ANSWERS.md")
     year = rules.effective_grad_year(grad_year_on_resume, resume)
     return Context(all_info=all_info_path.read_text(encoding="utf-8"), form_answers=fa_path.read_text(encoding="utf-8"),
                    resume_text=extract_resume_text(resume), role_category=role_category.upper(),

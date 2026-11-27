@@ -1,6 +1,6 @@
 # 卡住岗位排查手册（RUNBOOK_STUCK_JOB）
 
-适用于任何接手的编码 agent（Grok Bot、Claude Code、Codex）：P1 某个岗位结果是 `PENDING`（待决定）或 `FAILED` / `LOGIN_REQUIRED` / `CAPTCHA` / `UNCONFIRMED`（未提交）时，按下面顺序做。开始前先读 `AGENTS.md`（站立规则）和 `memory/FORM_ANSWERS.md`（标准答案）。时间一律写 America/New_York（ET）。
+适用于任何接手的编码 agent（Grok Bot、Claude Code、Codex）：P1 某个岗位结果是 `PENDING`（待决定）或 `FAILED` / `LOGIN_REQUIRED` / `CAPTCHA` / `UNCONFIRMED`（未提交）时，按下面顺序做。开始前先读 `AGENTS.md`（站立规则）和 `rules/FORM_ANSWERS.md`（标准答案）。时间一律写 America/New_York（ET）。
 
 ## 0. 硬规则（任何一步都不能破）
 
@@ -10,7 +10,7 @@
 4. **交给 Ryan、不代答的东西**：验证码（图片/勾选框，一律不尝试）；「是否用 AI 填写本申请」；all info / FORM_ANSWERS 没覆盖的必答题（新题、需要个人事实或态度的题）；求职信、成绩单、SSN、出生日期、WOTC 问卷。绝不编造、绝不替他回答。邮件验证码可以自动从 Gmail 读。
 5. **密钥**：永远不要打印、记录、写入共用密码（box：`/home/box/.secrets/apply-v2/workday-password.txt`）或 `DEEPSEEK_API_KEY` 的值。只写路径 / 变量名。`公司账号.xlsx` 的 PW 列也不输出。
 6. **旧项目** `E:\自动投递工作` 只读，永远不碰。
-7. **Excel**：只在 Ryan 电脑上原地改 `E:\自动投递工作流v2\tracking\tech投递2027.xlsx` / `公司账号.xlsx`，不拷贝、不备份（无 `.bak`），写完读回核对；tracker 只写**已提交**（状态 `Applied`），N 列是相对路径 `../resumes/Tech/<Dir>/<Company>/<Job title> - <job id>/Ryan%20Zhou%20Resume.pdf`。细节见 `SYNC_README.md`。
+7. **Excel**：只写**已提交**（状态 `Applied`）；写入方式、列和链接规则见 `rules/WORKFLOW.md` §6。
 8. **同步代码到电脑**：原地覆盖、SHA256 核对、不留 `.bak`、不同步 tests；暂存在 `C:\Users\HUAWEI\AppData\Local\Temp`，`Copy-Item -Force` 后删暂存。
 
 ## 1. 证据在哪里
@@ -55,7 +55,7 @@
 
 ## 4. 怎么修：规则还是代码
 
-- **答案口径**（某类题该怎么答）→ `memory/FORM_ANSWERS.md` + `src/apply/rules.py`（识别题目的正则 / 取值）+ `answer_planner._standing_answers` 或 `enforce`（强制执行）。只靠提示词不算修好。
+- **答案口径**（某类题该怎么答）→ `rules/FORM_ANSWERS.md` + `src/apply/rules.py`（识别题目的正则 / 取值）+ `answer_planner._standing_answers` 或 `enforce`（强制执行）。只靠提示词不算修好。
 - **控件 / 平台行为**（点不到、chip 读不出、翻页慢、账号页）→ `src/apply/workday.py`（或 `form_filler.py` / `runner.py`）。要通用，不要按公司名写分支。
 - **门禁误判** → `src/apply/final_gate.py`，但只能让「确实已经填好」的情况通过（例：换了 key 的重填、页面已翻走的迟到失败），不能放宽成忽略失败。
 - 每个修复都要加测试：纯规则放 `tests/unit/test_*.py`；Workday 控件行为在 `tests/unit/mock_forms/workday_mock.html` 加一个查询参数开关，再在 `test_workday*.py` 用 `_run(tmp_path, "&开关=1")` 跑。
@@ -81,7 +81,7 @@ Workday 某一步正常重试（`MAX_RETRIES=3`）后仍翻不过去时，`stuck
    ```
    常用 kind：`rerun`（直接重跑）、`code_fix_rerun`、`diagnose_rule_fix_rerun`、`ryan_answer_rerun`、`manual_fix`。
 2. `docs/TRIAL_LOG.md`：岗位、平台、结果、提交时间（ET）、接手原因。
-3. `docs/KNOWN_ISSUES.md`：新问题（现象、证据路径、是否已修 + 提交号）。`docs/PROGRESS.md`：做到哪一步、待同步文件清单。
+3. `docs/KNOWN_ISSUES.md`：新问题（现象、证据路径、是否已修 + 提交号）。`HANDOFF.md`：做到哪一步。
 4. 已提交的岗位：确认截图归档，按第 0 条第 7 点写 Excel；新账号写 `公司账号.xlsx`。
 
 ## 7. 在 Ryan 电脑上运行（Claude Code / Codex 用）

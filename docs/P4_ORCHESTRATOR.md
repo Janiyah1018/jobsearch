@@ -1,7 +1,7 @@
 # P4 orchestrator (`apply.orchestrate`)
 
 For any coding agent (Grok Bot, Claude Code, Codex) and for the dashboard Claude will build on top. Read `AGENTS.md`,
-`memory/FORM_ANSWERS.md` and `docs/RUNBOOK_STUCK_JOB.md` first. Every rule there still holds. Times are ET.
+`rules/FORM_ANSWERS.md`, `rules/WORKFLOW.md` and `docs/RUNBOOK_STUCK_JOB.md` first. Every rule there still holds. Times are ET.
 
 ## 1. Design (brief)
 
