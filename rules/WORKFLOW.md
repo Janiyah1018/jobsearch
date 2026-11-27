@@ -51,7 +51,7 @@
 - **真相**：Ryan Mac 上的 `tracking/tech投递2027.xlsx`（Ryan 会手改）。agent 读写 `state/applications.jsonl` 工作副本；两边各有变更日志，同步时合并，冲突时 Ryan 手改的赢并报告给他。
 - **写入方式**：只由同步命令在 Mac 上原地改那份文件，写完读回核对；写前查 `~$` 锁文件，Excel 开着就不写。不在 Mac 的数据目录里放 `.bak` / 备份；写前的历史快照只留在运行环境。
 - **列**（表头第 5 行）：D Company、E link、F Title、G App day、H due、**I jd**、J email、L status、M other info、N Resume PDF、O Resume Word、P Submission Screenshot、Q Application Link。
-- N / O / P / I 是相对 `tracking/` 的超链接，指向 `../applications/<年>/<文件夹>/<文件>`（正斜杠，空格写 `%20`）。I 列链接到该申请的 `jd.txt`。
+- N / O / P / I 是相对 `tracking/` 的超链接，指向 `../applications/<年>/<文件夹>/<文件>`（正斜杠，空格写 `%20`）。I 列放该申请 `jd.txt` 的相对链接，不放 JD 全文（Ryan 2026-11-27）。
 - **账号表** `tracking/公司账号.xlsx`（D Company、E Email、F PW）：注册成功的账号立刻记进去。**PW 列可以是明文**（Ryan 2026-11-27 确认）；但密码永不出现在日志、报告、聊天或终端输出里。
 - ATS 账号邮箱用 `ryanzhou@andrew.cmu.edu`，已有账号复用。共用密码只从环境变量 `WORKDAY_PASSWORD`（或 `APPLY_WORKDAY_PASSWORD_FILE`）读；网站拒绝时用网站推荐的或按其规则生成的强密码，并记入账号表。
 

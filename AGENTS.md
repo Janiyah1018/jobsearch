@@ -19,7 +19,7 @@
 | 流程：提交、防重、状态、归档、JD、写表、账号、隐私 | `rules/WORKFLOW.md` | P4、mail_sync、同步命令、所有 agent |
 | 简历撰写 / 定制 / 评审 | `rules/RESUME.md` | P3（待建）、改简历的 agent |
 | cold email、cover letter | `rules/WRITING.md` | 写作时 |
-| 个人事实 | `profile/all_info.txt`（不进 git） | P1、P2、P3 |
+| 个人事实：身份、教育、实习经历、项目、技能、故事与动机 | `profile/all_info.txt`（不进 git；Ryan 的经历只在这里维护，简历和表单从这里取，不另建记忆文件） | P1、P2、P3、写作 |
 | 简历母版清单 | `config/templates.json` | P2、P4 |
 | 岗位来源 | `scraper/config/sources.json` | 抓取器 |
 | 本机路径、模型、密钥位置 | `config/local.toml`（不进 git；模板 `local.toml.example`）+ 环境变量 | 所有代码 |

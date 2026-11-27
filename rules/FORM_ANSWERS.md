@@ -5,10 +5,10 @@
 ## 资格判断
 - 只要 JD 没有明确要求 Master 或 PhD 学生，就可以投。
 - 不管 early program / junior / senior 的措辞，2028 或 2029 毕业窗口都可以投；不因地点跳过。
-- 只写「不提供 sponsorship」不拦。例外（`p2/eligibility.py` 已实现）：明确排除 F-1 / CPT / OPT，或要求美国公民 / U.S. person、安全许可、ITAR、绿卡时，不投。
+- 只写「不提供 sponsorship」不拦。例外（`p2/eligibility.py` 已实现）：明确排除 F-1 / CPT / OPT，或要求美国公民 / U.S. person、安全许可、ITAR、绿卡时，不投。（Ryan 2026-11-27 确认）
 
 ## 标准答案
-- 期望薪资：JD 或岗位页写了就填写的数（区间取最低值，见 all info.txt）；没写且必填时，查 Levels.fyi / Glassdoor 上该公司同类实习的中位数；查不到时 SWE/AI 填 $30/小时，Data 填 $25/小时。按表单单位换算（年薪 = 时薪 x 2080，月薪 = 时薪 x 173.3），并在日志里记下来源。
+- 期望薪资：JD 或岗位页写了就填写的数（区间取最低值，见 all info.txt）；没写且必填时，查 Levels.fyi / Glassdoor 上该公司同类实习的中位数；查不到时 SWE/AI 填 $30/小时，Data 填 $25/小时（Ryan 2026-11-27 再确认：不转待决定）。按表单单位换算（年薪 = 时薪 x 2080，月薪 = 时薪 x 173.3），并在日志里记下来源。
 - 驾照：没有。
 - 从哪里得知职位：Job board；没有 Job board 选项时选 Other。若 Job Board 是分组、下面只有具名招聘网站、没有 Other：不要选分组里的第一个（2026-11-12 NVIDIA 已误选 51 Job，一个中国招聘网站，提交后无法修改）。优先选 LinkedIn Jobs 或 Indeed；不要选 51 Job、104 Job Bank、Bosszhipin、MOKA 等明显不是来源的网站。Ryan 实际是通过 Simplify / GitHub internship feeds 找到岗位的，这些通常不在列表里。Workday 分页时同一 field ID 会在后续页被覆盖，提交前核对应保留每一页的来源答案，不能只留最后一页。
 - 美国工作授权（2026-11-15 Ryan 定）：所有「是否有权在美国工作」类问题一律答 Yes / 选「I am authorized ...」，包括「unrestricted employment authorization ... any employer ... unlimited duration」这种问法（Motorola 2026-11-15 被模型答成 No）。Sponsorship / 签证 / 公民身份 / CPT 是否已批准等问题不归这条，照旧如实回答：现在或将来是否需要雇主签证担保 = Yes；实习能否使用 / 是否需要 CPT = Yes；是否**已经拿到**本岗位的 CPT 批准 = 按实际状态。

@@ -24,17 +24,18 @@
 - `公司账号.xlsx` 的 PW 列可以明文；仍不得打印 / 写日志。删除了旧「密码不放明文 Excel」。
 - 年级跟简历模板：2028 → Junior，2029 → Sophomore（FORM_ANSWERS）。删除了旧「当前实际年级为 sophomore」。
 - 账号表第 7 行 futu 邮箱 `gamil` → `gmail`（暂存副本已改；PC 原件未改）。
+- 追踪表 I 列放 `jd.txt` 的相对链接（不放全文）（Ryan 2026-11-27 t11）。
+- 资格：明确排除 F-1/CPT/OPT，或要求公民 / U.S. person / 安全许可 / ITAR / 绿卡 → 不投；只写「不提供 sponsorship」不拦（Ryan 2026-11-27 确认，已在 FORM_ANSWERS）。
+- 薪资：JD 有数字用 JD（区间取最低）；没有就 Levels.fyi / Glassdoor 中位数，再没有 SWE/AI $30/h、Data $25/h，不再转待决定（Ryan 2026-11-27 确认，FORM_ANSWERS；`profile/all_info.txt` 的旧薪资句已同步改）。
+- 个人事实（身份、教育、经历、项目、技能、故事）只在 `profile/all_info.txt` 维护；2026-11-27 已去掉其中与 rules/ 冲突的旧规则（年级、薪资、流程条目）。
 - Censys 未匹配简历、追踪表第 15 行空公司名：不处理。
 - `E:\求职` 剩余内容（consulting、工作记录、简历\Consulting、旧 xlsx）已拷进 `inbox/qiuzhi-2026-11/`（SHA 清单 `inbox/qiuzhi-2026-11.MANIFEST.tsv`）；`密码.xlsx` 在 `local-secrets/`。待整合。
 
 ## 待 Ryan 决定
 
 1. `resumes/templates/SWE-2028/Ryan Zhou swe.docx` 是推断的（v2 里和 2028 PDF 放在一起的旧 docx），需确认。
-2. 追踪表 I 列放 `jd.txt` 的链接（默认），还是 JD 全文？（单元格上限 32767 字，长 JD 会截断）
-3. 资格判断：FORM_ANSWERS 原写「不管 CPT、sponsorship 的说明」，但 `p2/eligibility.py` 和旧 WORKFLOW_PREFERENCES 对「明确排除 F-1/CPT/OPT、要求公民/许可/ITAR/绿卡」判不投。现按代码写进 FORM_ANSWERS，请确认。
-4. 薪资：旧 WORKFLOW_PREFERENCES「JD 没公布且只能填数字 → 待处理」已被 FORM_ANSWERS「Levels.fyi → 默认 $30/$25」取代（按 FORM 为准），确认即可。
-5. 第 53（Vestwell）、54（Cloudflare）行 P 列在 PC 上本来就没有截图，现在链接指向该申请文件夹。
-6. 定时运行时间（旧 11:00 / 23:00 已作废）。
+2. 第 53（Vestwell）、54（Cloudflare）行 P 列在 PC 上本来就没有截图，现在链接指向该申请文件夹。
+3. 定时运行时间（旧 11:00 / 23:00 已作废）。
 
 ## TODO（按顺序）
 
