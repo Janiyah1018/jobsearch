@@ -22,7 +22,7 @@
 | 个人事实：身份、教育、实习经历、项目、技能、故事与动机 | `profile/all_info.txt`（不进 git；Ryan 的经历只在这里维护，简历和表单从这里取，不另建记忆文件） | P1、P2、P3、写作 |
 | 简历母版清单 | `config/templates.json` | P2、P4 |
 | 岗位来源 | `scraper/config/sources.json` | 抓取器 |
-| 本机路径、模型、密钥位置 | `config/local.toml`（不进 git；模板 `local.toml.example`）+ 环境变量 | 所有代码 |
+| 本机路径、模型、密钥位置 | `config/settings.toml`（默认，相对路径）< `config/local.toml`（不进 git；模板 `local.toml.example`）< 环境变量；代码只经 `src/apply/config.py` 取，`bin/apply config` 查看 | 所有代码 |
 | 设计 | `docs/P2_DESIGN.md`、`docs/P4_ORCHESTRATOR.md`、`docs/EMAIL_STATUS_SYNC_DESIGN.md` | 改代码时 |
 | 排障 / 平台经验 | `docs/RUNBOOK_STUCK_JOB.md`、`docs/platforms/{workday,greenhouse,ashby}.md` | 卡住时 |
 | 问题与试跑记录 | `docs/KNOWN_ISSUES.md`、`docs/TRIAL_LOG.md` | 改代码 / 复盘时 |
@@ -55,13 +55,13 @@
 
 ## 可迁移约定
 
-- 只用相对 repo 根的路径。机器相关的东西（数据根、密钥位置、浏览器配置、显示器、模型）只放 `config/local.toml` 和环境变量。
-- 每个操作都能用一条命令跑（`python -m apply.<模块>`；统一 CLI 见 HANDOFF TODO）。定时任务只写「跑这条命令，把结果发给 Ryan」，可由任何 agent 的 routine 或 Mac 的 launchd 触发。
+- 只用相对 repo 根的路径。机器相关的东西（数据根、密钥位置、浏览器配置、显示器、模型）只放 `config/local.toml` 和环境变量。代码里不许再写死路径，一律 `config.path("<键>")` / `config.secret_file("<键>")`。
+- 每个操作都能用一条命令跑：`bin/apply <命令>`（= `PYTHONPATH=src python -m apply <命令>`；`bin/apply help` 列出 run / runs / excel-done / job / fill / p2 / mail-sync / snapshot / excel-write / metrics / wd-peek / config）。定时任务只写「跑这条命令，把结果发给 Ryan」，可由任何 agent 的 routine 或 Mac 的 launchd 触发。
 - 大模型调用走 `answer_planner` 的后端层，换模型只改配置。
 - 密钥不进 repo、不打印、不写日志；各环境自己放，repo 只写需要哪些变量。
 
 ## 后端模型
 
-答题模型默认 DeepSeek **`deepseek-flash`**（`answer_planner.OpenAIJSONClient`，OpenAI 兼容接口，`base_url=https://api.deepseek.com`，密钥环境变量 `DEEPSEEK_API_KEY`，可用 `DEEPSEEK_MODEL` 覆盖）。密钥不在聊天、日志或仓库里出现。`APPLY_LLM_BACKEND=openai` 切回 OpenAI `gpt-5.4`（`OPENAI_API_KEY` / `OPENAI_MODEL`）。每岗位的 tokens 与估算费用写在运行目录的 `metrics.json`（`src/apply/metrics.py`，按 DeepSeek 官方价格页 2026-11-14 的 deepseek-flash 价格，区分高峰/非高峰），汇总用 `python -m apply.metrics_summary <runs_root>`。
+答题模型默认 DeepSeek **`deepseek-flash`**（`answer_planner.OpenAIJSONClient`，OpenAI 兼容接口；后端、模型、base_url 在 config `[llm]`，密钥用环境变量 `DEEPSEEK_API_KEY` 或 `[secrets] deepseek_key_file` 指向的文件，`DEEPSEEK_MODEL` 可覆盖模型）。密钥不在聊天、日志或仓库里出现。`APPLY_LLM_BACKEND=openai` 切回 OpenAI `gpt-5.4`（`OPENAI_API_KEY` / `OPENAI_MODEL`）。每岗位的 tokens 与估算费用写在运行目录的 `metrics.json`（`src/apply/metrics.py`，按 DeepSeek 官方价格页 2026-11-14 的 deepseek-flash 价格，区分高峰/非高峰），汇总用 `python -m apply.metrics_summary <runs_root>`。
 
-注意：`docs/` 里仍有旧 Windows 路径（`E:\自动投递工作流v2\...`）和 box 路径（`/workspace/...`），是迁移前的写法；以本文件为准，逐步更新（见 HANDOFF）。
+注意：代码和现行文档已不含机器路径（2026-11-27）。`docs/TRIAL_LOG.md`、`docs/KNOWN_ISSUES.md`、`docs/history/` 里的 `E:\` / `/workspace/...` 是历史记录，不是现行路径。

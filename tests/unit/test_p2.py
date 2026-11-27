@@ -221,10 +221,10 @@ def test_prefilter_drops_same_posting(monkeypatch):
 
 def test_swe_template_year():
     pdf, _, year, why, key = selector.choose_template("SWE", "SWE Intern", "Sophomore program for the class of 2029.")
-    assert year == 2029 and key == "SWE_2029" and pdf.endswith(r"\SWE\Ryan Zhou Resume.pdf")
+    assert year == 2029 and key == "SWE_2029" and pdf.replace("\\", "/").endswith("SWE-2029/Ryan Zhou Resume.pdf")
     assert "sophomore" in why.lower() or "2029" in why
     pdf, _, year, why, key = selector.choose_template("SWE", "SWE Intern", "Open to juniors graduating in 2028.")
-    assert year == 2028 and key == "SWE_2028" and pdf.endswith(r"\SWE\Ryan Zhou Resume 28.pdf")
+    assert year == 2028 and key == "SWE_2028" and pdf.replace("\\", "/").endswith("SWE-2028/Ryan Zhou Resume.pdf")
     _, _, year, why, key = selector.choose_template("SWE", "SWE Intern", "Summer 2027 internship, no class year stated.")
     assert year == 2028 and key == "SWE_2028" and "unspecified" in why
     # both 2028 and sophomore / 2029 mentioned -> 2029 (matches scoring preference)
@@ -233,7 +233,7 @@ def test_swe_template_year():
     assert year == 2029 and key == "SWE_2029"
     # other directions only have the 2028 template, even if the JD allows sophomores
     pdf, _, year, why, key = selector.choose_template("AI", "ML Intern", "Sophomore program for the class of 2029.")
-    assert year == 2028 and key == "AI" and pdf.endswith(r"\AI\Ryan Zhou Resume.pdf")
+    assert year == 2028 and key == "AI" and pdf.replace("\\", "/").endswith("templates/AI/Ryan Zhou Resume.pdf")
 
 
 def test_non_summer_location_rule():

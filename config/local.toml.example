@@ -1,20 +1,20 @@
-# Copy to config/local.toml on each machine (not committed). Paths may be relative to the repo root.
-[paths]
-data_root = "."                     # tracking/, applications/, resumes/, profile/, state/, runs/ live here
-runs_dir = "runs"
-browser_profile = "~/.apply-v2-profile"   # dedicated Chrome profile, never Ryan's daily profile
-display = ":2"                      # Linux VM only
+# Copy to config/local.toml on each machine (untracked). Only put what differs from config/settings.toml here.
+# Any key can also be set by env: APPLY_<SECTION>_<KEY> (e.g. APPLY_PATHS_DATA_ROOT) or the legacy names in
+# src/apply/config.py ENV_ALIASES. Check the result with:  python -m apply config
 
-[secrets]  # where to read secrets from; values never go in this file
-secrets_dir = "~/.secrets/apply-v2"
-workday_password_file = "~/.secrets/apply-v2/workday-password.txt"   # or env WORKDAY_PASSWORD
-gmail_token_file = "~/.secrets/apply-v2/gmail-token.json"            # or env APPLY_GMAIL_TOKEN_FILE (read-only scope)
-# env DEEPSEEK_API_KEY / OPENAI_API_KEY
+# --- Ryan's Mac: nothing needed; the defaults (relative to the repo) just work. ---
 
-[llm]
-backend = "deepseek"                # deepseek | openai  (env APPLY_LLM_BACKEND)
-model = "deepseek-flash"            # env DEEPSEEK_MODEL / OPENAI_MODEL
+# --- cloud VM (e.g. Grok Bot box) ---
+# [secrets]
+# dir = "/home/box/.secrets/apply-v2"
+# [browser]
+# profile_dir = "/home/box/.apply-v2-profile"
+# display = ":2"
 
-[run]
-headless = false
-job_timeout_s = 2400
+# --- data kept outside the repo checkout ---
+# [paths]
+# data_root = "~/Documents/work-repo/JobSearch"
+# legacy_ledger_roots = ["/old/run/dir"]          # only if old trial runs must still count for dedupe
+
+# [llm]
+# backend = "openai"

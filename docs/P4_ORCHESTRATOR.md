@@ -5,7 +5,7 @@ For any coding agent (Grok Bot, Claude Code, Codex) and for the dashboard Claude
 
 ## 1. Design (brief)
 
-One CLI command chains the steps that trials 3/4 ran by hand (`/workspace/realtest/e2e-2026-11-15`, `-16`):
+One CLI command chains the steps that trials 3/4 ran by hand (old box dirs `e2e-2026-11-15`, `-16`):
 
 | # | Phase | What | Reuses |
 |---|---|---|---|
@@ -14,14 +14,16 @@ One CLI command chains the steps that trials 3/4 ran by hand (`/workspace/realte
 | 3 | `select` | Walk P2's ranked list until `--n` are picked. Skip (with a reason): platform not in `--platforms`; duplicate (ledger, below); same company+title already picked; company already at 2 applications in 90 days (tracker + snapshot + this run); blocking review flags `visa / season / seniority / PM / location` (regexes from `make_list.py`; `--allow-flags` relaxes; `onsite` and `p2:` flags are informational); missing resume template. | `make_list.py` review |
 | 4 | `p1` | Per job, sequentially, a **subprocess** `python -m apply.job_runner` (DeepSeek `deepseek-flash`, `stuck_fallback` built in, `SubmitGuard` the only Submit path, refuses on `submit.attempted` or a tracker duplicate). `--submit` adds `--submit`; `--fill-only` stops before Submit; dry run skips this phase. Workday jobs are skipped during Sat 02:00–05:00 ET maintenance. Timeout 40 min/job. | `run_job.py`, `run_batch.sh` |
 | 5 | archive | Submitted jobs: resume copy + confirmation screenshot (or `run/receipt-email.txt`) into `pc_stage/archive/{resumes,runs}/…`, mirroring the PC project, and a tracker row with relative N/P links. | `collect_batch.py` |
-| 6 | `excel` | Submit mode only. On the PC (live tracker path exists) → `apply.p4_excel.write_stage` writes both workbooks in place (dedupe, read back, refreshes the mail_sync snapshot). On the box → **staged** in `pc_stage/` with `next_step`; the agent finishes it when the PC is online (§5). | `pc_stage/excel_append_t4.py`, `tracker_write`, `accounts.append_account` |
+| 6 | `excel` | Submit mode only. Where config `tracking.live_excel_write = true` and the tracker exists → `apply.p4_excel.write_stage` writes both workbooks in place (dedupe, read back, refreshes the mail_sync snapshot). Everywhere else (the default) → **staged** in `pc_stage/` with `next_step` (§5; the Mac sync command replaces this, see HANDOFF). | `pc_stage/excel_append_t4.py`, `tracker_write`, `accounts.append_account` |
 | 7 | summary | `run.json`, `jobs.json`, `summary.md`, one line appended to `runs/p4/index.jsonl`. | `metrics_summary` |
 
-**Never apply twice — the ledger** (`orchestrate.Ledger`): tracker xlsx (`--tracker`; the live file on the PC, else the newest
-`/workspace/realtest/e2e-*/tracker_snapshot.xlsx`) + the mail_sync snapshot `runs/mail_sync/tracker_rows.json` (fresher when
-the PC is offline), matched by url key / job id / company+title; plus every earlier `job.json` that was a submit run or
-has `run/submit.attempted` (UNCONFIRMED stays blocked forever) and every `exclude_urls.txt` under the ledger roots
-(`/workspace/realtest`, `runs/`). Fill/plan runs do not block a later submit. A job that ended pending/failed in a submit
+**Never apply twice — the ledger** (`orchestrate.Ledger`): tracker xlsx (`--tracker`, config `paths.tracker` =
+`tracking/tech投递2027.xlsx` when present) + the mail_sync snapshot `runs/mail_sync/tracker_rows.json`, matched by url key /
+job id / company+title; plus **`state/attempts.jsonl`** (`--attempts`, config `paths.attempts`; every `exclude_list` /
+`submit_attempted` record; a submit run appends one `submit_attempted` line per job that clicked Submit or ended
+submitted/unconfirmed — UNCONFIRMED stays blocked forever); plus every earlier `job.json` under `runs/p4/` that was a submit
+run or has `run/submit.attempted`, and `exclude_urls.txt` / `job.json` under any `paths.legacy_ledger_roots` (empty by default;
+the old box trial dirs were backfilled into attempts.jsonl on 2026-11-27). Fill/plan runs do not block a later submit. A job that ended pending/failed in a submit
 run is blocked from future automatic runs too; after Ryan answers, rerun it by hand per the runbook (§5 there).
 
 One run at a time: `runs/p4/.lock` (one browser session). A stale lock from a killed run must be deleted by hand.
@@ -29,7 +31,7 @@ One run at a time: `runs/p4/.lock` (one browser session). A stale lock from a ki
 ## 2. CLI
 
 ```bash
-cd /workspace/apply-v2 && PYTHONPATH=src .venv/bin/python -m apply.orchestrate [run] [options]
+bin/apply run [options]          # = PYTHONPATH=src .venv/bin/python -m apply run  (= -m apply.orchestrate run)
 ```
 
 | Option | Default | Meaning |
@@ -41,15 +43,16 @@ cd /workspace/apply-v2 && PYTHONPATH=src .venv/bin/python -m apply.orchestrate [
 | `--p2-top` / `--max-fetch` | 40 / 450 | P2 ranked list size / JD fetch cap |
 | `--feeds` | – | reuse a `feed_jobs.json` instead of scraping |
 | `--allow-flags` | – | review-flag kinds not to skip on (e.g. `season`) |
-| `--run-root` | `runs/p4` (`APPLY_P4_RUN_ROOT`) | where run dirs and `index.jsonl` live |
-| `--scraper-root` | `APPLY_SCRAPER_ROOT`, else the repo if it has `src/workflow.py`, else `/workspace/realtest/scraper` | |
-| `--templates-dir` | `APPLY_TEMPLATES_DIR`, else `/workspace/realtest/p2/templates` | needs `templates.json` + the PDFs (`AI/`, `SWE/…28.pdf`, `GeneralData/`, `DataEngineer/`); on the PC P2's `template_pdf` (E:\求职\简历\Tech\…) is used when it exists |
-| `--all-info` | `APPLY_ALL_INFO`, else `<repo>/reference doc/all info.txt`, else `/workspace/apply-demo/all_info.txt` | |
-| `--tracker` / `--snapshot` | see ledger | read only |
-| `--ledger-root` (repeatable) | `/workspace/realtest`, `runs/` | |
+| `--run-root` | config `paths.p4_runs` = `runs/p4` (`APPLY_P4_RUN_ROOT`) | where run dirs and `index.jsonl` live |
+| `--scraper-root` | config `paths.scraper_root` = `scraper/` (`APPLY_SCRAPER_ROOT`) | |
+| `--templates-dir` | – (legacy) | only for an old hand-made `templates.json` of texts; by default templates come from `config/templates.json` (PDFs in `resumes/templates/<key>/`) and P2's text is extracted from the PDFs into `runs/cache/template_text/` |
+| `--all-info` | config `paths.all_info` = `profile/all_info.txt` (`APPLY_ALL_INFO`) | |
+| `--attempts` | config `paths.attempts` = `state/attempts.jsonl` | dedupe ledger, read + append |
+| `--tracker` / `--snapshot` | config `paths.tracker` / `paths.tracker_snapshot` | read only |
+| `--ledger-root` (repeatable) | config `paths.legacy_ledger_roots` (empty) | extra old run dirs to scan |
 | `--headless`, `--job-timeout`, `--ignore-maintenance`, `--stage-only` | | `--stage-only`: never write live Excel even on the PC |
 
-Other commands: `python -m apply.orchestrate list` (prints `index.jsonl`); `python -m apply.orchestrate excel-done <run_id>
+Other commands: `bin/apply runs` (prints `index.jsonl`); `bin/apply excel-done <run_id>
 --tracker-rows 123-127 [--account-rows 42-43] [--snapshot-refreshed]` (records a staged write that finished on the PC).
 
 Exit codes: 0 ok, 1 error (run.json `status=error`, `error`), 2 refused (lock held). Stdout ends with
@@ -139,7 +142,7 @@ Never rewritten; the latest state of a run is its `run.json`.
 Nothing written by P4 contains the Workday password, a generated account password, `DEEPSEEK_API_KEY`, or the PW column.
 `account_rows.json` only says where a password lives (`shared` or a 0600 file under `~/.secrets/apply-v2/pending_accounts`).
 
-## 5. Finishing a staged Excel write (PC online)
+## 5. Finishing a staged Excel write (legacy PC flow; to be replaced by the Mac sync command — HANDOFF TODO)
 
 1. Box: `python -m apply.p4_excel make-secrets <run>/pc_stage /tmp/p4_secrets.json` only if `account_rows.json` has a non-shared account.
 2. Copy `<run>/pc_stage` (and the secrets file) to `C:\Users\HUAWEI\AppData\Local\Temp\<run_id>` on the PC.

@@ -1,7 +1,11 @@
 {
- "_note": "Template of record = E:\\求职\\简历\\Tech (PC, copied 2026-11-27). Paths relative to repo root.",
+ "_note": "Single definition of the resume mother templates (P2 selector, P4, P1 grad-year inference). Paths relative to paths.data_root. `p2_key` = the key P2 selector returns; `direction` = selector direction; `role_category` = P1 --role-category; `tailored_family` = folder under resumes/tailored/. Template of record copied from Ryan's PC E:/求职/简历/Tech on 2026-11-27 (`source`, history only). P2 template text is extracted from the PDF automatically (apply.templates), no hand-written text files.",
  "templates": {
   "AI": {
+   "p2_key": "AI",
+   "direction": "AI",
+   "role_category": "AI",
+   "tailored_family": "AI",
    "pdf": "resumes/templates/AI/Ryan Zhou Resume.pdf",
    "pdf_sha256": "2e60adb0d5c7a2775d53c96b7fad28eefa9d3d2d4ad35e5a0ba4052946da8b79",
    "graduation": "2028-05",
@@ -10,6 +14,10 @@
    "docx": "resumes/templates/AI/Ryan Zhou AI.docx"
   },
   "SWE-2028": {
+   "p2_key": "SWE_2028",
+   "direction": "SWE",
+   "role_category": "SWE",
+   "tailored_family": "SWE",
    "pdf": "resumes/templates/SWE-2028/Ryan Zhou Resume.pdf",
    "pdf_sha256": "d19f22a44b67dfadcb5037c2f37e5e782d8296d07ad72adbb6fc63ae3cd18642",
    "graduation": "2028-05",
@@ -19,6 +27,10 @@
    "docx_note": "INFERRED: v2 copy (2026-11-02) next to the 2028 PDF; Ryan to confirm"
   },
   "SWE-2029": {
+   "p2_key": "SWE_2029",
+   "direction": "SWE",
+   "role_category": "SWE",
+   "tailored_family": "SWE",
    "pdf": "resumes/templates/SWE-2029/Ryan Zhou Resume.pdf",
    "pdf_sha256": "09c4a30b90a6812c263f7283f21da625c0926d7e152312d40d10b525a2454d18",
    "graduation": "2029-06",
@@ -27,6 +39,10 @@
    "docx": "resumes/templates/SWE-2029/Ryan Zhou swe.docx"
   },
   "DataEngineer": {
+   "p2_key": "Data Engineer",
+   "direction": "Data Engineer",
+   "role_category": "DATA",
+   "tailored_family": "DataEngineer",
    "pdf": "resumes/templates/DataEngineer/Ryan Zhou Resume.pdf",
    "pdf_sha256": "b982a424adad62791fc5423b815d5aa959e943bf49752aad375c8afb84d4cd16",
    "graduation": "2028-05",
@@ -35,6 +51,10 @@
    "docx": "resumes/templates/DataEngineer/Ryan Zhou Data Engineer.docx"
   },
   "GeneralData": {
+   "p2_key": "General Data",
+   "direction": "General Data",
+   "role_category": "DATA",
+   "tailored_family": "GeneralData",
    "pdf": "resumes/templates/GeneralData/Ryan Zhou Resume.pdf",
    "pdf_sha256": "354d87842df00e1782a84e6825f32bbe1696e1acdc9c89dbc3e6ddf302461233",
    "graduation": "2028-05",
@@ -42,5 +62,15 @@
    "source": "E:/求职/简历/Tech/Data/General Data/Ryan Zhou Resume.pdf",
    "docx": "resumes/templates/GeneralData/Ryan Zhou Data.docx"
   }
+ },
+ "default_for_direction": {
+  "SWE": "SWE-2028",
+  "AI": "AI",
+  "Data Engineer": "DataEngineer",
+  "General Data": "GeneralData"
+ },
+ "swe_by_grad_year": {
+  "2028": "SWE-2028",
+  "2029": "SWE-2029"
  }
 }

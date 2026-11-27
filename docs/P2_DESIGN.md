@@ -43,7 +43,7 @@ pool; they do not simulate a recruiter's real score.
 5. **Direction + template** — `apply/p2/selector.py`: title first (Data Engineer > General Data > AI >
    SWE), else the JD's dominant vocabulary. Scoring compares the JD to the **chosen mother template**
    (customization is P3, after this score). AI, Data Engineer, and General Data each have one 2028
-   template. SWE has two mother templates under `E:\求职\简历\Tech\SWE`:
+   template. SWE has two mother templates (`resumes/templates/SWE-2029/`, `resumes/templates/SWE-2028/`; manifest `config/templates.json`):
    - `Ryan Zhou Resume.pdf` — Expected Jun 2029. Use when the JD allows sophomores / class of 2029
      (including postings that mention both 2028 and 2029 / sophomore).
    - `Ryan Zhou Resume 28.pdf` — Expected Jun 2028. Use when the JD asks for juniors or 2027/2028
@@ -94,15 +94,16 @@ pool; they do not simulate a recruiter's real score.
 
 Run: `PYTHONPATH=src python -m apply.p2.run --feeds feed_jobs.json --tracker tracking/tech投递2027.xlsx
 --resume-text <JSON {direction or SWE_2028/SWE_2029: text file}, or one text file>
---all-info "reference doc/all info.txt" --out candidates.json --top 50 --per-company 2 --jd-cache jd_cache`
+--all-info profile/all_info.txt --out candidates.json --top 50 --per-company 2 --jd-cache jd_cache`
 → `candidates.json` (ranked + pending_transcript + rejected with reasons) and `candidates.csv`.
 
 P1's runner also refuses Lever URLs up front (no browser session is opened).
 
-## Resume tree (canonical, 2026-11-10, SWE versions updated 2026-11-10)
-Canonical root is `E:\求职\简历\Tech\` (Excel links and v2 path config point here). The copies under
-`E:\自动投递工作流\resumes\Tech` and `E:\自动投递工作流v2\resumes\Tech` are archives only; they are not
-the templates we score or update.
+## Resume tree (2026-11-27: moved into the repo)
+Templates are defined only in `config/templates.json` (`apply.templates`); files in `resumes/templates/<key>/`
+(AI, SWE-2028, SWE-2029, DataEngineer, GeneralData), company-tailored versions in `resumes/tailored/<family>/<company>/`.
+Template of record was the old PC `E:\求职\简历\Tech\` (copied 2026-11-27). The table below is the pre-migration layout
+(history).
 
 | Category | Top-level template | Grad year on resume | Company-tailored folders |
 |---|---|---|---|
@@ -113,10 +114,8 @@ the templates we score or update.
 | General Data | `Data\General Data\Ryan Zhou Resume.pdf` (and the matching docx) | 2028 (only version) | Citadel, Duolingo, HRT, strip, … |
 
 The Data folder's top-level `Ryan Zhou Data.docx` has no companion PDF and is not used as a template.
-Box copies (read-only) live at `/workspace/realtest/p2/templates/` (`SWE/Ryan Zhou Resume 28.pdf`
-and `SWE/Ryan Zhou Resume.pdf`, plus the three non-SWE PDFs) with extracted text under
-`templates/text/` (`SWE_2028.txt`, `SWE_2029.txt`, `AI.txt`, `DataEngineer.txt`, `GeneralData.txt`),
-so each SWE job is scored against the chosen mother template.
+P2's template text is extracted from each PDF by `apply.templates.p2_resume_text_json` (cached in
+`runs/cache/template_text/` by PDF hash), so each SWE job is scored against the chosen mother template.
 
 ## Resume–JD fit research (summary)
 - **Jobscan-style match rate** — ranks hard skills first, then education (only when an advanced degree

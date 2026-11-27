@@ -1,0 +1,58 @@
+# Tracked defaults for every machine. Relative paths only; machine-specific values go in config/local.toml
+# (untracked, see local.toml.example) or environment variables. Resolution: env > local.toml > this file.
+# Module: src/apply/config.py. Print the resolved values with:  python -m apply config
+
+[paths]
+data_root = "."                                  # repo root; data dirs below are relative to it
+tracking_dir = "tracking"
+tracker = "tracking/tech投递2027.xlsx"            # Ryan's record (Mac). env APPLY_TRACKER / APPLY_LIVE_TRACKER
+accounts = "tracking/公司账号.xlsx"               # env APPLY_ACCOUNTS
+applications_dir = "applications"                # applications/<year>/<date>_<company>_<job id>/
+resumes_dir = "resumes"
+tailored_dir = "resumes/tailored"                # resumes/tailored/<template family>/<company>/
+profile_dir = "profile"
+all_info = "profile/all_info.txt"                # env APPLY_ALL_INFO
+state_dir = "state"
+attempts = "state/attempts.jsonl"                # dedupe ledger (append-only). env APPLY_ATTEMPTS
+applications_mirror = "state/applications.jsonl"
+mail_state = "state/mail_state.json"             # env APPLY_MAIL_STATE
+runs_dir = "runs"
+p4_runs = "runs/p4"                              # env APPLY_P4_RUN_ROOT
+mail_sync_dir = "runs/mail_sync"
+tracker_snapshot = "runs/mail_sync/tracker_rows.json"   # env APPLY_TRACKER_SNAPSHOT
+template_text_cache = "runs/cache/template_text"  # text extracted from template PDFs for P2 (rebuildable)
+legacy_ledger_roots = []                         # extra old run dirs to scan for job.json / exclude_urls.txt
+# repo-anchored (code side)
+templates_manifest = "config/templates.json"     # env APPLY_TEMPLATES_MANIFEST
+scraper_root = "scraper"                         # env APPLY_SCRAPER_ROOT
+form_answers = "rules/FORM_ANSWERS.md"
+rules_dir = "rules"
+
+[tracking]
+# Write the live Excel in place from this machine. Off by default everywhere: until the Mac sync command
+# exists (HANDOFF TODO) P4 only stages rows under runs/p4/<run>/pc_stage/.
+live_excel_write = false
+
+[secrets]
+# Locations only; values never go in any config file. Bare names resolve inside `dir`.
+dir = "~/.secrets/apply-v2"                       # env APPLY_SECRETS_DIR
+workday_password_file = "workday-password.txt"    # or env WORKDAY_PASSWORD
+gmail_token_file = "gmail-token.json"             # ryanzhou@andrew.cmu.edu (read-only scope)
+gmail_token_file_zhouryan63 = "gmail-token-zhouryan63.json"
+openai_key_file = "openai-key.txt"                # or env OPENAI_API_KEY
+deepseek_key_file = "deepseek-key.txt"            # or env DEEPSEEK_API_KEY
+
+[llm]
+backend = "deepseek"                              # deepseek | openai   (env APPLY_LLM_BACKEND)
+deepseek_model = "deepseek-flash"                 # env DEEPSEEK_MODEL
+deepseek_base_url = "https://api.deepseek.com"    # env DEEPSEEK_BASE_URL
+openai_model = "gpt-5.4"                          # env OPENAI_MODEL
+
+[browser]
+profile_dir = "~/.apply-v2-profile"               # dedicated profile, never Ryan's daily one (env APPLY_PROFILE_DIR)
+display = ""                                      # Linux VM only, e.g. ":2" (env APPLY_DISPLAY)
+channel = ""                                      # e.g. "chrome"; empty = Playwright chromium (env APPLY_BROWSER_CHANNEL)
+headless = false
+
+[run]
+job_timeout_s = 2400

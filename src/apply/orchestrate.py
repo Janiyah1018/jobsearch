@@ -1,5 +1,5 @@
 """P4 orchestrator: scrape -> P2 (zero LLM) -> select top N -> dedupe -> P1 (standard job_runner) -> archive ->
-Excel (live when on the PC, else staged) -> mail_sync snapshot -> run summary.  Schema and CLI: docs/P4_ORCHESTRATOR.md.
+Excel (live only where config tracking.live_excel_write is on, else staged) -> mail_sync snapshot -> run summary.  Schema and CLI: docs/P4_ORCHESTRATOR.md.
 
     python -m apply.orchestrate [run] --n 10 [--dry-run | --fill-only | --submit] [--platforms workday]
     python -m apply.orchestrate excel-done <run_id> --tracker-rows 123-127 [--account-rows 42-43]
@@ -32,15 +32,14 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from . import config
+from . import templates as tpl_mod
+
 ET = ZoneInfo("America/New_York")
 SCHEMA_VERSION = 1
-REPO = Path(__file__).resolve().parents[2]
-DEFAULT_RUN_ROOT = REPO / "runs" / "p4"
-BOX_SCRAPER_ROOT = Path("/workspace/realtest/scraper")
-BOX_TEMPLATES_DIR = Path("/workspace/realtest/p2/templates")
-BOX_ALL_INFO = Path("/workspace/apply-demo/all_info.txt")
-BOX_LEDGER_ROOTS = [Path("/workspace/realtest")]
-JOB_TIMEOUT_S = 2400
+REPO = config.repo_root()
+DEFAULT_RUN_ROOT = config.path("p4_runs")
+JOB_TIMEOUT_S = int(config.get("run", "job_timeout_s", 2400))
 
 # job status enum (jobs.json "status")
 SUBMITTED_AUTONOMOUS = "submitted_autonomous"
@@ -53,15 +52,9 @@ PLANNED = "planned"      # dry run: selected, nothing opened
 READY = "ready"          # --fill-only: every step filled, stopped before Submit
 STATUSES = [SUBMITTED_AUTONOMOUS, SUBMITTED_AFTER_FALLBACK, PENDING_RYAN, UNCONFIRMED, FAILED, SKIPPED, PLANNED, READY]
 
-# P2 template key -> (pdf relative to the templates dir, role category, archive dir under resumes/Tech)
-TEMPLATES = {
-    "General Data": ("GeneralData/Ryan Zhou Resume.pdf", "DATA", "Data"),
-    "Data Engineer": ("DataEngineer/Ryan Zhou Resume.pdf", "DATA", "Data"),
-    "AI": ("AI/Ryan Zhou Resume.pdf", "AI", "AI"),
-    "SWE_2028": ("SWE/Ryan Zhou Resume 28.pdf", "SWE", "SWE"),
-    "SWE_2029": ("SWE/Ryan Zhou Resume.pdf", "SWE", "SWE"),
-    "SWE": ("SWE/Ryan Zhou Resume 28.pdf", "SWE", "SWE"),
-}
+# P2 template key -> (template PDF, role category, archive category). Built from config/templates.json only.
+TEMPLATES = {t.p2_key: (str(t.pdf), t.role_category, t.archive_category) for t in tpl_mod.all_templates().values()}
+TEMPLATES.setdefault("SWE", TEMPLATES["SWE_2028"])
 
 # selection review (ported from the trial 3/4 make_list.py). BLOCKING kinds skip the job; others are informational.
 REVIEW_CHECKS = [
@@ -139,7 +132,8 @@ def in_workday_maintenance(t: datetime | None = None) -> bool:
 class Ledger:
     """Everything we must not open again: tracker rows, the mail_sync snapshot, earlier attempts."""
 
-    def __init__(self, tracker: str = "", snapshot: str = "", roots: list[Path] | None = None, today: date | None = None):
+    def __init__(self, tracker: str = "", snapshot: str = "", roots: list[Path] | None = None, today: date | None = None,
+                 attempts: str | Path | None = None):
         from .p2 import tracker_read as tr
         self.tr = tr
         self.today = today or date.today()
@@ -167,8 +161,26 @@ class Ledger:
         self.attempted: dict[str, str] = {}  # url key -> where
         self.attempted_urls: list[str] = []
         self.attempted_ct: list[tuple[str, str, str]] = []   # (company, title, where) of earlier submit attempts
+        if attempts:
+            self._read_attempts(Path(attempts))
         for root in roots or []:
             self._scan(Path(root))
+
+    def _read_attempts(self, path: Path) -> None:
+        """state/attempts.jsonl: one JSON object per line, kind exclude_list | submit_attempted."""
+        if not path.exists():
+            return
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(r, dict) or not r.get("url"):
+                continue
+            where = f"{path.name}:{n} ({r.get('kind', '')}{', ' + r['source'] if r.get('source') else ''})"
+            self.add_attempt(r["url"], where)
+            if r.get("kind") == "submit_attempted" and r.get("company") and r.get("title"):
+                self.attempted_ct.append((r["company"], r["title"], where))
 
     def _key(self, url: str) -> str:
         return self.tr.apply_url_key(re.sub(r"#.*$", "", url or "").strip()) if url else ""
@@ -257,14 +269,22 @@ def blocking(flags: list[str], allow: set[str]) -> list[str]:
     return [f for f in flags if f.split(":")[0] in BLOCKING_FLAGS - allow]
 
 
-def resolve_resume(c: dict, templates_dir: Path) -> tuple[str, str, str]:
-    """(pdf path, role category, archive dir). Uses P2's template_pdf when it exists on this machine (the PC)."""
+def append_attempt(path: Path, rec: dict) -> None:
+    """Append one record to the dedupe ledger (state/attempts.jsonl)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(dict({"schema": 1}, **rec), ensure_ascii=False) + "\n")
+
+
+def resolve_resume(c: dict, templates_dir: Path | None = None) -> tuple[str, str, str]:
+    """(pdf path, role category, archive category). Uses P2's template_pdf when it exists on this machine.
+    templates_dir: legacy layout only (old <dir>/<rel> resolution); None = config/templates.json paths."""
     key = c.get("template_key") or c.get("template") or ""
     rel, cat, adir = TEMPLATES.get(key) or TEMPLATES.get({"SWE": "SWE_2028", "AI": "AI", "DATA": "General Data"}.get(
         c.get("direction", ""), "General Data"))
     pdf = c.get("template_pdf") or ""
     if not (pdf and Path(pdf).exists()):
-        pdf = str(templates_dir / rel)
+        pdf = rel if Path(rel).is_absolute() or templates_dir is None else str(Path(templates_dir) / rel)
     return pdf, cat, adir
 
 
@@ -429,8 +449,10 @@ class Run:
                        "p2_top": a.p2_top, "max_fetch": a.max_fetch, "per_company": 2, "feeds": a.feeds or None,
                        "scraper_root": str(a.scraper_root), "tracker": a.tracker, "tracker_snapshot": a.snapshot,
                        "templates_dir": str(a.templates_dir), "all_info": str(a.all_info), "ledger_roots": a.ledger_root,
-                       "allow_flags": sorted(self._allow()), "llm_backend": os.environ.get("APPLY_LLM_BACKEND") or "deepseek",
-                       "llm_model": os.environ.get("DEEPSEEK_MODEL") or "deepseek-flash", "headless": a.headless,
+                       "attempts": getattr(a, "attempts", ""),
+                       "allow_flags": sorted(self._allow()), "llm_backend": str(config.get("llm", "backend", "deepseek")),
+                       "llm_model": str(config.get("llm", "openai_model" if str(config.get("llm", "backend", "deepseek")).lower() == "openai" else "deepseek_model", "")),
+                       "headless": a.headless,
                        "job_timeout_s": a.job_timeout},
             "phases": {}, "counts": {}, "cost": {}, "pending_for_ryan": [], "excel": {}, "snapshot": {}, "error": None,
             "outputs": {"run_json": str(self.dir / "run.json"), "jobs_json": str(self.dir / "jobs.json"),
@@ -493,7 +515,8 @@ class Run:
 
     def ledger(self) -> Ledger:
         if getattr(self, "_ledger", None) is None:
-            self._ledger = Ledger(self.a.tracker, self.a.snapshot, [Path(p) for p in self.a.ledger_root] + [self.root])
+            self._ledger = Ledger(self.a.tracker, self.a.snapshot, [Path(p) for p in self.a.ledger_root] + [self.root],
+                                  attempts=getattr(self.a, "attempts", "") or None)
         return self._ledger
 
     # -- 2. P2
@@ -502,7 +525,10 @@ class Run:
         with self.phase("p2") as ph:
             excl = self.dir / "p2_exclude_urls.txt"   # earlier attempts: keep them out of P2's ranked slots
             excl.write_text("\n".join(sorted(set(self.ledger().attempted_urls))) + "\n", encoding="utf-8")
-            tpl = Path(self.a.templates_dir) / "templates.json"
+            if getattr(self.a, "templates_dir", ""):   # legacy: a dir holding a hand-made {key: text file} templates.json
+                tpl = Path(self.a.templates_dir) / "templates.json"
+            else:
+                tpl = tpl_mod.p2_resume_text_json(self.dir / "p2_template_text.json")
             cand = self.dir / "candidates.json"
             argv = ["--feeds", str(feeds), "--resume-text", str(tpl), "--all-info", str(self.a.all_info), "--out", str(cand),
                     "--top", str(self.a.p2_top), "--max-fetch", str(self.a.max_fetch), "--jd-cache", str(self.root / "jd_cache"),
@@ -548,7 +574,7 @@ class Run:
             by_url = {c.get("url"): c for c in p2.get("ranked", [])}
             for r in recs:
                 c = by_url.get(r["url"], {})
-                pdf, cat, adir = resolve_resume(c, Path(self.a.templates_dir))
+                pdf, cat, adir = resolve_resume(c, Path(self.a.templates_dir) if getattr(self.a, "templates_dir", "") else None)
                 r.update(job_key=f"{r['seq']:02d}-{slug(r['company'])}" if r.get("seq") else f"x{r['rank']:02d}-{slug(r['company'])}",
                          resume_pdf=pdf, role_category=cat, archive_dir=adir,
                          pending=[], llm=llm_usage(None), stuck_fallback={"uses": 0, "advanced": 0},
@@ -593,7 +619,8 @@ class Run:
             argv.append("--headless")
         env = dict(os.environ)
         env["PYTHONPATH"] = str(REPO / "src") + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-        env.setdefault("DISPLAY", ":2")
+        if config.get("browser", "display"):
+            env.setdefault("DISPLAY", str(config.get("browser", "display")))
         started = now_et()
         j["timings"] = {"started_at": iso(started)}
         j["status"] = "running"
@@ -635,6 +662,11 @@ class Run:
                           "screenshots": sorted(str(p) for p in run_dir.glob("*.png")) if run_dir.exists() else [],
                           "confirmation": (result or {}).get("screenshot", "") if st.startswith("submitted") else "",
                           "submit_lock": str(run_dir / "submit.attempted") if (run_dir / "submit.attempted").exists() else ""}
+        if self.mode == "submit" and getattr(self.a, "attempts", "") and (
+                (run_dir / "submit.attempted").exists() or st in (SUBMITTED_AUTONOMOUS, SUBMITTED_AFTER_FALLBACK, UNCONFIRMED)):
+            append_attempt(Path(self.a.attempts), {"kind": "submit_attempted", "url": j["url"], "company": j["company"],
+                                                   "title": j["title"], "runner_status": (result or {}).get("status", ""),
+                                                   "status": st, "at": iso(), "source": f"{self.run_id}/{j['job_key']}"})
         if st in (SUBMITTED_AUTONOMOUS, SUBMITTED_AFTER_FALLBACK):
             arc = archive_submitted(j, result, jd, self.dir / "pc_stage" / "archive")
             j["tracker_row"] = arc.pop("tracker_row")
@@ -654,10 +686,11 @@ class Run:
             stage.mkdir(parents=True, exist_ok=True)
             write_json(stage / "tracker_rows.json", rows)
             write_json(stage / "account_rows.json", accts)
-            from .excel_paths import LIVE_ACCOUNTS, LIVE_TRACKER
-            if Path(LIVE_TRACKER).exists() and not self.a.stage_only:   # running on Ryan's PC: write live in place
+            LIVE_TRACKER, LIVE_ACCOUNTS = config.path("tracker"), config.path("accounts")
+            if config.flag("tracking", "live_excel_write") and Path(LIVE_TRACKER).exists() and not self.a.stage_only:
+                # this machine owns the Excel (config tracking.live_excel_write): write live in place
                 from . import p4_excel
-                res = p4_excel.write_stage(stage, project=Path(LIVE_TRACKER).parents[1])
+                res = p4_excel.write_stage(stage, project=config.data_root())
                 self.run["excel"] = dict(res, status="written")
                 for j in self.jobs:
                     rn = (res.get("tracker_rows_by_key") or {}).get(j["job_key"])
@@ -770,17 +803,12 @@ def _default(env: str, *cands: Path) -> str:
 
 
 def _default_tracker() -> str:
-    from .excel_paths import LIVE_TRACKER
-    if os.environ.get("APPLY_TRACKER"):
-        return os.environ["APPLY_TRACKER"]
-    if Path(LIVE_TRACKER).exists():
-        return str(LIVE_TRACKER)
-    snaps = sorted(Path("/workspace/realtest").glob("e2e-*/tracker_snapshot.xlsx"))
-    return str(snaps[-1]) if snaps else ""
+    """config paths.tracker (env APPLY_TRACKER) when that file is on this machine; else '' (snapshot still dedupes)."""
+    t = config.path("tracker")
+    return str(t) if t.exists() else ""
 
 
 def build_parser() -> argparse.ArgumentParser:
-    from .mail_sync.snapshot import DEFAULT_PATH as SNAP
     ap = argparse.ArgumentParser(prog="python -m apply.orchestrate", description="P4 end-to-end orchestrator (dry run by default).")
     m = ap.add_mutually_exclusive_group()
     m.add_argument("--dry-run", action="store_true", help="default: scrape + P2 + select + dedupe; no browser, no LLM")
@@ -793,18 +821,20 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--max-fetch", type=int, default=450, help="P2 JD fetch cap (default 450)")
     ap.add_argument("--feeds", default="", help="reuse a feed_jobs.json instead of scraping")
     ap.add_argument("--allow-flags", default="", help="review-flag kinds NOT to skip on, e.g. season")
-    rr = REPO / "runs" / "p4"
-    ap.add_argument("--run-root", default=os.environ.get("APPLY_P4_RUN_ROOT", str(rr)))
-    ap.add_argument("--scraper-root", default=_default("APPLY_SCRAPER_ROOT", REPO if (REPO / "src" / "workflow.py").exists() else None,
-                                                       BOX_SCRAPER_ROOT))
-    ap.add_argument("--templates-dir", default=_default("APPLY_TEMPLATES_DIR", BOX_TEMPLATES_DIR))
-    ap.add_argument("--all-info", default=_default("APPLY_ALL_INFO", REPO / "reference doc" / "all info.txt", BOX_ALL_INFO))
+    ap.add_argument("--run-root", default=str(config.path("p4_runs")))
+    ap.add_argument("--scraper-root", default=str(config.path("scraper_root")))
+    ap.add_argument("--templates-dir", default=os.environ.get("APPLY_TEMPLATES_DIR", ""),
+                    help="legacy only: dir with a hand-made templates.json {key: text file}; default derives text from "
+                         "config/templates.json PDFs")
+    ap.add_argument("--all-info", default=str(config.path("all_info")))
+    ap.add_argument("--attempts", default=str(config.path("attempts")),
+                    help="dedupe ledger JSONL (read; submit attempts appended)")
     ap.add_argument("--tracker", default=_default_tracker(), help="tracker xlsx for dedupe (read only; live file on the PC)")
-    ap.add_argument("--snapshot", default=os.environ.get("APPLY_TRACKER_SNAPSHOT") or str(SNAP),
+    ap.add_argument("--snapshot", default=str(config.path("tracker_snapshot")),
                     help="mail_sync tracker_rows.json, also used for dedupe")
     ap.add_argument("--ledger-root", action="append", default=None,
                     help="dirs scanned for earlier attempts (job.json/submit.attempted/exclude_urls.txt); repeatable")
-    ap.add_argument("--headless", action="store_true")
+    ap.add_argument("--headless", action="store_true", default=config.flag("browser", "headless"))
     ap.add_argument("--job-timeout", type=int, default=JOB_TIMEOUT_S)
     ap.add_argument("--ignore-maintenance", action="store_true")
     ap.add_argument("--stage-only", action="store_true", help="never write live Excel even on the PC; stage instead")
@@ -814,7 +844,7 @@ def build_parser() -> argparse.ArgumentParser:
 def cmd_run(argv) -> int:
     a = build_parser().parse_args(argv)
     if a.ledger_root is None:
-        a.ledger_root = [str(p) for p in BOX_LEDGER_ROOTS if p.exists()] + ([str(REPO / "runs")] if (REPO / "runs").exists() else [])
+        a.ledger_root = [str(p) for p in config.paths_list("legacy_ledger_roots") if p.exists()]
     root = Path(a.run_root)
     root.mkdir(parents=True, exist_ok=True)
     lock = root / ".lock"
@@ -871,7 +901,7 @@ def cmd_excel_done(argv) -> int:
     ap.add_argument("run_id")
     ap.add_argument("--tracker-rows", default="", help="rows written, in tracker_rows.json order, e.g. 123-127")
     ap.add_argument("--account-rows", default="")
-    ap.add_argument("--run-root", default=os.environ.get("APPLY_P4_RUN_ROOT", str(REPO / "runs" / "p4")))
+    ap.add_argument("--run-root", default=str(config.path("p4_runs")))
     ap.add_argument("--snapshot-refreshed", action="store_true")
     a = ap.parse_args(argv)
     d = Path(a.run_root) / a.run_id
@@ -899,7 +929,7 @@ def cmd_excel_done(argv) -> int:
 
 
 def cmd_list(argv) -> int:
-    root = Path(argv[0]) if argv else Path(os.environ.get("APPLY_P4_RUN_ROOT", str(REPO / "runs" / "p4")))
+    root = Path(argv[0]) if argv else config.path("p4_runs")
     p = root / "index.jsonl"
     print(p.read_text(encoding="utf-8") if p.exists() else "(no runs)")
     return 0

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from apply import rules
+from apply import config, templates
 from apply.answer_planner import AnswerPlanner
 from apply.runner import build_context, run_application
 
@@ -19,9 +20,9 @@ pytestmark = [pytest.mark.integration,
               pytest.mark.skipif(os.environ.get("RUN_INTEGRATION") != "1", reason="set RUN_INTEGRATION=1")]
 
 HERE = Path(__file__).parent
-ALL_INFO = os.environ.get("APPLY_ALL_INFO", "/workspace/apply-demo/all_info.txt")
-RESUME = os.environ.get("APPLY_RESUME", "/workspace/apply-demo/Ryan Zhou Resume.pdf")
-OUT = Path(os.environ.get("APPLY_TEST_OUT", HERE.parents[1] / "runs" / "integration"))
+ALL_INFO = str(config.path("all_info"))   # env APPLY_ALL_INFO overrides
+RESUME = os.environ.get("APPLY_RESUME") or str(templates.for_direction("SWE").pdf)
+OUT = Path(os.environ.get("APPLY_TEST_OUT") or config.path("runs_dir") / "integration")
 
 
 @pytest.fixture(scope="module")

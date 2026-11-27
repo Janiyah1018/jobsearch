@@ -13,10 +13,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Optional
 
+from . import config
+
 log = logging.getLogger(__name__)
 
-PROFILE_DIR = Path(os.environ.get("APPLY_PROFILE_DIR") or
-                   ("/home/box/.apply-v2-profile" if sys.platform != "win32" else Path.home() / ".apply-v2-profile"))
+PROFILE_DIR = Path(os.path.expanduser(str(config.get("browser", "profile_dir", "~/.apply-v2-profile"))))  # env APPLY_PROFILE_DIR
 VIEWPORT = {"width": 1440, "height": 900}
 LOCALE = "en-US"
 TIMEZONE = "America/New_York"
@@ -76,7 +77,7 @@ def profile_lock(profile_dir: Path = PROFILE_DIR) -> Iterator[Path]:
 
 def chrome_channel() -> Optional[str]:
     """Use the real Google Chrome when installed (APPLY_BROWSER_CHANNEL overrides; 'chromium' forces bundled)."""
-    ch = os.environ.get("APPLY_BROWSER_CHANNEL")
+    ch = config.get("browser", "channel")   # env APPLY_BROWSER_CHANNEL
     if ch:
         return None if ch == "chromium" else ch
     return "chrome" if shutil.which("google-chrome") or shutil.which("google-chrome-stable") else None
@@ -86,8 +87,9 @@ def ensure_display(headed: bool) -> bool:
     """Headed needs an X display on Linux. Falls back to APPLY_DISPLAY, else headless (with a warning)."""
     if not headed or sys.platform != "linux" or os.environ.get("DISPLAY"):
         return headed
-    if os.environ.get("APPLY_DISPLAY"):
-        os.environ["DISPLAY"] = os.environ["APPLY_DISPLAY"]
+    disp = config.get("browser", "display")   # env APPLY_DISPLAY
+    if disp:
+        os.environ["DISPLAY"] = str(disp)
         return True
     log.warning("no DISPLAY / APPLY_DISPLAY set; running headless (bot-detection risk is higher)")
     return False

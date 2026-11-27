@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from . import rules, workday
+from . import config
 from .p2.jd_fetch import is_lever_url
 from .browser import first_page, open_context
 from .answer_planner import AnswerPlanner, Context, extract_resume_text
@@ -132,7 +133,7 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
     get_verification_link(since_epoch, host) reads the verification email)."""
     t0 = time.time()
     page.set_default_timeout(8000)
-    run_dir = run_dir or ROOT / "runs" / time.strftime("%Y%m%d-%H%M%S")
+    run_dir = run_dir or config.path("runs_dir") / time.strftime("%Y%m%d-%H%M%S")
     res = RunResult(url=url)
     if is_lever_url(url):
         res.reason = LEVER_SKIP_REASON
@@ -553,8 +554,8 @@ def _submit(page, snap: Snapshot, res: RunResult, run_dir: Path, done, get_code=
 def build_context(resume: str, role_category: str, all_info: Optional[str] = None, form_answers: Optional[str] = None,
                   salary_hint: Optional[dict] = None, jd_pay: Optional[dict] = None, job_context: str = "",
                   grad_year_on_resume: Optional[int] = None) -> Context:
-    all_info_path = Path(all_info or os.environ.get("APPLY_ALL_INFO") or ROOT / "reference doc" / "all info.txt")
-    fa_path = Path(form_answers or ROOT / "rules" / "FORM_ANSWERS.md")
+    all_info_path = Path(all_info or config.path("all_info"))
+    fa_path = Path(form_answers or config.path("form_answers"))
     year = rules.effective_grad_year(grad_year_on_resume, resume)
     return Context(all_info=all_info_path.read_text(encoding="utf-8"), form_answers=fa_path.read_text(encoding="utf-8"),
                    resume_text=extract_resume_text(resume), role_category=role_category.upper(),

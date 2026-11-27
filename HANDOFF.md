@@ -4,8 +4,8 @@
 
 ## 当前状态（2026-11-27）
 
-- 正在从旧 Windows 电脑（`E:\自动投递工作流v2`、`E:\求职\简历\Tech`）迁移到 Ryan 的 Mac：`~/Documents/work-repo/JobSearch`。
-- 本 repo 目前在 Grok Bot 的 VM 暂存区组装（`/workspace/migration-staging/jobsearch`，分支 `portable-layout`），**还没拷到 Mac、还没推 GitHub**。
+- 已从旧 Windows 电脑（`E:\自动投递工作流v2`、`E:\求职\简历\Tech`）迁到 Ryan 的 Mac：`~/Documents/work-repo/JobSearch`（唯一的家，分支 `main`），代码推 GitHub 私有仓库 `RyanZhou123232/jobsearch`。Grok Bot 的 VM 上有一份运行用的克隆（`/workspace/migration-staging/jobsearch`，含数据目录副本）。
+- 2026-11-27 路径 / 配置重构完成：代码不再写死任何机器路径，全部经 `src/apply/config.py`（`config/settings.toml` < `config/local.toml` < 环境变量）；简历母版只在 `config/templates.json`；统一 CLI `bin/apply <命令>`（`python -m apply`）。VM 上 `.venv` 已重建，P4 dry-run（`bin/apply run --dry-run --n 3`）在新路径跑通。
 - 数据已按新结构重组：70 份已提交申请 → `applications/2026/...`；追踪表 N/O/P 链接已改指向新文件夹（暂存副本，PC 原件未改）。
 - 旧 bot 的每日邮件扫描已暂停，没有未写入的变更。迁移完成后在新结构里重建（命令 + 任意触发器）。
 - 迁移期间不要写 PC 上的 Excel，也不要跑 `--submit`。
@@ -40,23 +40,28 @@
 ## TODO（按顺序）
 
 迁移：
-- [ ] Ryan 看过后，把本暂存 repo（含数据目录）拷到 Mac，校验 SHA。
-- [ ] Mac 上 `git` 设置 remote，推 GitHub 私有仓库（RyanZhou123232），确认 `.gitignore` 生效（数据、Excel、local.toml 不推）。
-- [ ] 重建 VM 运行环境（`.venv`、Playwright），在新路径跑 `pytest tests/unit` 和一次 P4 dry-run，选岗结果与迁移前一致。
+- [x] 把暂存 repo（含数据目录）拷到 Mac，校验 SHA（2026-11-27）。
+- [x] Mac 上 `git` 设置 remote，推 GitHub 私有仓库（RyanZhou123232/jobsearch），`.gitignore` 生效（2026-11-27）。
+- [x] 重建 VM 运行环境（`.venv`、Playwright chromium），相关单测 + 一次 P4 dry-run 在新路径跑通（2026-11-27）。全套 `tests/unit`（约 21 分钟）还没在新路径跑过。
 - [ ] 重建每日邮件扫描（命令 + 触发器），恢复写表。
 
-代码重构（还没做；现在代码仍按旧路径工作）：
-- [ ] 路径集中到一个模块（读 `config/local.toml` + 环境变量）。硬编码位置：`src/apply/excel_paths.py:10`（`E:\自动投递工作流v2`）、`src/apply/p2/selector.py:14`（`E:\求职\简历\Tech`）、`src/apply/orchestrate.py:39-42`（`/workspace/realtest`、`/workspace/apply-demo`）、`src/apply/orchestrate.py:778`（旧 tracker_snapshot.xlsx）、`src/apply/mail_sync/snapshot.py:18`、`src/apply/job_runner.py:27`、`src/apply/email_codes.py:21`、`src/apply/answer_planner.py:21`、`src/apply/browser.py:19`。
-- [ ] `all info` 默认路径 `reference doc/all info.txt`（`runner.py:556`、`orchestrate.py:801`、`job_runner.py:67`）改为 `profile/all_info.txt`。
-- [ ] 模板定义只留 `config/templates.json`：删 `p2/selector.py:16-27` 和 `orchestrate.py:59-66` 的两套硬编码；模板文本由 PDF 自动抽取，不再手写 `text/*.txt`。
-- [ ] 防重投：`orchestrate.Ledger` 改读 `state/attempts.jsonl` + 追踪表镜像，不再 rglob 试跑目录；新的尝试追加写入 attempts.jsonl。
+代码重构：
+- [x] 路径集中到 `src/apply/config.py`（2026-11-27）：`excel_paths`、`p2/selector`、`orchestrate`、`mail_sync/{snapshot,pipeline,state,accounts}`、`job_runner`、`email_codes`、`answer_planner`、`browser`、`runner`、`p4_excel`、集成测试、`scraper/config/runtime.json` 都改读配置；`excel_paths` 只剩兼容壳。新键见 `config/settings.toml`，`bin/apply config` 打印解析结果。
+- [x] `all_info` 默认 `profile/all_info.txt`；`FORM_ANSWERS` 默认 `rules/FORM_ANSWERS.md`（config `paths.form_answers`）。
+- [x] 模板定义只留 `config/templates.json`（加了 `p2_key` / `direction` / `role_category` / `tailored_family`、`default_for_direction`、`swe_by_grad_year`）；`apply/templates.py` 读它，P2 的模板文本由 PDF 自动抽取到 `runs/cache/template_text/`。`selector.TEMPLATES` / `orchestrate.TEMPLATES` 由清单生成；定制版公司列表扫描 `resumes/tailored/<family>/`。`grad_year_from_pdf` 按清单判断（新路径 SWE-2029 → 2029）。
+- [x] 防重投：`orchestrate.Ledger(attempts=...)` 读 `state/attempts.jsonl`；submit 模式每个点过 Submit / 已提交 / 未确认的岗位追加一行 `submit_attempted`。仍扫描 `runs/p4/` 下的 job.json；旧试跑目录只在 `paths.legacy_ledger_roots` 配置了才扫（默认空）。
+- [x] 统一 CLI：`src/apply/cli.py` + `python -m apply` + `bin/apply`（自动用 repo 的 `.venv`）。
+- [x] DeepSeek key 也支持文件（`[secrets] deepseek_key_file`，环境变量优先）。
+- [x] Excel 实写开关：config `tracking.live_excel_write`（默认 false，所有机器只暂存 `pc_stage/`；Mac 同步命令做好后在 Mac 的 `local.toml` 打开）。
+- [x] 单测隔离：`tests/unit/conftest.py` 让单测忽略本机 `local.toml` 和真实追踪表。
 - [ ] 归档：`orchestrate.archive_submitted` 改为写 `applications/<年>/<日期>_<公司>_<id>/`，链接指向它。
 - [ ] 写表：outbox + 一条同步命令（box 生成变更 → Mac 应用 → 读回镜像），取代 `pc_stage` + Temp 手工流程；写前查 `~$` 锁文件。
 - [ ] 变更日志合并：Mac 手改 vs agent 写入，冲突时 Ryan 赢并报告。
-- [ ] 统一 CLI（如 `apply run`、`apply sync`、`apply sync-mail`）；`requirements.txt` 已加，后续换 pyproject。
-- [ ] DeepSeek key 也支持文件路径（现在只读环境变量）。
-- [ ] `scraper/config/runtime.json` 里是旧 Windows 路径（只被旧 `workflow.py` 主流程用，P4 只调 `fetch_source/parse_feed`）。
-- [ ] 文档里的 `E:\` 和 `/workspace/` 路径逐步改成 repo 相对路径；Grok skill「Job application form answers」改成只指向 `rules/FORM_ANSWERS.md`（不再另存一份答案）。
+- [ ] 以后加 `sync`（outbox → Mac Excel）等命令时登记到 `src/apply/cli.py`；`requirements.txt` 以后换 pyproject（可选 console script）。
+- [x] `scraper/config/runtime.json` 改成相对 scraper 根的路径（`../tracking/...`），去掉 PowerShell 路径。
+- [x] 现行文档（P4_ORCHESTRATOR、P2_DESIGN、RUNBOOK、EMAIL_STATUS_SYNC_DESIGN、platforms/workday、README、AGENTS）改成配置键 / repo 相对路径；`TRIAL_LOG`、`KNOWN_ISSUES`、`docs/history/` 是历史记录，保留原路径。P4 文档 §5（PC 手工写表）标为旧流程，等 Mac 同步命令取代。
+- [ ] Grok skill「Job application form answers」改成只指向 `rules/FORM_ANSWERS.md`（不再另存一份答案）。
+- [ ] 全套 `tests/unit` 在新路径跑一遍（约 21 分钟，需要时再跑）。
 - [ ] JD 归档：`orchestrate.archive_submitted` 把 P2 抓到的 JD 写成 `jd.txt`（首行 URL + 抓取日期），`meta.json` 的 `jd_saved=true`；写表时填 I 列链接；`state/applications.jsonl` 镜像加 `jd` 字段。
-- [ ] `scraper/src/workflow.py:307,327-329`（旧主流程）仍读 `reference doc/*.txt`、`memory/RESUME_STANDARDS.md`、`.cursor/rules/resume-standards.mdc`（都已不存在）；P3 实现时改读 `rules/RESUME.md`，旧主流程删掉。
+- [ ] `scraper/src/workflow.py` 旧主流程：`relevant_facts` 已改读 `profile/all_info.txt`；`:329` 仍读 `reference doc/resume * rules.txt`，另有 `memory/RESUME_STANDARDS.md`、`.cursor/rules/resume-standards.mdc`（都已不存在）。P3 实现时改读 `rules/RESUME.md`，旧主流程删掉。
 - [ ] 运行产物保留期：截图/录屏 30 天，`jd_cache` 去重为一份，`mail_state.json` 的已处理 ID 只留窗口内的。

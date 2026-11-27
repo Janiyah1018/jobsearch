@@ -12,11 +12,12 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional
 
+from apply import config
 from apply.excel_paths import LIVE_TRACKER, PC_PROJECT
 from apply.p2 import tracker_read
 
-DEFAULT_PATH = Path("/workspace/apply-v2/runs/mail_sync/tracker_rows.json")
-DEFAULT_REPORT_DIR = Path("/workspace/apply-v2/runs/mail_sync")
+DEFAULT_PATH = config.path("tracker_snapshot")
+DEFAULT_REPORT_DIR = config.path("mail_sync_dir")
 _EXCEL_EPOCH = date(1899, 12, 30)
 _DATA_MIN_ROW = 6
 
@@ -79,8 +80,7 @@ def save_from_xlsx(xlsx: Path, path: Path = DEFAULT_PATH) -> Path:
 
 
 def live_xlsx() -> Path:
-    env = os.environ.get("APPLY_LIVE_TRACKER")
-    return Path(env) if env else Path(LIVE_TRACKER)
+    return config.path("tracker")   # env APPLY_LIVE_TRACKER / APPLY_TRACKER still override
 
 
 def try_refresh(snapshot_path: Path = DEFAULT_PATH, xlsx: Optional[Path] = None) -> bool:
@@ -118,9 +118,7 @@ def snapshot_path_for_xlsx(xlsx: Path, snapshot_path: Optional[Path] = None) -> 
         return Path(env)
     if not _same_path(Path(xlsx), Path(LIVE_TRACKER)):
         return None
-    if DEFAULT_PATH.parent.exists():
-        return DEFAULT_PATH
-    return Path(PC_PROJECT) / "runs" / "mail_sync" / "tracker_rows.json"
+    return DEFAULT_PATH
 
 
 def update_after_write(xlsx: Path, snapshot_path: Optional[Path] = None) -> Optional[Path]:
@@ -136,7 +134,7 @@ def _resolve_changeset(cs: str, report_dir: Path) -> Optional[Path]:
     if p.exists():
         return p
     if not p.is_absolute():
-        for base in (report_dir, report_dir.parent.parent, Path("/workspace/apply-v2")):
+        for base in (report_dir, report_dir.parent.parent, config.data_root()):
             cand = base / cs
             if cand.exists():
                 return cand

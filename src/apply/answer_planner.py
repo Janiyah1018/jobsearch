@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 from . import rules
+from . import config
 from .form_reader import Field, Snapshot
 
 log = logging.getLogger(__name__)
 
-DEFAULT_KEY_FILE = "/home/box/.secrets/apply-v2/openai-key.txt"
+DEFAULT_KEY_FILE = str(config.secret_file("openai_key_file", "openai-key.txt"))
 ACTIONS = {"fill", "select", "check", "uncheck", "upload_resume", "pending", "skip"}
 
 SYSTEM_PROMPT = """You fill out job application forms for one applicant: legal name LinFeng Zhou, preferred first name Ryan.
@@ -84,7 +85,7 @@ Include every field key exactly once."""
 def _read_key() -> str:
     if os.environ.get("OPENAI_API_KEY"):
         return os.environ["OPENAI_API_KEY"].strip()
-    path = Path(os.environ.get("APPLY_OPENAI_KEY_FILE", DEFAULT_KEY_FILE))
+    path = config.secret_file("openai_key_file", "openai-key.txt")   # env APPLY_OPENAI_KEY_FILE overrides
     if not path.exists():
         raise RuntimeError(f"OpenAI key not found (set OPENAI_API_KEY or APPLY_OPENAI_KEY_FILE); looked at {path}")
     return path.read_text(encoding="utf-8").strip()
@@ -128,7 +129,20 @@ DEEPSEEK_DEFAULT_MODEL = "deepseek-flash"
 
 
 def llm_backend() -> str:
-    return (os.environ.get("APPLY_LLM_BACKEND") or "deepseek").strip().lower()
+    """config llm.backend (env APPLY_LLM_BACKEND overrides): deepseek | openai."""
+    return str(config.get("llm", "backend", "deepseek") or "deepseek").strip().lower()
+
+
+def _deepseek_key() -> str:
+    """DEEPSEEK_API_KEY, else the file at config [secrets] deepseek_key_file. Never logged."""
+    key = (os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+    if key:
+        return key
+    try:
+        p = config.secret_file("deepseek_key_file", "deepseek-key.txt")
+    except KeyError:
+        return ""
+    return p.read_text(encoding="utf-8").strip() if p.is_file() else ""
 
 
 class OpenAIJSONClient:
@@ -139,15 +153,16 @@ class OpenAIJSONClient:
         from openai import OpenAI
         self.backend = (backend or llm_backend())
         if self.backend == "deepseek":
-            key = (os.environ.get("DEEPSEEK_API_KEY") or "").strip()
+            key = _deepseek_key()
             if not key:
-                raise RuntimeError("DeepSeek key not found: set DEEPSEEK_API_KEY (or APPLY_LLM_BACKEND=openai)")
-            self.client = OpenAI(api_key=key, base_url=os.environ.get("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+                raise RuntimeError("DeepSeek key not found: set DEEPSEEK_API_KEY or put it in config [secrets] "
+                                   "deepseek_key_file (or APPLY_LLM_BACKEND=openai)")
+            self.client = OpenAI(api_key=key, base_url=str(config.get("llm", "deepseek_base_url", DEEPSEEK_BASE_URL)),
                                  timeout=180, max_retries=2)
-            self.model = model or os.environ.get("DEEPSEEK_MODEL", DEEPSEEK_DEFAULT_MODEL)
+            self.model = model or str(config.get("llm", "deepseek_model", DEEPSEEK_DEFAULT_MODEL))
         else:
             self.client = OpenAI(api_key=_read_key(), timeout=180, max_retries=2)
-            self.model = model or os.environ.get("OPENAI_MODEL", "gpt-5.4")
+            self.model = model or str(config.get("llm", "openai_model", "gpt-5.4"))
         self.stats = LLMStats(backend=self.backend)
 
     def complete_json(self, messages: list[dict]) -> dict:

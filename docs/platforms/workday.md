@@ -6,7 +6,7 @@
 
 职位页点击 Apply（已登录且有草稿时按钮可能是 Continue Application）→ 如有 Apply Manually 再点一次 → 创建账号或登录 → 多步向导（My Information / Experience / … / Self Identify / Review）→ 只在 Review 页、门禁通过后点一次 Submit。
 
-创建账号与登录页必须在进度条出现之前识别（不要把账号页当成向导）。邮箱用 Andrew 邮箱；共用密码只从 `/home/box/.secrets/apply-v2/workday-password.txt` 读取（或环境变量 `WORKDAY_PASSWORD`），永远不要打印密码。账号建好后立刻记入 `tracking\公司账号.xlsx`。邮箱验证用只读 Gmail。已有账号则登录并恢复草稿。若页面提示 already applied，停止，不重交。
+创建账号与登录页必须在进度条出现之前识别（不要把账号页当成向导）。邮箱用 Andrew 邮箱；共用密码只从 config `secrets.workday_password_file` 指向的文件读取（或环境变量 `WORKDAY_PASSWORD`），永远不要打印密码。账号建好后立刻记入 `tracking/公司账号.xlsx`。邮箱验证用只读 Gmail。已有账号则登录并恢复草稿。若页面提示 already applied，停止，不重交。
 
 蜜罐字段（beecatcher）不填。工作经历区块可能叫 "Work History" / "Relevant Experience"；教育可能叫 "Academic Experience"。日期输入常被展示层挡住，要点到真实输入框。第三方面板（Take Assessment、WOTC 税收抵免问卷）一律待决定，可能问 SSN / 出生日期，不自动完成。
 

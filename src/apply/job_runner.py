@@ -8,7 +8,7 @@
 * Refuses (exit 2) when <job-dir>/run/submit.attempted exists (Submit was clicked before: never again, even if the
   result was UNCONFIRMED), or when --tracker already lists the same posting (url key / job id / company+title).
 * Workday shared password: env WORKDAY_PASSWORD, else read from APPLY_WORKDAY_PASSWORD_FILE
-  (default /home/box/.secrets/apply-v2/workday-password.txt). The value is never printed or logged.
+  (default: config [secrets] workday_password_file). The value is never printed or logged.
 * Writes <job-dir>/run/metrics.json (runner), <job-dir>/result.json, <job-dir>/job.json, and <job-dir>/account.json
   when a new ATS account is created (password value is never written there).
 """
@@ -23,8 +23,9 @@ import time
 from pathlib import Path
 
 from .submit_guard import LOCK_NAME
+from . import config
 
-DEFAULT_PASSWORD_FILE = "/home/box/.secrets/apply-v2/workday-password.txt"
+DEFAULT_PASSWORD_FILE = str(config.secret_file("workday_password_file", "workday-password.txt"))
 REFUSED = 2
 
 
@@ -63,9 +64,9 @@ def main(argv=None) -> int:
     ap.add_argument("--tracker", default=os.environ.get("APPLY_TRACKER", ""), help="tracker xlsx to check for duplicates (read only)")
     ap.add_argument("--submit", action="store_true", help="click Submit once after the final gate (Ryan-approved jobs only)")
     ap.add_argument("--grad-year-on-resume", type=int, choices=[2028, 2029])
-    ap.add_argument("--all-info", default=os.environ.get("APPLY_ALL_INFO") or None,
-                    help="default: $APPLY_ALL_INFO, else <project>/reference doc/all info.txt (box: /workspace/apply-demo/all_info.txt)")
-    ap.add_argument("--form-answers", default=str(Path(__file__).resolve().parents[2] / "rules" / "FORM_ANSWERS.md"))
+    ap.add_argument("--all-info", default=str(config.path("all_info")),
+                    help="default: config paths.all_info (profile/all_info.txt; env APPLY_ALL_INFO)")
+    ap.add_argument("--form-answers", default=str(config.path("form_answers")))
     ap.add_argument("--headless", action="store_true")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

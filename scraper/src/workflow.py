@@ -152,8 +152,10 @@ def db(root=ROOT):
 def import_history(root=ROOT):
     """Read-only ingestion. Existing Excel is never modified by discovery."""
     from openpyxl import load_workbook
-    settings = json.loads((root / 'config' / 'runtime.json').read_text(encoding='utf-8'))
+    settings = json.loads((root / 'config' / 'runtime.json').read_text(encoding='utf-8-sig'))
     path = Path(settings['application_excel'])
+    if not path.is_absolute():
+        path = (root / path).resolve()
     if not path.exists():
         raise RuntimeError('找不到历史投递 Excel，暂停刷新，避免重复申请。')
     wb = load_workbook(path, read_only=False, data_only=True)
@@ -304,7 +306,7 @@ def snapshot(root=ROOT):
 
 def relevant_facts(root):
     """Only allow selected fact sections; never send identity/EEO/history to writer."""
-    text = (root / 'reference doc' / 'all info.txt').read_text(encoding='utf-8')
+    text = (root.parent / 'profile' / 'all_info.txt').read_text(encoding='utf-8')
     parts = re.split(r'(?m)^\[(\d{2}) [^\n]+\]\s*',text)
     sections = {parts[i]:parts[i+1] for i in range(1,len(parts)-1,2)}
     return '\n'.join(sections.get(k,'') for k in ('02','03','04','05','06'))
@@ -338,7 +340,7 @@ def prepare_review(jid, jd_path, official_url, root=ROOT):
 
 def assess(jid, root=ROOT):
     """Eligibility/relevance only. Separate writer/critic document stage follows later."""
-    settings = json.loads((root / 'config' / 'runtime.json').read_text(encoding='utf-8'))
+    settings = json.loads((root / 'config' / 'runtime.json').read_text(encoding='utf-8-sig'))
     model, key = settings.get('openai_model'), os.getenv('OPENAI_API_KEY')
     key_file = root / 'state' / 'openai-key.txt'
     if not key and key_file.is_file():

@@ -1,7 +1,7 @@
 """Read employer email-verification codes from Gmail (read-only), only from mail newer than the submit click.
 
 Token: OAuth authorized-user JSON (refresh_token, client_id, client_secret, token_uri) at
-$APPLY_GMAIL_TOKEN_FILE (default /home/box/.secrets/apply-v2/gmail-token.json). Token contents are never logged.
+$APPLY_GMAIL_TOKEN_FILE (default: config [secrets] gmail_token_file). Token contents are never logged.
 """
 from __future__ import annotations
 
@@ -17,8 +17,10 @@ import urllib.request
 from pathlib import Path
 from typing import Optional
 
+from . import config
+
 log = logging.getLogger(__name__)
-DEFAULT_TOKEN_FILE = "/home/box/.secrets/apply-v2/gmail-token.json"
+DEFAULT_TOKEN_FILE = str(config.secret_file("gmail_token_file", "gmail-token.json"))
 API = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
 CODE_WORDS = re.compile(r"verification code|security code|confirmation code|one[- ]time (pass)?code|your code|enter (the|this) code|code to (confirm|verify)", re.I)
 _STOP = {"security", "verification", "application", "confirm", "greenhouse", "password", "submitted", "complete", "minutes", "copy", "paste"}

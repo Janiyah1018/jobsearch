@@ -10,14 +10,16 @@ from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
+from apply import config
+
 from apply.answer_planner import OpenAIJSONClient
 from apply.mail_sync import accounts, classify, gmail, match, propose, snapshot, state
 from apply.mail_sync.accounts import ANDREW
 
 ET = ZoneInfo("America/New_York")
 DEFAULT_SINCE = date(2026, 10, 27)
-DEFAULT_STATE = Path("/workspace/apply-v2/runs/mail_state.json")
-DEFAULT_REPORT_DIR = Path("/workspace/apply-v2/runs/mail_sync")
+DEFAULT_STATE = config.path("mail_state")
+DEFAULT_REPORT_DIR = config.path("mail_sync_dir")
 
 
 def mentions_any_company(rec: dict, companies: list[str]) -> bool:
@@ -350,7 +352,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Sync application status from Gmail into the tracker (read-only on mail).")
     p.add_argument("--account", default=ANDREW)
     p.add_argument("--since", default=DEFAULT_SINCE.isoformat())
-    p.add_argument("--tracker", default=str(DEFAULT_REPORT_DIR / "tracker_rows.json"))
+    p.add_argument("--tracker", default=str(config.path("tracker_snapshot")))
     p.add_argument("--refresh-from-excel", default="", help="Refresh the JSON snapshot from this xlsx first (default: live PC path if present).")
     p.add_argument("--query", default="")
     p.add_argument("--pilot", action="store_true")

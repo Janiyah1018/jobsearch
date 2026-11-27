@@ -24,7 +24,7 @@ Ryan 最关心的是申请是否往下走。每次同步的结果报告必须把
 
 - **状态用词**：`Applied` / `OA` / `Interview` / `Rejected` / `Offer`。旧值 `waiting first round` → `Applied`，`rej` → `Rejected`。`reached out to James` 不在这五种里，除非邮件证据要求更新，否则不动。
 - **确认信**（Thank you for applying）：已有状态不改，只在备注追加 `MM-DD 收到确认`（日期按 America/New_York）。空状态的行可以用确认信补成 `Applied`。
-- **直接写入 Excel**：不再先出变更表等人批。只改 L 和 M，永不改 G（投递日），不新增行，不备份。写完必须读回核对。电脑路径：`E:\自动投递工作流v2\tracking\tech投递2027.xlsx`。对不上或分类没把握的进复核清单，绝不猜。
+- **直接写入 Excel**：不再先出变更表等人批。只改 L 和 M，永不改 G（投递日），不新增行，不备份。写完必须读回核对。路径：config `paths.tracker`（`tracking/tech投递2027.xlsx`，真相在 Ryan 的 Mac）。对不上或分类没把握的进复核清单，绝不猜。
 - **空状态行**：用邮件补上（确认 → Applied，拒信 → Rejected，OA/面试/Offer 按分类）。
 - **两个邮箱**：主邮箱 `ryanzhou@andrew.cmu.edu`（Gmail API，token 只读）。旧邮箱 `zhouryan63@gmail.com` 已停用、垃圾多，首次用 MCP `user-Gmail--old` 做一次只读、按时间窗口的定向扫描；Python 侧把账号做成参数，以后若有独立 token 可以再用同一套流水线。花费分开记。
 - **没写职位的公司级拒信**：同一家有多行时进复核，不批量改该公司所有行。
@@ -69,6 +69,6 @@ Ryan 最关心的是申请是否往下走。每次同步的结果报告必须把
 
 邮件扫描在 box 上对照 `runs/mail_sync/tracker_rows.json`，不直接读电脑上的 Excel。
 
-- 每次 `update_rows`（状态写入）或 `append_applications`（试跑追加行）成功后，用读回的 workbook 更新这份快照。对电脑上的 live 文件，快照会写到 `E:\自动投递工作流v2\runs\mail_sync\tracker_rows.json`，需要再拷回 box。
+- 每次 `update_rows`（状态写入）或 `append_applications`（试跑追加行）成功后，用读回的 workbook 更新这份快照。快照位置是 config `paths.tracker_snapshot`（`runs/mail_sync/tracker_rows.json`）；已处理邮件状态在 `state/mail_state.json`。
 - 同步开始时，若本机读得到 live Excel（电脑在线、或设了 `APPLY_LIVE_TRACKER` / `--refresh-from-excel`），先从 Excel 刷新快照。
 - 电脑离线时沿用现有快照，但丢掉「目标状态已等于快照」的提议，以及已经在先前 *已写入* 的 changeset（文件带 `excel_written`，或 `mail_state.json` 的 runs 记录了 `excel_written`）里出现过的变更。未实际写入的 changeset 不算。

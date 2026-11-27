@@ -4,17 +4,19 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from apply import config
+
 # Andrew is the current apply mailbox (Python Gmail API).
 # zhouryan63@gmail.com is the retired mailbox; a token file can be added later.
 # Until then, one-off scans go through the already-connected MCP namespace.
-DEFAULT_TOKEN_DIR = Path("/home/box/.secrets/apply-v2")
+DEFAULT_TOKEN_DIR = config.secrets_dir()
 
 ANDREW = "ryanzhou@andrew.cmu.edu"
 ZHOURYAN = "zhouryan63@gmail.com"
 
 _TOKEN_FILES = {
-    ANDREW: DEFAULT_TOKEN_DIR / "gmail-token.json",
-    ZHOURYAN: DEFAULT_TOKEN_DIR / "gmail-token-zhouryan63.json",
+    ANDREW: config.secret_file("gmail_token_file", "gmail-token.json"),
+    ZHOURYAN: config.secret_file("gmail_token_file_zhouryan63", "gmail-token-zhouryan63.json"),
 }
 
 

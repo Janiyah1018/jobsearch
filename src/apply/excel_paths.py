@@ -1,13 +1,15 @@
-"""Live Excel workbooks live on Ryan's PC only.
+"""Where Ryan's live workbooks are (compat shim over apply.config; prefer config.path("tracker")).
 
-Writers must edit these paths in place on the PC (machine-targeted shell).
-Never copy a workbook to the box, edit it, and copy it back. Never write a
-sidecar backup (.bak, .backup-*.xlsx) or a tracking\\backups folder; verify
-by reading the live file back after the write.
+The record of truth is the Excel on Ryan's Mac (repo tracking/). Writers edit it in place, read it back after the
+write, and never leave a .bak / .backup-*.xlsx / tracking/backups copy (rules/WORKFLOW.md §6). Whether this
+machine may write it live is config tracking.live_excel_write.
 """
 from pathlib import Path
 
-PC_PROJECT = Path(r"E:\自动投递工作流v2")
-PC_TRACKING = PC_PROJECT / "tracking"
-LIVE_TRACKER = PC_TRACKING / "tech投递2027.xlsx"
-LIVE_ACCOUNTS = PC_TRACKING / "公司账号.xlsx"
+from . import config
+
+PROJECT = config.data_root()
+PC_PROJECT = PROJECT            # legacy name (was E:\自动投递工作流v2 on the old PC)
+PC_TRACKING = config.path("tracking_dir")
+LIVE_TRACKER: Path = config.path("tracker")
+LIVE_ACCOUNTS: Path = config.path("accounts")

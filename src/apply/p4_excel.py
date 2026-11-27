@@ -1,7 +1,7 @@
 """Write a P4 run's staged Excel rows into the LIVE workbooks, in place (run on Ryan's PC, or called by the
 orchestrator when it runs there).  No copies, no backups; dedupe first; read back.  Never prints a password.
 
-    python -m apply.p4_excel <stage_dir> [--project E:\\自动投递工作流v2] [--secrets-json <tmp file>] [--dry-check]
+    python -m apply.p4_excel <stage_dir> [--project <data root>] [--secrets-json <tmp file>] [--dry-check]
     python -m apply.p4_excel make-secrets <stage_dir> <out_json>     # box side, see below
 
 <stage_dir> is <run_dir>/pc_stage from apply.orchestrate: tracker_rows.json, account_rows.json, archive/{resumes,runs}.
@@ -130,10 +130,10 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "make-secrets":
         return make_secrets(Path(argv[1]), Path(argv[2]))
-    from .excel_paths import PC_PROJECT
+    from .config import data_root
     ap = argparse.ArgumentParser(prog="python -m apply.p4_excel")
     ap.add_argument("stage")
-    ap.add_argument("--project", default=str(PC_PROJECT))
+    ap.add_argument("--project", default=str(data_root()))
     ap.add_argument("--secrets-json", default="")
     ap.add_argument("--dry-check", action="store_true", help="dedupe only; write nothing")
     a = ap.parse_args(argv)

@@ -6,8 +6,10 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from apply import config
+
 ET = ZoneInfo("America/New_York")
-DEFAULT_PATH = Path("/workspace/apply-v2/runs/mail_state.json")
+DEFAULT_PATH = config.path("mail_state")
 
 
 def load(path: Path = DEFAULT_PATH) -> dict:
