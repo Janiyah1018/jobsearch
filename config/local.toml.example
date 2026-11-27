@@ -1,0 +1,20 @@
+# Copy to config/local.toml on each machine (not committed). Paths may be relative to the repo root.
+[paths]
+data_root = "."                     # tracking/, applications/, resumes/, profile/, state/, runs/ live here
+runs_dir = "runs"
+browser_profile = "~/.apply-v2-profile"   # dedicated Chrome profile, never Ryan's daily profile
+display = ":2"                      # Linux VM only
+
+[secrets]  # where to read secrets from; values never go in this file
+secrets_dir = "~/.secrets/apply-v2"
+workday_password_file = "~/.secrets/apply-v2/workday-password.txt"   # or env WORKDAY_PASSWORD
+gmail_token_file = "~/.secrets/apply-v2/gmail-token.json"            # or env APPLY_GMAIL_TOKEN_FILE (read-only scope)
+# env DEEPSEEK_API_KEY / OPENAI_API_KEY
+
+[llm]
+backend = "deepseek"                # deepseek | openai  (env APPLY_LLM_BACKEND)
+model = "deepseek-flash"            # env DEEPSEEK_MODEL / OPENAI_MODEL
+
+[run]
+headless = false
+job_timeout_s = 2400

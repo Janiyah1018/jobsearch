@@ -1,24 +1,46 @@
-# apply-v2 项目说明（当前约定）
+# JobSearch（apply-v2）· 给任何 agent 的入口
 
-自动投递流水线：P2 筛选岗位，P1 填表提交。代码在 box 的 `/workspace/apply-v2`，同步到电脑 `E:\自动投递工作流v2`。旧项目 `E:\自动投递工作` 只读，禁止修改或删除。
+这是 Ryan 的自动求职流水线。**不绑定任何一个 agent**：Grok Bot、Codex、Claude Code 或 Ryan 自己在终端里，都按这份文件和 repo 里的其他文件工作。规则、口径、状态都只写在 repo 里，不靠某个 bot 的 skill、记忆或 routine prompt。
 
-**某个岗位 PENDING / FAILED 需要接手时，先读 `docs/RUNBOOK_STUCK_JOB.md`（卡住岗位排查手册：证据位置、原因分类、安全干跑、修复与重跑、硬规则、电脑端配置）。**
+开工前按顺序读：
 
-更细的平台经验和待修问题见同目录下的 `platforms/`、`KNOWN_ISSUES.md`、`TRIAL_LOG.md`、`P2_DESIGN.md`。填表标准答案以 `memory/FORM_ANSWERS.md` 为准（2026-11-13 已对齐通勤、竞业、退伍军人、专业回退、无「最接近」回退等口径）。
+1. 本文件（布局、谁是真相、硬规则）
+2. `HANDOFF.md`（当前状态、进行中的工作、待 Ryan 决定的问题）——每次结束工作前更新它
+3. `memory/FORM_ANSWERS.md`（填表标准答案，唯一来源）
+4. 卡住的岗位：`docs/RUNBOOK_STUCK_JOB.md`
 
-## 流水线
+## 布局
 
-1. **P2 选岗**（`src/apply/p2/`，不打开申请表、不提交）：抓取 feeds → 预过滤（去掉 Lever、已投过的同一岗位等）→ 只读拉取 Greenhouse / Ashby / Workday 的 JD → 资格判断 → 选方向和简历模板 → 文本拟合 → 排序。输出给 P1 的是「申请 URL + 选用的简历 PDF」。
-2. **P1 填表提交**：
-   1. `form_reader` 读出当前页所有字段；
-   2. `rules.py` 按固定规则作答；
-   3. `answer_planner.py` 补规则没覆盖的题（默认 DeepSeek `deepseek-flash`；`APPLY_LLM_BACKEND=openai` 可切回 OpenAI）；
-   4. `form_filler` 填入并读回核对；
-   5. 翻页前在新读取的页面上扫一遍必填项（含每条经历块）；Review 页先过项目级 `final_gate`（所有步骤按「步骤 + 标签」核对），再过调用方的 `confirm_submit`；之后只有 `SubmitGuard.click_submit()` 能点 Submit（`submit.attempted` 锁先写后点，同一岗位最多一次；点了没确认记 UNCONFIRMED，不重试）。
+| 路径 | 内容 | 进 git |
+|---|---|---|
+| `src/apply/`、`tests/`、`scraper/` | 代码（P1 填表、P2 选岗、P4 编排、mail_sync、抓取器） | 是 |
+| `memory/` | 规则：`FORM_ANSWERS.md`（填表）、`WORKFLOW_PREFERENCES.md`、`RESUME_STANDARDS.md`、`COLD_EMAIL_PREFERENCES.md` | 是 |
+| `docs/` | 设计、runbook、平台经验；`docs/history/` 是历史记录 | 是 |
+| `config/` | 共享配置（`templates.json` 等）；`config/local.toml` 是本机配置，不进 git（模板见 `local.toml.example`） | 除 local.toml 外 |
+| `tracking/` | Ryan 的记录：`tech投递2027.xlsx`、`公司账号.xlsx` | 否 |
+| `applications/<年>/<日期>_<公司>_<job id>/` | 每份已提交申请一个文件夹：提交的简历、确认截图或收件邮件、`meta.json` | 否 |
+| `resumes/templates/<key>/` | 简历母版 PDF + docx；`resumes/tailored/<方向>/<公司>/` 定制版；`resumes/consulting/` | 否 |
+| `profile/` | `all_info.txt`（个人事实唯一来源）、`reference/`（简历/ATS 参考资料） | 否 |
+| `state/` | agent 工作副本：`applications.jsonl`（追踪表镜像）、`attempts.jsonl`（防重投账本）、`mail_state.json` | 否 |
+| `runs/` | 运行产物（截图、日志、metrics），按保留期清理 | 否 |
+| `archive/` | 迁移来的历史文件，只读 | 否 |
 
-Workday 走 `workday.py` 的独立向导，不走通用翻页器。某一步正常重试后仍翻不过去时，有一次受限的 LLM 卡住页兜底（`stuck_fallback.py`，只改阻塞字段、走全部规则、不点任何按钮，见 RUNBOOK）。单个岗位的标准运行入口：`python -m apply.job_runner`（默认干跑；`--submit` 才点一次 Submit）；只读查看 Workday 草稿：`python -m apply.wd_peek`。Lever 在抓取阶段就被丢掉，P1 也不会打开 Lever 链接。
+代码推到 GitHub 私有仓库；数据目录、Excel、密钥一律不推（见 `.gitignore`）。
 
-浏览器：有界面的 Chrome，`DISPLAY=:2`，持久配置 `/home/box/.apply-v2-profile`（可用 `APPLY_PROFILE_DIR` 覆盖）。同一时间只跑一个会话。
+## 谁是真相
+
+- **Ryan 的 Mac 上这个 repo 是唯一的家**（`~/Documents/work-repo/JobSearch`）。云端 VM 只是运行环境：拉 repo（代码从 GitHub，数据从 Mac 同步）→ 跑 → 把结果推回。
+- **追踪表以 Mac 上的 Excel 为准**，Ryan 会手改。agent 读写 `state/applications.jsonl`，两边各有变更日志，同步时合并；冲突时 Ryan 手改的赢，并报告给他。
+- **防重投以 `state/attempts.jsonl` + 追踪表为准**。不再扫描某台 VM 上的试跑目录。
+- 回传到 Mac 的只有确认截图（和提交的简历）；其他运行产物留在运行环境，过期删除。
+- 写追踪表前在运行环境保留一份历史快照；Mac 的数据目录里不放 `.bak` 等备份文件。
+
+## 可迁移约定
+
+- 只用相对 repo 根的路径。机器相关的东西（数据根、密钥位置、浏览器配置、显示器、模型）只放 `config/local.toml` 和环境变量。
+- 每个操作都能用一条命令跑（`python -m apply.<模块>`；统一 CLI 见 HANDOFF 的 TODO）。定时任务只写「跑这条命令，把结果发给 Ryan」，可以由任何 agent 的 routine 或 Mac 的 launchd 触发。
+- 大模型调用走 `answer_planner` 的后端层，换模型只改配置。
+- 密钥不进 repo、不打印、不写日志。各环境自己放，repo 只写需要哪些变量（见 `config/local.toml.example`）。
 
 ## 站立规则
 
@@ -46,44 +68,27 @@ Workday 走 `workday.py` 的独立向导，不走通用翻页器。某一步正�
 
 ## Excel 与账号
 
-- 只在电脑上原地改两个正在用的文件，不拷到 box 再传回，不做任何备份（无 `.bak`、无 `*.new.xlsx`、无 `tracking\backups`）：
-  - `E:\自动投递工作流v2\tracking\tech投递2027.xlsx`
-  - `E:\自动投递工作流v2\tracking\公司账号.xlsx`
-- 写完必须读回核对。只把**已提交**的岗位写入追踪表。
-- 追踪表 N 列（Resume PDF / Submitted PDF）必须是指向归档副本的**相对路径**（正斜杠，空格写成 `%20`），例如：
-  `../resumes/Tech/<Dir>/<Company>/<Job title> - <job id>/Ryan Zhou Resume.pdf`
-  不要用 `file:///E:/求职/...` 这种绝对链接。P 列指向 `../runs/<platform>-<id>/submission-confirmation.png`。
+- 追踪表 `tracking/tech投递2027.xlsx`、账号表 `tracking/公司账号.xlsx` 只在 Ryan 的 Mac 上原地写（经同步命令），写完读回核对。只把**已提交**的岗位写入追踪表。写前检查 Excel 是否开着（`~$` 锁文件），开着就不写。
+- N 列（Resume PDF）、P 列（Submission Screenshot）、O 列（Resume Word）是相对 `tracking/` 的链接，指向 `../applications/<年>/<日期>_<公司>_<job id>/<文件>`（正斜杠，空格写 `%20`）。
 - `公司账号.xlsx` 的密码列（PW）不得出现在日志、报告或终端里。
-- ATS 账号：邮箱用 `ryanzhou@andrew.cmu.edu`。共用密码只存在 `/home/box/.secrets/apply-v2/workday-password.txt`（以及环境变量 `WORKDAY_PASSWORD`）。**只写路径，永远不要打印、记录或写出密码本身。** 网站拒绝该密码时，用网站推荐或按规则生成的密码，并立刻记入 `公司账号.xlsx`。
+- ATS 账号邮箱用 `ryanzhou@andrew.cmu.edu`。共用密码只从环境变量 `WORKDAY_PASSWORD` 或 `APPLY_WORKDAY_PASSWORD_FILE` 指向的文件读取，永远不打印。网站拒绝该密码时，用网站推荐或按规则生成的密码，并记入 `公司账号.xlsx`。
 
 ## 后端模型
 
 答题模型默认 DeepSeek **`deepseek-flash`**（`answer_planner.OpenAIJSONClient`，OpenAI 兼容接口，`base_url=https://api.deepseek.com`，密钥环境变量 `DEEPSEEK_API_KEY`，可用 `DEEPSEEK_MODEL` 覆盖）。密钥不在聊天、日志或仓库里出现。`APPLY_LLM_BACKEND=openai` 切回 OpenAI `gpt-5.4`（`OPENAI_API_KEY` / `OPENAI_MODEL`）。每岗位的 tokens 与估算费用写在运行目录的 `metrics.json`（`src/apply/metrics.py`，按 DeepSeek 官方价格页 2026-11-14 的 deepseek-flash 价格，区分高峰/非高峰），汇总用 `python -m apply.metrics_summary <runs_root>`。
 
-## 代码状态
-
-2026-11-13 Ryan 让开始改代码。`KNOWN_ISSUES.md` 的 #1–#6、#9–#12 已在 `src` 修好，#7 部分（项目级门禁 + 翻页前必填扫描），每项的提交和测试见 `docs/PROGRESS.md`。`run_*.py` 试跑脚本保留作证据，不再是唯一实现。
-
-向电脑同步代码或文档时：原地覆盖，不留 `.bak`，用 SHA256 核对；测试代码不同步。
 
 ## 文档索引
 
 | 文件 | 内容 |
 |---|---|
-| `RUNBOOK_STUCK_JOB.md` | 卡住岗位排查手册（任何 agent 接手 PENDING/FAILED 时照做） |
-| `platforms/workday.md` | Workday 试跑中沉淀的页面与提交经验 |
-| `platforms/greenhouse.md` | Greenhouse |
-| `platforms/ashby.md` | Ashby |
-| `KNOWN_ISSUES.md` | 待修问题与证据 |
-| `PROGRESS.md` | 2026-11-13 起改代码的逐项进度、提交号、待同步清单 |
-| `TRIAL_LOG.md` | 批次 1–3 与 11-11/12 端到端试跑结果 |
-| `P2_DESIGN.md` | P2 设计（已批准的排序规则） |
-| `SYNC_README.md` | 代码同步与 Excel 原地写入 |
-| `REFERENCE_PROJECTS_REVIEW.md` | 三个参考仓库的思路评估（只借思路，不抄代码） |
-| `ACCEPTANCE_BATCH2-3.md` / `OPEN_QUESTIONS_2026-11-10.md` | 2026-11-10 的历史记录；其中部分建议已被后来的决定取代 |
+| `HANDOFF.md` | 当前状态、TODO、待决定问题（活文档） |
+| `docs/RUNBOOK_STUCK_JOB.md` | 卡住岗位排查手册 |
+| `docs/P4_ORCHESTRATOR.md` | 一条命令跑完整流程（scrape → P2 → 选岗 → P1 → 归档 → 写表） |
+| `docs/EMAIL_STATUS_SYNC_DESIGN.md` | 邮件状态同步 |
+| `docs/P2_DESIGN.md` | P2 选岗设计 |
+| `docs/platforms/` | Workday / Greenhouse / Ashby 经验 |
+| `docs/KNOWN_ISSUES.md`、`docs/TRIAL_LOG.md` | 待修问题、试跑记录 |
+| `docs/history/` | 进度、清理、旧同步流程等历史记录（部分已过时） |
 
-## 仍待决定 / 待写回 skill
-
-`memory/FORM_ANSWERS.md` 已于 2026-11-13 对齐。Job application form answers skill（只读）尚未同步这些新口径，修改建议见执行报告。
-
-- （已定）Current Company：2026-11-14 起填 Augmented Design Capability Studio。之前 Affirm 等申请填的是 PwC，已提交，无法修改。
+注意：`docs/` 和 `memory/FORM_ANSWERS.md` 里仍有旧 Windows 路径（`E:\自动投递工作流v2\...`）和 box 路径（`/workspace/...`），是迁移前的写法；以本文件的布局为准，逐步更新中（见 HANDOFF）。

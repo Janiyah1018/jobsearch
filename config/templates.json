@@ -1,0 +1,46 @@
+{
+ "_note": "Template of record = E:\\求职\\简历\\Tech (PC, copied 2026-11-27). Paths relative to repo root.",
+ "templates": {
+  "AI": {
+   "pdf": "resumes/templates/AI/Ryan Zhou Resume.pdf",
+   "pdf_sha256": "2e60adb0d5c7a2775d53c96b7fad28eefa9d3d2d4ad35e5a0ba4052946da8b79",
+   "graduation": "2028-05",
+   "archive_category": "AI",
+   "source": "E:/求职/简历/Tech/AI/Ryan Zhou Resume.pdf",
+   "docx": "resumes/templates/AI/Ryan Zhou AI.docx"
+  },
+  "SWE-2028": {
+   "pdf": "resumes/templates/SWE-2028/Ryan Zhou Resume.pdf",
+   "pdf_sha256": "d19f22a44b67dfadcb5037c2f37e5e782d8296d07ad72adbb6fc63ae3cd18642",
+   "graduation": "2028-05",
+   "archive_category": "SWE",
+   "source": "E:/求职/简历/Tech/SWE/Ryan Zhou Resume 28.pdf",
+   "docx": "resumes/templates/SWE-2028/Ryan Zhou swe.docx",
+   "docx_note": "INFERRED: v2 copy (2026-11-02) next to the 2028 PDF; Ryan to confirm"
+  },
+  "SWE-2029": {
+   "pdf": "resumes/templates/SWE-2029/Ryan Zhou Resume.pdf",
+   "pdf_sha256": "09c4a30b90a6812c263f7283f21da625c0926d7e152312d40d10b525a2454d18",
+   "graduation": "2029-06",
+   "archive_category": "SWE",
+   "source": "E:/求职/简历/Tech/SWE/Ryan Zhou Resume.pdf",
+   "docx": "resumes/templates/SWE-2029/Ryan Zhou swe.docx"
+  },
+  "DataEngineer": {
+   "pdf": "resumes/templates/DataEngineer/Ryan Zhou Resume.pdf",
+   "pdf_sha256": "b982a424adad62791fc5423b815d5aa959e943bf49752aad375c8afb84d4cd16",
+   "graduation": "2028-05",
+   "archive_category": "Data",
+   "source": "E:/求职/简历/Tech/Data/Data Engineer/Ryan Zhou Resume.pdf",
+   "docx": "resumes/templates/DataEngineer/Ryan Zhou Data Engineer.docx"
+  },
+  "GeneralData": {
+   "pdf": "resumes/templates/GeneralData/Ryan Zhou Resume.pdf",
+   "pdf_sha256": "354d87842df00e1782a84e6825f32bbe1696e1acdc9c89dbc3e6ddf302461233",
+   "graduation": "2028-05",
+   "archive_category": "Data",
+   "source": "E:/求职/简历/Tech/Data/General Data/Ryan Zhou Resume.pdf",
+   "docx": "resumes/templates/GeneralData/Ryan Zhou Data.docx"
+  }
+ }
+}

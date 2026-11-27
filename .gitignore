@@ -1,0 +1,26 @@
+# ---- data: stays on Ryan's Mac, never pushed ----
+/tracking/
+/applications/
+/resumes/
+/profile/
+/state/
+/runs/
+/archive/
+/inbox/
+/outbox/
+/scraper/state/
+# ---- machine-local config & secrets ----
+/config/local.toml
+.env
+.secrets/
+*.key
+*token*.json
+*password*.txt
+# ---- python / tooling ----
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# ---- office / OS ----
+~$*
+.DS_Store
