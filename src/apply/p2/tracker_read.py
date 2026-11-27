@@ -21,7 +21,7 @@ def rows(path):
             else:
                 v = html.unescape(''.join(re.findall(r'<t[^>]*>(.*?)</t>', inner, re.S)) or (re.search(r'<v>(.*?)</v>', inner) or [None, ''])[1])
             d[ref] = v
-        for col in 'ENPQ':
+        for col in 'EINPQ':
             if f'{col}{rn}' in links: d[col + '_link'] = links[f'{col}{rn}']
         if d: out[int(rn)] = d
     return out

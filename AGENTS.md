@@ -24,6 +24,7 @@
 | 岗位来源 | `scraper/config/sources.json` | 抓取器 |
 | 本机路径、模型、密钥位置 | `config/settings.toml`（默认，相对路径）< `config/local.toml`（不进 git；模板 `local.toml.example`）< 环境变量；代码只经 `src/apply/config.py` 取，`bin/apply config` 查看 | 所有代码 |
 | 设计 | `docs/P2_DESIGN.md`、`docs/P4_ORCHESTRATOR.md`、`docs/EMAIL_STATUS_SYNC_DESIGN.md` | 改代码时 |
+| 邮件同步 / outbox / 写表命令、定时 prompt | `docs/MAIL_SYNC.md` | 定时任务、同步时 |
 | 排障 / 平台经验 | `docs/RUNBOOK_STUCK_JOB.md`、`docs/platforms/{workday,greenhouse,ashby}.md` | 卡住时 |
 | 问题与试跑记录 | `docs/KNOWN_ISSUES.md`、`docs/TRIAL_LOG.md` | 改代码 / 复盘时 |
 | 历史（只读参考） | `docs/history/`（平台验收 11-10、参考项目评审） | 需要时 |
@@ -42,7 +43,7 @@
 | `applications/<年>/<日期>_<公司>_<job id>/` | 每份已提交申请：简历 PDF/Word、确认截图、`jd.txt`、`meta.json` | 否 |
 | `resumes/` | `templates/<key>/` 母版、`tailored/<方向>/<公司>/` 定制版、`consulting/` | 否 |
 | `profile/` | `all_info.txt`、`reference/`（外部参考资料） | 否 |
-| `state/` | `applications.jsonl`（追踪表镜像）、`attempts.jsonl`（防重投账本）、`mail_state.json` | 否 |
+| `state/` | `applications.jsonl`（追踪表镜像）、`attempts.jsonl`（防重投账本）、`mail_state.json`、`changes/`（写表 outbox，只追加）、`history/`（写 Excel 前的快照） | 否 |
 | `runs/` | 运行产物，按保留期清理 | 否 |
 | `archive/` | 迁移来的历史文件，只读 | 否 |
 | `inbox/` | 待整合的原始拷贝（例如 `inbox/qiuzhi-2026-11/`），整合后删除 | 否 |
@@ -56,7 +57,10 @@
 ## 可迁移约定
 
 - 只用相对 repo 根的路径。机器相关的东西（数据根、密钥位置、浏览器配置、显示器、模型）只放 `config/local.toml` 和环境变量。代码里不许再写死路径，一律 `config.path("<键>")` / `config.secret_file("<键>")`。
-- 每个操作都能用一条命令跑：`bin/apply <命令>`（= `PYTHONPATH=src python -m apply <命令>`；`bin/apply help` 列出 run / runs / excel-done / job / fill / p2 / mail-sync / snapshot / excel-write / metrics / wd-peek / config）。定时任务只写「跑这条命令，把结果发给 Ryan」，可由任何 agent 的 routine 或 Mac 的 launchd 触发。
+- 每个操作都能用一条命令跑：`bin/apply <命令>`（= `PYTHONPATH=src python -m apply <命令>`；`bin/apply help` 列出 run / runs / excel-done / job / fill / p2 / mail-sync / mail-sync-raw / tracker / snapshot / excel-write / metrics / wd-peek / config）。定时任务只写「跑这条命令，把结果发给 Ryan」，可由任何 agent 的 routine 或 Mac 的 launchd 触发。
+- 常用：`bin/apply mail-sync --since-state [--dry-run]`（每日邮件同步 → outbox + summary JSON）、`bin/apply tracker status|pull|apply-outbox`（outbox 只在 Mac 上写进 Excel）、`bin/apply run --dry-run --n 3`（P4）。
+- 每日邮件同步的 routine prompt 原文：`cd repo; bin/apply mail-sync --since-state; relay summary`（summary 的 `notify` 为 true 才转发 `message`；`needs_input` 非空就按 `docs/MAIL_SYNC.md` 的输入适配器只读补抓那个邮箱）。
+- 写表一律走 outbox（`state/changes/`），不直接改 Excel。
 - 大模型调用走 `answer_planner` 的后端层，换模型只改配置。
 - 密钥不进 repo、不打印、不写日志；各环境自己放，repo 只写需要哪些变量。
 

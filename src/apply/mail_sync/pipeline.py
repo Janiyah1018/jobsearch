@@ -146,12 +146,19 @@ def run_sync(
     include_normalize: bool = True,
     report_dir: Path = DEFAULT_REPORT_DIR,
     query: Optional[str] = None,
+    rows_override: Optional[list[dict]] = None,
+    save_dry_state: bool = True,
 ) -> dict:
+    """rows_override: matcher rows (match.hydrate_rows output), e.g. the tracker mirror + pending outbox; when given,
+    tracker_path is ignored and nothing is refreshed from Excel (the overlay already reflects queued changes)."""
     started = time.time()
     st = state.load(state_path)
     rows = []
     snapshot_refreshed = False
-    if tracker_path:
+    if rows_override is not None:
+        rows = rows_override
+        snapshot_refreshed = True
+    elif tracker_path:
         tracker_path = Path(tracker_path)
         if tracker_path.suffix.lower() == ".json":
             snapshot_refreshed = snapshot.try_refresh(tracker_path)
@@ -332,7 +339,7 @@ def run_sync(
         state.mark(st, classified_ids, account)
         state.save(st, state_path)
         report["state_path"] = str(state_path)
-    else:
+    elif save_dry_state:
         # Keep noise marks if we already stamped them; save a dry-run copy next to the report.
         dry_state = report_dir / f"state-dry-{tag}-{account.split('@')[0]}.json"
         state.save(st, dry_state, last_sync=False)

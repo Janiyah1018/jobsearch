@@ -7,7 +7,7 @@
 - 已从旧 Windows 电脑（`E:\自动投递工作流v2`、`E:\求职\简历\Tech`）迁到 Ryan 的 Mac：`~/Documents/work-repo/JobSearch`（唯一的家，分支 `main`），代码推 GitHub 私有仓库 `RyanZhou123232/jobsearch`。Grok Bot 的 VM 上有一份运行用的克隆（`/workspace/migration-staging/jobsearch`，含数据目录副本）。
 - 2026-11-27 路径 / 配置重构完成：代码不再写死任何机器路径，全部经 `src/apply/config.py`（`config/settings.toml` < `config/local.toml` < 环境变量）；简历母版只在 `config/templates.json`；统一 CLI `bin/apply <命令>`（`python -m apply`）。VM 上 `.venv` 已重建，P4 dry-run（`bin/apply run --dry-run --n 3`）在新路径跑通。
 - 数据已按新结构重组：70 份已提交申请 → `applications/2026/...`；追踪表 N/O/P 链接已改指向新文件夹（暂存副本，PC 原件未改）。
-- 旧 bot 的每日邮件扫描已暂停，没有未写入的变更。迁移完成后在新结构里重建（命令 + 任意触发器）。
+- 每日邮件同步已在新结构重建（2026-11-27）：`bin/apply mail-sync --since-state` → outbox `state/changes/` + summary JSON；`bin/apply tracker apply-outbox` 只在 Mac 写 Excel（Mac 的 `local.toml` 需设 `live_excel_write = true`）。box 上 11-27 08:55 起的增量 dry-run：andrew 29 封、旧邮箱 52 封（输入适配器），无下一轮、无变更。定时触发器还没建（时间待定）；prompt 见 `docs/MAIL_SYNC.md`。
 - 迁移期间不要写 PC 上的 Excel，也不要跑 `--submit`。
 - 2026-11-27 文档清理：规则统一到 `rules/`（FORM_ANSWERS / WORKFLOW / RESUME / WRITING），文档地图见 `AGENTS.md`。
 
@@ -36,6 +36,7 @@
 1. `resumes/templates/SWE-2028/Ryan Zhou swe.docx` 是推断的（v2 里和 2028 PDF 放在一起的旧 docx），需确认。
 2. 第 53（Vestwell）、54（Cloudflare）行 P 列在 PC 上本来就没有截图，现在链接指向该申请文件夹。
 3. 定时运行时间（旧 11:00 / 23:00 已作废）。
+4. 写 Excel 前的历史快照放 Mac 的 `state/history/`（留 30 份）可以吗？旧规则是「只留在运行环境」。可配置 `paths.history_dir`。
 
 ## TODO（按顺序）
 
@@ -43,7 +44,9 @@
 - [x] 把暂存 repo（含数据目录）拷到 Mac，校验 SHA（2026-11-27）。
 - [x] Mac 上 `git` 设置 remote，推 GitHub 私有仓库（RyanZhou123232/jobsearch），`.gitignore` 生效（2026-11-27）。
 - [x] 重建 VM 运行环境（`.venv`、Playwright chromium），相关单测 + 一次 P4 dry-run 在新路径跑通（2026-11-27）。全套 `tests/unit`（约 21 分钟）还没在新路径跑过。
-- [ ] 重建每日邮件扫描（命令 + 触发器），恢复写表。
+- [x] 重建每日邮件扫描命令（`bin/apply mail-sync`，2026-11-27）；outbox + `tracker pull/status/apply-outbox`；旧邮箱无 token → 输入适配器（`--input` / `--need-bodies`）。
+- [ ] 建触发器（时间待 Ryan 定）；Mac 上线后：同步 commits、`local.toml` 打开 `live_excel_write`、Mac 建 venv（Python <3.11 要 `tomli`）、`bin/apply tracker apply-outbox --dry-run` 再实写。
+- [ ] box 和 Mac 之间 `applications/`、`tracking/` 的文件同步方式（现在靠手工传；box 的 Excel 是副本，只读）。
 
 代码重构：
 - [x] 路径集中到 `src/apply/config.py`（2026-11-27）：`excel_paths`、`p2/selector`、`orchestrate`、`mail_sync/{snapshot,pipeline,state,accounts}`、`job_runner`、`email_codes`、`answer_planner`、`browser`、`runner`、`p4_excel`、集成测试、`scraper/config/runtime.json` 都改读配置；`excel_paths` 只剩兼容壳。新键见 `config/settings.toml`，`bin/apply config` 打印解析结果。
@@ -54,14 +57,16 @@
 - [x] DeepSeek key 也支持文件（`[secrets] deepseek_key_file`，环境变量优先）。
 - [x] Excel 实写开关：config `tracking.live_excel_write`（默认 false，所有机器只暂存 `pc_stage/`；Mac 同步命令做好后在 Mac 的 `local.toml` 打开）。
 - [x] 单测隔离：`tests/unit/conftest.py` 让单测忽略本机 `local.toml` 和真实追踪表。
-- [ ] 归档：`orchestrate.archive_submitted` 改为写 `applications/<年>/<日期>_<公司>_<id>/`，链接指向它。
-- [ ] 写表：outbox + 一条同步命令（box 生成变更 → Mac 应用 → 读回镜像），取代 `pc_stage` + Temp 手工流程；写前查 `~$` 锁文件。
-- [ ] 变更日志合并：Mac 手改 vs agent 写入，冲突时 Ryan 赢并报告。
+- [x] 归档：`orchestrate.archive_submitted` 写 `applications/<年>/<日期>_<公司>_<id>/`（简历、确认截图或邮件、`jd.txt`、`meta.json`），链接指向它（2026-11-27）。
+- [x] 写表：outbox（`state/changes/`）+ `bin/apply tracker apply-outbox`（Mac 原地写、读回、写前快照、查 `~$` 锁）+ `tracker pull`（2026-11-27）。邮件状态（L/M）和 JD 链接（I）已走 outbox。
+- [ ] 新提交岗位的**追加行**仍走 `pc_stage` + `p4_excel`（旧流程）；改成 outbox 的 `append` 变更。
+- [x] 冲突：Excel 当前格 ≠ 变更旧值 → 跳过并报告（Ryan 赢）；`tracker pull` 报告已冲突的待写变更（2026-11-27）。
 - [ ] 以后加 `sync`（outbox → Mac Excel）等命令时登记到 `src/apply/cli.py`；`requirements.txt` 以后换 pyproject（可选 console script）。
 - [x] `scraper/config/runtime.json` 改成相对 scraper 根的路径（`../tracking/...`），去掉 PowerShell 路径。
 - [x] 现行文档（P4_ORCHESTRATOR、P2_DESIGN、RUNBOOK、EMAIL_STATUS_SYNC_DESIGN、platforms/workday、README、AGENTS）改成配置键 / repo 相对路径；`TRIAL_LOG`、`KNOWN_ISSUES`、`docs/history/` 是历史记录，保留原路径。P4 文档 §5（PC 手工写表）标为旧流程，等 Mac 同步命令取代。
 - [ ] Grok skill「Job application form answers」改成只指向 `rules/FORM_ANSWERS.md`（不再另存一份答案）。
 - [ ] 全套 `tests/unit` 在新路径跑一遍（约 21 分钟，需要时再跑）。
-- [ ] JD 归档：`orchestrate.archive_submitted` 把 P2 抓到的 JD 写成 `jd.txt`（首行 URL + 抓取日期），`meta.json` 的 `jd_saved=true`；写表时填 I 列链接；`state/applications.jsonl` 镜像加 `jd` 字段。
+- [x] JD 归档：提交成功后从 `runs/p4/jd_cache`（没有就现抓）写 `jd.txt`（首行 URL + 抓取时间）和 `meta.json`（`jd_saved`、`jd_source`），并入队 I 列链接变更；镜像有 `jd` 字段（2026-11-27）。
+- [x] P2 非美国过滤：标题里的地区（`UK & NL`、`EMEA`、`DTUK` 等）也拦，`Remote` 不算美国（DEPT 漏网，2026-11-27）。
 - [ ] `scraper/src/workflow.py` 旧主流程：`relevant_facts` 已改读 `profile/all_info.txt`；`:329` 仍读 `reference doc/resume * rules.txt`，另有 `memory/RESUME_STANDARDS.md`、`.cursor/rules/resume-standards.mdc`（都已不存在）。P3 实现时改读 `rules/RESUME.md`，旧主流程删掉。
 - [ ] 运行产物保留期：截图/录屏 30 天，`jd_cache` 去重为一份，`mail_state.json` 的已处理 ID 只留窗口内的。

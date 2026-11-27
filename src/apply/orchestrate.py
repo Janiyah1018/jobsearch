@@ -390,31 +390,86 @@ def llm_usage(metrics: dict | None) -> dict:
             "output_tokens": int(t.get("output") or 0), "model": m.get("model", ""), "attempts": 1 + len(prev)}
 
 
-def archive_submitted(job: dict, result: dict, job_dir: Path, archive: Path) -> dict:
-    """Copy the submitted resume + confirmation evidence into archive/{resumes,runs}/... (mirrors the PC project
-    layout) and build the tracker row. Returns {tracker_row, resume_archive, confirmation_archive}."""
+def folder_name(company: str) -> str:
+    """'Garda Capital Partners' -> 'Garda-Capital-Partners' (same style as the migrated applications/ folders)."""
+    s = re.sub(r'[\\/:*?"<>|,&\'()]+', " ", company or "").strip()
+    return re.sub(r"\s+", "-", s) or "Company"
+
+
+def jd_record(url: str, cache_dir: Path | None, fetch: bool = True) -> dict | None:
+    """JD for a posting: P2's jd_cache entry with this apply_url (any file), else a fresh read-only fetch."""
+    from .p2 import tracker_read as tr
+    key = tr.apply_url_key(url or "")
+    if cache_dir and Path(cache_dir).exists():
+        for p in Path(cache_dir).glob("*.json"):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                continue
+            if d.get("jd") and (d.get("apply_url") == url or (key and tr.apply_url_key(d.get("apply_url", "")) == key)):
+                return dict(d, _source=f"jd_cache/{p.name}")
+    if fetch:
+        try:
+            from .p2 import jd_fetch
+            d = jd_fetch.fetch(url)
+            if d.get("jd"):
+                return dict(d, _source="fetched at archive time")
+        except Exception:  # noqa: BLE001
+            return None
+    return None
+
+
+def _sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def archive_submitted(job: dict, result: dict, job_dir: Path, archive: Path, jd: dict | None = None) -> dict:
+    """One folder per submitted application (rules/WORKFLOW.md §5), staged under
+    <archive>/applications/<YYYY>/<YYYY-MM-DD>_<Company>_<job id>/: the uploaded resume, the confirmation (screenshot or
+    receipt email), jd.txt (first lines: URL + fetch date) and meta.json. p4_excel.copy_archive puts it at
+    <data root>/applications/... on the machine that owns the data, where the tracker's ../applications/... links resolve.
+    Returns {tracker_row, resume_archive, confirmation_archive, application_folder, jd_rel}."""
     jid = job_id(job["url"], job["platform"])
-    res_dir = archive / "resumes" / "Tech" / job["archive_dir"] / safe_name(job["company"]) / f"{safe_name(job['title'])} - {jid}"
-    res_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(job["resume_pdf"], res_dir / "Ryan Zhou Resume.pdf")
-    run_dir = archive / "runs" / f"{job['platform']}-{jid}"
-    run_dir.mkdir(parents=True, exist_ok=True)
+    when = (result.get("submit_clicked_at") or "")[:10] or now_et().date().isoformat()
+    rel_folder = Path("applications") / when[:4] / f"{when}_{folder_name(job['company'])}_{safe_name(jid)}"
+    folder = archive / rel_folder
+    folder.mkdir(parents=True, exist_ok=True)
+    files = {}
+    shutil.copy2(job["resume_pdf"], folder / "Ryan Zhou Resume.pdf")
+    files["resume"] = "Ryan Zhou Resume.pdf"
     shot = None
     if result.get("screenshot") and Path(result["screenshot"]).exists():
-        shot = run_dir / "submission-confirmation.png"
+        shot = folder / "submission-confirmation.png"
         shutil.copy2(result["screenshot"], shot)
     elif (job_dir / "run" / "receipt-email.txt").exists():
-        shot = run_dir / "receipt-email.txt"
+        shot = folder / "receipt-email.txt"
         shutil.copy2(job_dir / "run" / "receipt-email.txt", shot)
+    if shot:
+        files["confirmation"] = shot.name
+    jd_saved = bool(jd and jd.get("jd"))
+    if jd_saved:
+        fetched = jd.get("fetched_at") or iso()
+        (folder / "jd.txt").write_text(f"URL: {jd.get('apply_url') or job['url']}\nFetched: {fetched} ({jd.get('_source', '')})\n"
+                                       f"Title: {jd.get('title') or job['title']}\n\n{jd['jd'].strip()}\n", encoding="utf-8")
+        files["jd"] = "jd.txt"
     rel = lambda p: "../" + "/".join(quote(x, safe="()") for x in p.relative_to(archive).parts)  # noqa: E731
+    meta = {"schema": 1, "tracker_row": None, "company": job["company"], "title": job["title"], "applied_date": when,
+            "job_id": jid, "platform": job["platform"], "url": job["url"],
+            "submitted_at": result.get("submit_clicked_at", ""), "confirmation_text": (result.get("confirmation_text") or "")[:300],
+            "template": job.get("template", ""), "run": {"job_key": job.get("job_key", ""), "job_dir": str(job_dir)},
+            "files": sorted(files.values()), "sha256": {n: _sha(folder / n) for n in files.values()},
+            "jd_saved": jd_saved, "jd_source": (jd or {}).get("_source", "") if jd_saved else ""}
+    write_json(folder / "meta.json", meta)
     conf = (result.get("confirmation_text") or "").strip()
     plat = (job["platform"] or "ATS").capitalize()
     note = f'{plat} confirmed: "{conf}"' if conf else f"{plat}: submitted (receipt email)"
+    jd_rel = rel(folder / "jd.txt") if jd_saved else ""
     row = {"company": job["company"], "url": job["url"], "role": job["title"], "status": "Applied", "note": note,
-           "resume_rel": rel(res_dir / "Ryan Zhou Resume.pdf"), "shot_rel": rel(shot) if shot else "",
+           "resume_rel": rel(folder / "Ryan Zhou Resume.pdf"), "shot_rel": rel(shot) if shot else "", "jd_rel": jd_rel,
            "submitted_at": result.get("submit_clicked_at", ""), "job_key": job["job_key"]}
-    return {"tracker_row": row, "resume_archive": str(res_dir / "Ryan Zhou Resume.pdf"),
-            "confirmation_archive": str(shot) if shot else ""}
+    return {"tracker_row": row, "resume_archive": str(folder / "Ryan Zhou Resume.pdf"),
+            "confirmation_archive": str(shot) if shot else "", "application_folder": rel_folder.as_posix(),
+            "jd_rel": jd_rel}
 
 
 def account_rows(job_dir: Path) -> list[dict]:
@@ -668,9 +723,14 @@ class Run:
                                                    "title": j["title"], "runner_status": (result or {}).get("status", ""),
                                                    "status": st, "at": iso(), "source": f"{self.run_id}/{j['job_key']}"})
         if st in (SUBMITTED_AUTONOMOUS, SUBMITTED_AFTER_FALLBACK):
-            arc = archive_submitted(j, result, jd, self.dir / "pc_stage" / "archive")
+            jdrec = jd_record(j["url"], self.root / "jd_cache", fetch=getattr(self.a, "fetch_jd", True))
+            arc = archive_submitted(j, result, jd, self.dir / "pc_stage" / "archive", jdrec)
             j["tracker_row"] = arc.pop("tracker_row")
             j["artifacts"].update(arc)
+            if arc.get("jd_rel"):   # tracker column I -> jd.txt, applied by `bin/apply tracker apply-outbox` once the row exists
+                from .tracker import outbox
+                outbox.enqueue([outbox.make_change({"company": j["company"], "title": j["title"], "url": j["url"]}, "I", "",
+                                                   arc["jd_rel"], f"p4:{self.run_id}/{j['job_key']}", "jd")])
 
     # -- 5. Excel + 6. snapshot
     def excel(self) -> None:

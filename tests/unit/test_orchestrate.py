@@ -93,8 +93,12 @@ def test_collect_archive_and_summary(tmp_path, monkeypatch):
     a = argparse.Namespace(n=1, platforms="", max_age_days=7, p2_top=40, max_fetch=10, feeds="", scraper_root="s",
                            tracker="", snapshot="", templates_dir=str(tmp_path), all_info="a", ledger_root=[],
                            allow_flags="", headless=True, job_timeout=10, submit=True, fill_only=False,
-                           run_root=str(tmp_path / "runs"), ignore_maintenance=False, stage_only=True)
+                           run_root=str(tmp_path / "runs"), ignore_maintenance=False, stage_only=True, fetch_jd=False)
     run = o.Run(a)
+    (run.root / "jd_cache").mkdir(parents=True)
+    (run.root / "jd_cache" / "abc.json").write_text(json.dumps({
+        "apply_url": "https://acme.wd1.myworkdayjobs.com/a/job/X/Data-Intern_R123", "title": "Data Intern",
+        "jd": "Acme is hiring a Data Intern for Summer 2027."}))
     jd = run.dir / "jobs" / "01-acme"
     (jd / "run").mkdir(parents=True)
     shot = jd / "run" / "submission-confirmation.png"
@@ -112,9 +116,21 @@ def test_collect_archive_and_summary(tmp_path, monkeypatch):
     run.collect(j, jd, 0)
     assert j["status"] == o.SUBMITTED_AFTER_FALLBACK and j["llm"]["requests"] == 4
     row = j["tracker_row"]
-    assert row["resume_rel"] == "../resumes/Tech/Data/Acme/Data%20Intern%20-%20R123/Ryan%20Zhou%20Resume.pdf"
-    assert row["shot_rel"].endswith("runs/workday-R123/submission-confirmation.png")
+    folder = "applications/2026/2026-11-16_Acme_R123"
+    assert row["resume_rel"] == f"../{folder}/Ryan%20Zhou%20Resume.pdf"
+    assert row["shot_rel"] == f"../{folder}/submission-confirmation.png"
+    assert row["jd_rel"] == f"../{folder}/jd.txt" and j["artifacts"]["application_folder"] == folder
+    staged = run.dir / "pc_stage" / "archive" / folder
     assert Path(j["artifacts"]["resume_archive"]).exists()
+    txt = (staged / "jd.txt").read_text()
+    assert txt.startswith("URL: https://acme.wd1.myworkdayjobs.com/a/job/X/Data-Intern_R123\nFetched: ") and "Summer 2027" in txt
+    meta = json.loads((staged / "meta.json").read_text())
+    assert meta["jd_saved"] and meta["job_id"] == "R123" and set(meta["files"]) == {
+        "Ryan Zhou Resume.pdf", "submission-confirmation.png", "jd.txt"} and len(meta["sha256"]) == 3
+    from apply.tracker import outbox
+    pend = outbox.pending()
+    assert len(pend) == 1 and pend[0]["field"] == "I" and pend[0]["new"] == f"../{folder}/jd.txt"
+    assert pend[0]["key"]["url"].endswith("Data-Intern_R123") and pend[0]["old"] == ""
     run.excel()
     assert run.run["excel"]["status"] == "staged"
     staged = json.loads((run.dir / "pc_stage" / "account_rows.json").read_text())

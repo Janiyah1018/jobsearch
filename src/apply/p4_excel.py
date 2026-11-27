@@ -4,9 +4,10 @@ orchestrator when it runs there).  No copies, no backups; dedupe first; read bac
     python -m apply.p4_excel <stage_dir> [--project <data root>] [--secrets-json <tmp file>] [--dry-check]
     python -m apply.p4_excel make-secrets <stage_dir> <out_json>     # box side, see below
 
-<stage_dir> is <run_dir>/pc_stage from apply.orchestrate: tracker_rows.json, account_rows.json, archive/{resumes,runs}.
-* archive/ is copied into <project>/resumes and <project>/runs (existing files are left alone), so the tracker's
-  relative links ../resumes/Tech/<Dir>/<Company>/<Title> - <id>/Ryan%20Zhou%20Resume.pdf resolve.
+<stage_dir> is <run_dir>/pc_stage from apply.orchestrate: tracker_rows.json, account_rows.json, archive/applications/.
+* archive/applications/ is copied into <project>/applications (existing files are left alone), so the tracker's
+  relative links ../applications/<YYYY>/<date>_<Company>_<id>/{Ryan%20Zhou%20Resume.pdf,jd.txt,...} resolve.
+  The I (jd) link is not written here: it is an outbox change (bin/apply tracker apply-outbox).
 * tracker rows: apply.tracker_write.append_applications (status Applied; G = submit date; N/P relative links).
   Rows already present (url key / job id / company+title) are skipped.
 * account rows: apply.accounts.append_account. Password: "shared" -> WORKDAY_PASSWORD or the file in

@@ -10,7 +10,8 @@ from apply import config, templates
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch, tmp_path):
     monkeypatch.setenv("APPLY_CONFIG", str(tmp_path / "none.toml"))   # ignore this machine's local.toml
-    for k in list(config.ENV_ALIASES):  # conftest sets APPLY_TRACKER; clear all here
+    from conftest import ISOLATED
+    for k in list(config.ENV_ALIASES) + list(ISOLATED):  # conftest isolates these; test the real defaults here
         monkeypatch.delenv(k, raising=False)
     config.reload()
     yield

@@ -11,7 +11,7 @@ import os
 import re
 from datetime import date, datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -42,7 +42,7 @@ def _hyperlink_target(value: str) -> str:
         return v
     if re.match(r"^[A-Za-z]:[\\/]", v):
         return "file:///" + quote(v.replace("\\", "/"), safe="/:")
-    return quote(v, safe="/.-_()")
+    return quote(unquote(v), safe="/.-_()")   # idempotent: an already-encoded relative link is not encoded twice
 
 
 def _rewrite_zip(xlsx: Path, updates: dict[str, bytes]) -> None:

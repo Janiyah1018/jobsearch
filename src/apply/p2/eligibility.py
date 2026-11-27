@@ -119,12 +119,24 @@ _WORK_ABROAD_JD = re.compile(
     r"Australia|Singapore|Mexico|the EU|the European Union)\b", re.I)
 
 
-def non_us_location_reason(location: str, jd: str = "") -> str:
+# Region words in a title or location: "AI Engineer Traineeship - UK & NL", "Intern (EMEA)", "DTUK" office codes.
+_NON_US_REGION = re.compile(r"\b(EMEA|APAC|LATAM|Europe|European|EU|NL|DACH|Nordics?|Benelux)\b|"
+                            r"\b[A-Z]{2,4}(UK|NL)\b|\bUK\s*(&|and|/)\s*(NL|EU|Ireland)\b")
+
+
+def non_us_location_reason(location: str, jd: str = "", title: str = "") -> str:
     loc = (location or "").strip()
     us = bool(loc) and bool(_US_LOC.search(re.sub(r",\s*" + _CA_PROV + r"\s*,\s*CA\b", ", Canada", loc)))
-    abroad = bool(_CANADA_LOC.search(loc)) or bool(_NON_US.search(loc))
+    abroad = bool(_CANADA_LOC.search(loc)) or bool(_NON_US.search(loc)) or bool(_NON_US_REGION.search(loc))
     if loc and abroad and not us:
         return f"non-US location (Ryan is F-1 in the US): {loc}"
+    t = re.sub(r"\bNew England\b", " ", title or "", flags=re.I)
+    title_us = bool(re.search(r"\b(US|USA|U\.S\.|United States|North America|NAMER)\b", t))
+    # a bare "Remote" location does not make a title's region (EMEA, UK & NL) US
+    us_specific = bool(loc) and bool(_US_LOC.search(re.sub(r"\bremote\b", " ", loc, flags=re.I)))
+    if t and not us_specific and not title_us and (_NON_US.search(t) or _NON_US_REGION.search(t)):
+        m = _NON_US.search(t) or _NON_US_REGION.search(t)
+        return f"non-US role per title (Ryan is F-1 in the US): '{m.group(0)}' in {t!r} (location {loc or 'n/a'})"
     m = _WORK_ABROAD_JD.search(jd or "")
     if m and not us:
         return f"requires work authorization outside the US: \"{m.group(0)}\""
@@ -183,7 +195,7 @@ def check(title: str, jd: str, location: str = "", questions: str = "", open_: b
             v.reasons.append(f"{why}: \"{hay[max(0, m.start() - 50): m.end() + 50].strip()}\"")
     if _NON_TECH_TITLE.search(title or ""):
         v.reasons.append(f"title outside SWE / AI / Data (product / program manager): {title}")
-    loc_reason = non_us_location_reason(location, body)
+    loc_reason = non_us_location_reason(location, body, title)
     if loc_reason:
         v.reasons.append(loc_reason)
     if not any(r.startswith("graduate-students-only") for r in v.reasons):

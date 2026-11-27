@@ -21,8 +21,10 @@ COMMANDS: dict[str, tuple[str, list[str], str]] = {
     "job": ("apply.job_runner", [], "P1 for one posting (standard runner, one Submit max with --submit)"),
     "fill": ("apply.runner", [], "P1 low-level form runner for one URL"),
     "p2": ("apply.p2.run", [], "P2 only: feeds -> JD fetch -> eligibility -> template -> rank (no LLM)"),
-    "mail-sync": ("apply.mail_sync.pipeline", [], "Gmail -> status changes for the tracker (read-only on mail; "
-                                                   "--write emits a changeset)"),
+    "mail-sync": ("apply.mail_sync.daily", [], "daily mail status sync -> outbox + JSON summary to relay "
+                                                "(read-only on mail; --since-state, --dry-run, --input)"),
+    "mail-sync-raw": ("apply.mail_sync.pipeline", [], "low-level mail_sync engine for one account (old changeset flow)"),
+    "tracker": ("apply.tracker.cli", [], "tracker pull | status | apply-outbox (Excel <-> state/applications.jsonl)"),
     "snapshot": ("apply.mail_sync.snapshot", [], "refresh runs/mail_sync/tracker_rows.json from the tracker xlsx"),
     "excel-write": ("apply.p4_excel", [], "write a staged P4 run into the live Excel in place (machine that owns it)"),
     "metrics": ("apply.metrics_summary", [], "aggregate per-job metrics.json under a runs root"),

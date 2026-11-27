@@ -14,7 +14,9 @@ profile_dir = "profile"
 all_info = "profile/all_info.txt"                # env APPLY_ALL_INFO
 state_dir = "state"
 attempts = "state/attempts.jsonl"                # dedupe ledger (append-only). env APPLY_ATTEMPTS
-applications_mirror = "state/applications.jsonl"
+applications_mirror = "state/applications.jsonl"   # working copy of the tracker (bin/apply tracker pull)
+changes_dir = "state/changes"                    # outbox of tracker changes, append-only (apply.tracker.outbox)
+history_dir = "state/history"                    # workbook snapshot before each apply-outbox write
 mail_state = "state/mail_state.json"             # env APPLY_MAIL_STATE
 runs_dir = "runs"
 p4_runs = "runs/p4"                              # env APPLY_P4_RUN_ROOT
@@ -32,6 +34,7 @@ rules_dir = "rules"
 # Write the live Excel in place from this machine. Off by default everywhere: until the Mac sync command
 # exists (HANDOFF TODO) P4 only stages rows under runs/p4/<run>/pc_stage/.
 live_excel_write = false
+history_keep = 30                                # snapshots kept in paths.history_dir
 
 [secrets]
 # Locations only; values never go in any config file. Bare names resolve inside `dir`.
