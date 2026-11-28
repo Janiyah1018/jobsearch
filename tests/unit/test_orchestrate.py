@@ -147,3 +147,15 @@ def test_collect_archive_and_summary(tmp_path, monkeypatch):
     idx = (Path(a.run_root) / "index.jsonl").read_text().splitlines()
     assert json.loads(idx[-1])["run_id"] == run.run_id
     assert json.loads((run.dir / "jobs.json").read_text())["jobs"][0]["status"] == o.SUBMITTED_AFTER_FALLBACK
+
+
+def test_select_directions_filter():
+    class L:
+        rows, attempted = [], set()
+        from apply.p2 import tracker_read as tr
+        def duplicate(self, *a): return ""
+        def company_count_90d(self, c): return 0
+    ranked = [{"rank": 1, "company": "A", "role": "Data Analyst Intern", "url": "u1", "ats": "greenhouse", "direction": "General Data"},
+              {"rank": 2, "company": "B", "role": "Software Engineer Intern", "url": "u2", "ats": "greenhouse", "direction": "SWE"}]
+    out = o.select(ranked, L(), 1, None, set(), lambda u: "", {"swe"})
+    assert [r["company"] for r in out if r["selected"]] == ["B"] and "direction" in out[0]["reason"]

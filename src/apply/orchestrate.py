@@ -289,7 +289,7 @@ def resolve_resume(c: dict, templates_dir: Path | None = None) -> tuple[str, str
 
 
 def select(ranked: list[dict], ledger: Ledger, n: int, platforms: set[str] | None, allow_flags: set[str],
-           jd_lookup) -> list[dict]:
+           jd_lookup, directions: set[str] | None = None) -> list[dict]:
     """Walk P2's ranked list; returns job records (selected ones first get seq 1..n; the rest are skipped with a reason).
     Only candidates actually looked at are returned (stop once n are selected)."""
     out, taken_company = [], {}
@@ -301,11 +301,13 @@ def select(ranked: list[dict], ledger: Ledger, n: int, platforms: set[str] | Non
                "platform": c.get("ats", ""), "location": c.get("location", ""), "rank_score": c.get("rank_score"),
                "fit_score": c.get("score"), "posted": c.get("listed_age", ""), "template": c.get("template_key", ""),
                "grad_year_on_resume": c.get("grad_year_on_resume"), "pay": c.get("pay", ""),
-               "selected": False, "status": SKIPPED, "reason": ""}
+               "direction": c.get("direction", ""), "selected": False, "status": SKIPPED, "reason": ""}
         rec["review_flags"] = review_flags(c, jd_lookup(rec["url"]))
         why = ""
         if platforms and rec["platform"] not in platforms:
             why = f"platform {rec['platform']} not in --platforms"
+        if not why and directions and rec["direction"].lower() not in directions:
+            why = f"direction {rec['direction'] or '?'} not in --directions"
         if not why:
             why = ledger.duplicate(rec["company"], rec["title"], rec["url"])
         key = (ledger.tr.company_key(rec["company"]), ledger.tr.norm(rec["title"]))
@@ -625,7 +627,8 @@ class Run:
 
             def jd_text(url):
                 return by_apply_url.get(url, "")
-            recs = select(p2.get("ranked", []), ledger, self.a.n, self._platforms(), self._allow(), jd_text)
+            dirs = {x.strip().lower() for x in (getattr(self.a, "directions", "") or "").split(",") if x.strip()} or None
+            recs = select(p2.get("ranked", []), ledger, self.a.n, self._platforms(), self._allow(), jd_text, dirs)
             by_url = {c.get("url"): c for c in p2.get("ranked", [])}
             for r in recs:
                 c = by_url.get(r["url"], {})
@@ -872,6 +875,7 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--submit", action="store_true", help="real submission (one Submit per job via SubmitGuard)")
     ap.add_argument("--n", type=int, default=10, help="jobs to select (default 10)")
     ap.add_argument("--platforms", default="", help="comma list, e.g. workday or greenhouse,ashby (default: all three)")
+    ap.add_argument("--directions", default="", help="comma list of P2 directions to keep, e.g. SWE (default: all)")
     ap.add_argument("--max-age-days", type=int, default=7, help="feed freshness window (default 7)")
     ap.add_argument("--p2-top", type=int, default=40, help="P2 ranked list size the selection walks (default 40)")
     ap.add_argument("--max-fetch", type=int, default=450, help="P2 JD fetch cap (default 450)")

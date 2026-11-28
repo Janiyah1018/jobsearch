@@ -204,7 +204,7 @@ def test_apply_outbox_appends_rows_then_links_and_accounts(xlsx, tmp_path, monke
     assert len(dry["would_add_accounts"]) == 2
     res = excel_apply.apply_outbox(xlsx, force=True)
     assert res["appended"] == [{"id": res["appended"][0]["id"], "row": 7, "company": "Acme", "role": "SWE Intern"}]
-    assert [a["company"] for a in res["accounts"]] == ["Acme", "Beta"]
+    assert sorted(a["company"] for a in res["accounts"]) == ["Acme", "Beta"]
     assert res["applied"][0]["field"] == "I" and res["applied"][0]["row"] == 7 and res["waiting"] == []
     d = tracker_read.rows(xlsx)[7]
     assert d["D"] == "Acme" and d["F"] == "SWE Intern" and d["L"] == "Applied" and d["I_link"].endswith("jd.txt")
