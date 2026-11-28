@@ -34,7 +34,7 @@
  "source": "mail_sync:zhouryan63@gmail.com:1a2b...", "kind": "oa", "evidence": "..."}
 ```
 
-- `field`：`L` 状态、`M` 备注（`new` 是整格新值，`append` 是追加的那一段）、`I` jd 链接（`new` 是 `../applications/<年>/<文件夹>/jd.txt`）。
+- `field`：`L` 状态、`M` 备注（`new` 是整格新值，`append` 是追加的那一段）、`I` jd 链接（`new` 是 `../applications/<年>/<文件夹>/jd.txt`）、`D` 公司名（更正拼写等）。
 - 结果写在 `state/changes/_outcomes.jsonl`：`{id, status: applied|conflict|dropped, ts, detail}`；没有结果的就是待写。
 - **冲突规则**：apply-outbox 时 Excel 当前格 ≠ 变更的 `old` → 不写、记 `conflict` 并报告（Ryan 手改的赢）。同一格的多条变更按顺序串起来校验。
 - 行在 Excel 里还不存在（例如新提交的岗位还没追加）→ 保持待写（`waiting`），下次再试。

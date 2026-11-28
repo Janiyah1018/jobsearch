@@ -51,7 +51,7 @@
 
 ## 谁是真相
 
-- **Ryan 的 Mac 上这个 repo 是唯一的家**（`~/Documents/work-repo/JobSearch`）。代码推 GitHub 私有仓库；数据、Excel、密钥一律不推（见 `.gitignore`）。云端 VM 只是运行环境：拉代码 + 同步数据 → 跑 → 把结果推回。
+- **Ryan 的 Mac 上这个 repo 是唯一的家**（`~/Documents/JobSearch`）。代码推 GitHub 私有仓库；数据、Excel、密钥一律不推（见 `.gitignore`）。云端 VM 只是运行环境：拉代码 + 同步数据 → 跑 → 把结果推回。
 - **追踪表以 Mac 上的 Excel 为准**；**防重投以 `state/attempts.jsonl` + 追踪表为准**。细则见 `rules/WORKFLOW.md` §6。
 
 ## 可迁移约定

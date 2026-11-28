@@ -159,3 +159,16 @@ def test_need_bodies_lists_only_job_candidates(tmp_path):
     ]))
     out = daily.need_bodies(p, daily.accounts.ZHOURYAN)
     assert [m["id"] for m in out["need_body"]] == ["a"] and out["envelopes"] == 2
+
+
+def test_apply_outbox_can_correct_company_name(xlsx):
+    """Ryan confirmed row-17 'strip' should be 'Stripe'; D is a regular text cell."""
+    mirror.pull(xlsx)
+    k = _key(mirror.load())
+    assert k["company"] == "Nex"
+    outbox.enqueue([outbox.make_change(k, "D", "Nex", "Nex Corp", "manual", "spelling")])
+    res = excel_apply.apply_outbox(xlsx, force=True)
+    assert len(res["applied"]) == 1 and res["conflicts"] == []
+    d = tracker_read.rows(xlsx)[6]
+    assert d["D"] == "Nex Corp" and d["F"] == "SWE Intern" and d["G"] == "46335" and d["L"] == "Applied"
+    assert mirror.load()[0]["company"] == "Nex Corp"

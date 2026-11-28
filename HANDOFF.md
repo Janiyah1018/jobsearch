@@ -4,7 +4,7 @@
 
 ## 当前状态（2026-11-27）
 
-- 已从旧 Windows 电脑（`E:\自动投递工作流v2`、`E:\求职\简历\Tech`）迁到 Ryan 的 Mac：`~/Documents/work-repo/JobSearch`（唯一的家，分支 `main`），代码推 GitHub 私有仓库 `RyanZhou123232/jobsearch`。Grok Bot 的 VM 上有一份运行用的克隆（`/workspace/migration-staging/jobsearch`，含数据目录副本）。
+- 已从旧 Windows 电脑（`E:\自动投递工作流v2`、`E:\求职\简历\Tech`）迁到 Ryan 的 Mac：`~/Documents/JobSearch`（唯一的家，分支 `main`；2026-11-28 去掉中间的 `work-repo` 层）。Ryan 已在 Mac 上安装 Microsoft Office，代码推 GitHub 私有仓库 `RyanZhou123232/jobsearch`。Grok Bot 的 VM 上有一份运行用的克隆（`/workspace/migration-staging/jobsearch`，含数据目录副本）。
 - 2026-11-27 路径 / 配置重构完成：代码不再写死任何机器路径，全部经 `src/apply/config.py`（`config/settings.toml` < `config/local.toml` < 环境变量）；简历母版只在 `config/templates.json`；统一 CLI `bin/apply <命令>`（`python -m apply`）。VM 上 `.venv` 已重建，P4 dry-run（`bin/apply run --dry-run --n 3`）在新路径跑通。
 - 数据已按新结构重组：70 份已提交申请 → `applications/2026/...`；追踪表 N/O/P 链接已改指向新文件夹（暂存副本，PC 原件未改）。
 - 每日邮件同步已在新结构重建（2026-11-27）：`bin/apply mail-sync --since-state` → outbox `state/changes/` + summary JSON；`bin/apply tracker apply-outbox` 只在 Mac 写 Excel（Mac 的 `local.toml` 已设 `live_excel_write = true`，venv 已建）。box 上 11-27 08:55 起的增量 dry-run：andrew 29 封、旧邮箱 52 封（输入适配器），无下一轮、无变更。当天试跑把 CMU Activities Board 的 Carnival 音乐会通知误判成 strip 拒信（已修，见下）。定时触发器还没建；Ryan 已定每天 9:00 ET；prompt 见 `docs/MAIL_SYNC.md`。

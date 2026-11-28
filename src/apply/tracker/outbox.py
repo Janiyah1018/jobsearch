@@ -2,7 +2,7 @@
 
 Change line (one per cell):
   {"schema": 1, "type": "change", "id": "chg-...", "ts": ISO-ET, "key": {"row", "company", "title", "g_serial", "url"},
-   "field": "L" | "M" | "I", "old": <cell value the change was based on>, "new": <full new cell value>,
+   "field": "L" | "M" | "I" | "D", "old": <cell value the change was based on>, "new": <full new cell value>,
    "append": <for M: the text appended>, "kind": "rejection|oa|interview|offer|confirmation|normalize|jd|...",
    "source": "mail_sync:<account>:<message id>" | "p4:<run>/<job>" | ..., "evidence": "..."}
 Outcome line (written by apply-outbox, same files dir, `_outcomes.jsonl`):
@@ -23,7 +23,7 @@ from apply import config
 
 ET = ZoneInfo("America/New_York")
 OUTCOMES = "_outcomes.jsonl"
-FIELDS = {"L", "M", "I"}
+FIELDS = {"L", "M", "I", "D"}
 
 
 def changes_dir() -> Path:

@@ -86,7 +86,7 @@ Workday 某一步正常重试（`MAX_RETRIES=3`）后仍翻不过去时，`stuck
 
 ## 7. 在任意机器上运行（Mac、Codex / Claude Code 的 VM）
 
-- 项目：本 repo（Mac 上 `~/Documents/work-repo/JobSearch`）。`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m playwright install chromium`（或用系统 Chrome）。机器差异写 `config/local.toml`（见 `local.toml.example`），`bin/apply config` 查看结果。
+- 项目：本 repo（Mac 上 `~/Documents/JobSearch`）。`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m playwright install chromium`（或用系统 Chrome）。机器差异写 `config/local.toml`（见 `local.toml.example`），`bin/apply config` 查看结果。
 - 环境变量：`DEEPSEEK_API_KEY`（答题模型；`APPLY_LLM_BACKEND=openai` 才用 `OPENAI_API_KEY`）、`PYTHONPATH=src`。
 - Workday 共用密码：放在电脑上的一个只有 Ryan 账户可读的文件里（建议 `%USERPROFILE%\.secrets\apply-v2\workday-password.txt`），设 `APPLY_WORKDAY_PASSWORD_FILE` 指向它；或直接设 `WORKDAY_PASSWORD`。不要放进项目目录、不要提交、不要打印。
 - Gmail（读验证码 / 验证链接 / 状态同步）：token 文件路径用 `APPLY_GMAIL_TOKEN_FILE` 指定，只读权限。

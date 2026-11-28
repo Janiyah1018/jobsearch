@@ -19,7 +19,7 @@ from apply.p2 import tracker_read
 ET = ZoneInfo("America/New_York")
 _EPOCH = date(1899, 12, 30)
 DATA_MIN_ROW = 6
-FIELD_OF = {"L": "status", "M": "note", "I": "jd"}   # tracker column -> mirror field
+FIELD_OF = {"L": "status", "M": "note", "I": "jd", "D": "company"}   # tracker column -> mirror field
 
 
 def _serial_to_iso(v) -> Optional[str]:

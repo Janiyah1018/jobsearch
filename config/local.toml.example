@@ -13,7 +13,7 @@
 
 # --- data kept outside the repo checkout ---
 # [paths]
-# data_root = "~/Documents/work-repo/JobSearch"
+# data_root = "~/Documents/JobSearch"
 # legacy_ledger_roots = ["/old/run/dir"]          # only if old trial runs must still count for dedupe
 
 # [llm]

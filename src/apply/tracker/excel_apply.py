@@ -1,7 +1,7 @@
 """Apply pending outbox changes to the live tracker in place (the machine that owns the Excel, i.e. Ryan's Mac).
 
 Per change: find the row (row number + identity, else url, else company+title); the cell must still equal the change's
-`old`, otherwise Ryan edited it by hand -> outcome `conflict`, cell untouched, reported. Writes L / M as text and I as
+`old`, otherwise Ryan edited it by hand -> outcome `conflict`, cell untouched, reported. Writes L / M / D as text and I as
 a hyperlink. Before writing, one snapshot of the workbook goes to paths.history_dir (kept: tracking.history_keep).
 After writing, every touched cell and the row identity (D, F, G) are read back; then outcomes are recorded and the
 mirror (state/applications.jsonl) is pulled again from the Excel. A change whose row is not in the Excel yet (e.g. an
@@ -156,6 +156,8 @@ def _verify(xlsx: Path, before: dict, final: dict[tuple[int, str], str]) -> list
         elif got != (v or "").strip():
             errs.append(f"{f}{rn}: {got!r} != {v!r}")
         for col in ("D", "F", "G"):
+            if (rn, col) in final:
+                continue  # identity col being corrected (e.g. D strip -> Stripe)
             if (a.get(col) or "") != (b.get(col) or ""):
                 errs.append(f"{col}{rn} changed")
     rows_touched = {rn for rn, _ in final}
