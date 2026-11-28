@@ -181,6 +181,11 @@ def same_employer(a: str, b: str) -> bool:
 
 
 def mentions_company(text: str, company: str) -> bool:
+    """True when `company` appears as a whole token (or a CJK / multi-word glued name).
+
+    A 5-letter key like "strip" must not match inside "Snow Strippers". The compact
+    fallback is only for multi-word or long names, e.g. subject "Application toGenius AI".
+    """
     if not company or not text:
         return False
     text = text_without_generic_products(text)
@@ -192,9 +197,32 @@ def mentions_company(text: str, company: str) -> bool:
         if len(cjk) >= 2 and cjk in text:
             return True
         key = tracker_read.company_key(name)
-        # "toGenius AI" (missing space) still contains company_key
-        if key and len(key) >= 5 and key in compact:
+        tokens = [t for t in re.findall(r"[A-Za-z0-9]+", name or "")
+                  if t.lower() not in {"inc", "llc", "ltd", "corp", "co", "the", "of", "and"}]
+        # Overlap with the short-name word-boundary guard used to start at len == 5.
+        if key and key in compact and (len(tokens) >= 2 or len(key) >= 8):
             return True
+    return False
+
+
+def _from_subject(rec: dict) -> str:
+    return " ".join(filter(None, [rec.get("from"), rec.get("subject")]))
+
+
+def strong_company_mention(rec: dict, company: str, job_context: bool = False) -> bool:
+    """A tracker row match needs the company in From/Subject, or a whole-token body
+    mention plus job-related context (so a newsletter naming 'Snow Strippers' is not Strip)."""
+    if not company:
+        return False
+    if mentions_company(_from_subject(rec), company):
+        return True
+    if job_context and mentions_company(" ".join(filter(None, [rec.get("snippet"), rec.get("body")])), company):
+        return True
+    key = tracker_read.company_key(company)
+    frm = rec.get("from") or ""
+    # stripe.com matches Stripe, but not 'strip' inside stripe.com
+    if key and len(key) >= 4 and re.search(r"[@.]" + re.escape(key) + r"(?:\.|$)", frm, re.I):
+        return True
     return False
 
 
@@ -235,16 +263,14 @@ def group_by_company(rows: list[dict]) -> dict[str, list[dict]]:
     return by
 
 
-def company_hits(rec: dict, rows: list[dict], llm_company: str = "") -> list[dict]:
-    text = text_of(rec)
-    if llm_company:
-        text = text + " " + llm_company
+def company_hits(rec: dict, rows: list[dict], llm_company: str = "", job_context: bool = False) -> list[dict]:
     hits, seen = [], set()
     for r in rows:
         key = employer_group_key(r["company"])
         if not key or key in seen:
             continue
-        if mentions_company(text, r["company"]) or (llm_company and same_employer(llm_company, r["company"])):
+        if (strong_company_mention(rec, r["company"], job_context=job_context)
+                or (llm_company and same_employer(llm_company, r["company"]))):
             # include every row of this company
             same = [x for x in rows if same_employer(x["company"], r["company"])]
             for x in same:
@@ -265,7 +291,12 @@ def match_row(rec: dict, rows: list[dict], classification: dict) -> dict:
     if llm_req:
         ids.add(llm_req)
 
-    hits = company_hits(rec, rows, llm_company)
+    job_ctx = bool(llm_company or llm_title or llm_req) or bool(
+        re.search(r"\b(application|applied|applying|applicant|interview|intern(?:ship)?s?|"
+                  r"recruiter|recruiting|assessment|hiring|candidate|position)\b",
+                  text_of(rec), re.I)
+    )
+    hits = company_hits(rec, rows, llm_company, job_context=job_ctx)
     if not hits:
         return {"kind": "unmatched", "row": None, "candidates": [], "reason": "no_company"}
 

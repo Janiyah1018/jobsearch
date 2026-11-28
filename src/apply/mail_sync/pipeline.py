@@ -23,14 +23,22 @@ DEFAULT_REPORT_DIR = config.path("mail_sync_dir")
 
 
 def mentions_any_company(rec: dict, companies: list[str]) -> bool:
-    text = match.text_of(rec)
-    return any(match.mentions_company(text, c) for c in companies)
+    return any(match.mentions_company(match.text_of(rec), c) for c in companies)
+
+
+def strong_any_company(rec: dict, companies: list[str]) -> bool:
+    job = classify.has_job_context(rec)
+    return any(match.strong_company_mention(rec, c, job_context=job) for c in companies)
 
 
 def is_clear_noise(rec: dict, companies: list[str]) -> bool:
     if classify.is_verification_code(rec):
         return True
-    hit = mentions_any_company(rec, companies)
+    # Campus / list mail is noise unless a tracker company is named strongly
+    # (From/Subject, or body + job context). "Snow Strippers" is not Strip.
+    if classify.is_campus_or_bulk_sender(rec) and not strong_any_company(rec, companies):
+        return True
+    hit = strong_any_company(rec, companies)
     if classify.is_newsletter_without_company(rec, hit):
         return True
     return False

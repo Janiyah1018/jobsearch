@@ -7,7 +7,7 @@
 - 已从旧 Windows 电脑（`E:\自动投递工作流v2`、`E:\求职\简历\Tech`）迁到 Ryan 的 Mac：`~/Documents/work-repo/JobSearch`（唯一的家，分支 `main`），代码推 GitHub 私有仓库 `RyanZhou123232/jobsearch`。Grok Bot 的 VM 上有一份运行用的克隆（`/workspace/migration-staging/jobsearch`，含数据目录副本）。
 - 2026-11-27 路径 / 配置重构完成：代码不再写死任何机器路径，全部经 `src/apply/config.py`（`config/settings.toml` < `config/local.toml` < 环境变量）；简历母版只在 `config/templates.json`；统一 CLI `bin/apply <命令>`（`python -m apply`）。VM 上 `.venv` 已重建，P4 dry-run（`bin/apply run --dry-run --n 3`）在新路径跑通。
 - 数据已按新结构重组：70 份已提交申请 → `applications/2026/...`；追踪表 N/O/P 链接已改指向新文件夹（暂存副本，PC 原件未改）。
-- 每日邮件同步已在新结构重建（2026-11-27）：`bin/apply mail-sync --since-state` → outbox `state/changes/` + summary JSON；`bin/apply tracker apply-outbox` 只在 Mac 写 Excel（Mac 的 `local.toml` 需设 `live_excel_write = true`）。box 上 11-27 08:55 起的增量 dry-run：andrew 29 封、旧邮箱 52 封（输入适配器），无下一轮、无变更。定时触发器还没建（时间待定）；prompt 见 `docs/MAIL_SYNC.md`。
+- 每日邮件同步已在新结构重建（2026-11-27）：`bin/apply mail-sync --since-state` → outbox `state/changes/` + summary JSON；`bin/apply tracker apply-outbox` 只在 Mac 写 Excel（Mac 的 `local.toml` 已设 `live_excel_write = true`，venv 已建）。box 上 11-27 08:55 起的增量 dry-run：andrew 29 封、旧邮箱 52 封（输入适配器），无下一轮、无变更。当天试跑把 CMU Activities Board 的 Carnival 音乐会通知误判成 strip 拒信（已修，见下）。定时触发器还没建；Ryan 已定每天 9:00 ET；prompt 见 `docs/MAIL_SYNC.md`。
 - 迁移期间不要写 PC 上的 Excel，也不要跑 `--submit`。
 - 2026-11-27 文档清理：规则统一到 `rules/`（FORM_ANSWERS / WORKFLOW / RESUME / WRITING），文档地图见 `AGENTS.md`。
 
@@ -35,8 +35,8 @@
 
 1. `resumes/templates/SWE-2028/Ryan Zhou swe.docx` 是推断的（v2 里和 2028 PDF 放在一起的旧 docx），需确认。
 2. 第 53（Vestwell）、54（Cloudflare）行 P 列在 PC 上本来就没有截图，现在链接指向该申请文件夹。
-3. 定时运行时间（旧 11:00 / 23:00 已作废）。
-4. 写 Excel 前的历史快照放 Mac 的 `state/history/`（留 30 份）可以吗？旧规则是「只留在运行环境」。可配置 `paths.history_dir`。
+3. （已定，2026-11-27）每天邮件扫描 9:00 ET。
+4. （已定，2026-11-27）写 Excel 前的快照放 Mac 的 `state/history/`，保留最近 30 份（`tracking.history_keep = 30`）。
 
 ## TODO（按顺序）
 
@@ -45,7 +45,8 @@
 - [x] Mac 上 `git` 设置 remote，推 GitHub 私有仓库（RyanZhou123232/jobsearch），`.gitignore` 生效（2026-11-27）。
 - [x] 重建 VM 运行环境（`.venv`、Playwright chromium），相关单测 + 一次 P4 dry-run 在新路径跑通（2026-11-27）。全套 `tests/unit`（约 21 分钟）还没在新路径跑过。
 - [x] 重建每日邮件扫描命令（`bin/apply mail-sync`，2026-11-27）；outbox + `tracker pull/status/apply-outbox`；旧邮箱无 token → 输入适配器（`--input` / `--need-bodies`）。
-- [ ] 建触发器（时间待 Ryan 定）；Mac 上线后：同步 commits、`local.toml` 打开 `live_excel_write`、Mac 建 venv（Python <3.11 要 `tomli`）、`bin/apply tracker apply-outbox --dry-run` 再实写。
+- [x] Mac 同步 + 推 GitHub（HEAD 当时 cef46dd）、`local.toml` 打开 `live_excel_write`、Mac 建 venv（Python 3.9.6 + tomli）、`apply-outbox --dry-run`（队列为空，2026-11-27）。
+- [ ] 建每日 9:00 ET 邮件扫描触发器（prompt：`cd repo; bin/apply mail-sync --since-state; relay summary`）。
 - [ ] box 和 Mac 之间 `applications/`、`tracking/` 的文件同步方式（现在靠手工传；box 的 Excel 是副本，只读）。
 
 代码重构：
@@ -68,5 +69,6 @@
 - [ ] 全套 `tests/unit` 在新路径跑一遍（约 21 分钟，需要时再跑）。
 - [x] JD 归档：提交成功后从 `runs/p4/jd_cache`（没有就现抓）写 `jd.txt`（首行 URL + 抓取时间）和 `meta.json`（`jd_saved`、`jd_source`），并入队 I 列链接变更；镜像有 `jd` 字段（2026-11-27）。
 - [x] P2 非美国过滤：标题里的地区（`UK & NL`、`EMEA`、`DTUK` 等）也拦，`Remote` 不算美国（DEPT 漏网，2026-11-27）。
+- [x] 邮件规则误伤修复（2026-11-27）：单独的 “Unfortunately” 不再算拒信（要有求职语境）；公司名必须整词匹配（“Snow Strippers” 不再配到 tracker 的 strip）；校园/群发（tartanconnect 等）无强公司证据时当噪音。
 - [ ] `scraper/src/workflow.py` 旧主流程：`relevant_facts` 已改读 `profile/all_info.txt`；`:329` 仍读 `reference doc/resume * rules.txt`，另有 `memory/RESUME_STANDARDS.md`、`.cursor/rules/resume-standards.mdc`（都已不存在）。P3 实现时改读 `rules/RESUME.md`，旧主流程删掉。
 - [ ] 运行产物保留期：截图/录屏 30 天，`jd_cache` 去重为一份，`mail_state.json` 的已处理 ID 只留窗口内的。

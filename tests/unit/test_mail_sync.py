@@ -164,6 +164,54 @@ def test_short_company_name_does_not_match_inside_another_word():
     assert all(not r["company"].startswith("HP") for r in hits)
 
 
+
+CARNIVAL_BODY = (
+    "Hey everyone! Unfortunately, due to unforeseen changes, we are no longer able to book the "
+    "top two choices from our recent survey, Tinashe and Gigi Perez, for Spring Carnival 2027. "
+    "However, we've worked with our agent to bring you a few new contenders and have removed the "
+    "two lowest-ranked artists from our original survey, Rachel Chinouriri and Snow Strippers, "
+    "to make room for new names.\n\n"
+    "The current exec. firmly believes that events for the students should be decided by the students. "
+    "Submit your vote by 11:59 PM on Monday, November 30th.\n\n"
+    "Cheers,\nActivities Board\nTartanConnect\n"
+    "Email sent by Activities Board <ab@andrew.cmu.edu> to student@andrew.cmu.edu\nUnsubscribe"
+)
+
+
+def test_carnival_email_is_not_a_strip_rejection():
+    """2026-11-27 andrew mail: Activities Board concert poll. Two bugs stacked:
+    bare 'Unfortunately' fired the rejection rule, and compact company match found
+    'strip' inside 'Snow Strippers' and attached tracker row 17."""
+    rec = _rec(
+        sender="Activities Board <tartanconnect@andrew.cmu.edu>",
+        subject="Activities Board Spring Carnival Concert Artist Update & New Ranking",
+        snippet="Hey everyone! Unfortunately, due to unforeseen changes, we are no longer able to book the top two choices",
+        body=CARNIVAL_BODY,
+    )
+    assert "unfortunately" in (rec["body"] + rec["snippet"]).lower()
+    assert classify.rule_classify(rec) == "noise"
+    assert not classify.has_job_context(rec)
+    assert not match.mentions_company(match.text_of(rec), "strip")
+    assert not match.mentions_company(match.text_of(rec), "Stripe")
+    # glued multi-word names must still match (regression for Genius AI)
+    assert match.mentions_company("Update on Your Application toGenius AI", "Genius AI")
+    rows = [{"row": 17, "company": "strip", "title": "Data Analyst, Intern", "status": "Applied",
+             "note": "", "email": "ryanzhou@andrew.cmu.edu", "url": "",
+             "app_date": date(2026, 10, 28), "g_serial": "46322", "ids": set()}]
+    got = match.match_row(rec, rows, {"company": "", "job_title": "", "req_id": ""})
+    assert got["kind"] == "unmatched" and got["candidates"] == []
+    assert is_clear_noise(rec, ["strip", "Coinbase"])
+    assert not is_candidate(rec, ["strip", "Coinbase"])
+    # A real rejection for that tracker name must still match and classify.
+    real = _rec(sender="Strip Recruiting <jobs@strip.com>",
+                subject="An update on your application to Strip",
+                body="Unfortunately we will not be moving forward with your Data Analyst Intern application.")
+    assert classify.rule_classify(real) == "rejection"
+    assert match.mentions_company(match.text_of(real), "strip")
+    got = match.match_row(real, rows, {"company": "Strip", "job_title": "Data Analyst, Intern", "req_id": ""})
+    assert got["kind"] == "matched" and got["row"]["row"] == 17
+
+
 def test_propose_confirmation_fills_empty_and_notes_existing_applied():
     rec = _rec(subject="Thank you for Applying to Amazon!", folder="spam")
     cls = {"final": "confirmation", "writeable": True, "confidence": "high", "reason": "agree", "rule": "confirmation", "evidence": "received"}

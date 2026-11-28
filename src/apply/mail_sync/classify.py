@@ -28,7 +28,7 @@ CODE_SNIPPET = re.compile(
 HIRING_WORDS = re.compile(
     r"\b(application|applied|applying|applicant|interview|intern(?:ship)?s?|recruiter|recruiting|"
     r"assessment|candidacy|hiring|candidate|hackerrank|codesignal|codility|hirevue|"
-    r"greenhouse|workday|ashby|offer letter|job offer|unfortunately)\b|"
+    r"greenhouse|workday|ashby|offer letter|job offer|position|role)\b|"
     r"thank you for applying|received your application|we('ve| have) received your|"
     r"not moving forward|other candidates|pleased to offer",
     re.I,
@@ -39,6 +39,19 @@ NEWSLETTER_HINT = re.compile(
     r"\b(newsletter|unsubscribe|view in browser|monday mailer|weekly digest|"
     r"job alert|job recommendation|recommended jobs|invitation to apply|"
     r"you('re| are) receiving this (email|because))\b",
+    re.I,
+)
+
+# Campus orgs and list mail — not employers. From: tartanconnect@, Activities Board, etc.
+CAMPUS_BULK_FROM = re.compile(
+    r"tartanconnect@|@lists\.|activities\s*board|"
+    r"\b(campus[- ]?(events|activities|life)|student\s+(activities|government|affairs))\b",
+    re.I,
+)
+ATS_OR_RECRUITING_FROM = re.compile(
+    r"@(?:[a-z0-9-]+\.)?(?:greenhouse|ashbyhq|myworkdayjobs|workday|lever\.co|icims|"
+    r"smartrecruiters|successfactors|taleo|jobvite|bamboohr|workable)\b|"
+    r"\b(recruiting|recruiter|careers|hiring|talent)\b",
     re.I,
 )
 
@@ -117,6 +130,26 @@ def has_hiring_words(rec: dict) -> bool:
     return bool(HIRING_WORDS.search(_joined(rec)))
 
 
+def is_campus_or_bulk_sender(rec: dict) -> bool:
+    frm = rec.get("from") or ""
+    if CAMPUS_BULK_FROM.search(frm):
+        return True
+    # Many student-org blasts include List-Unsubscribe language and no ATS sender.
+    text = _joined(rec)
+    if NEWSLETTER_HINT.search(text) and not ATS_OR_RECRUITING_FROM.search(frm) and not has_hiring_words(rec):
+        return True
+    return False
+
+
+def has_job_context(rec: dict) -> bool:
+    """Rule-based rejection/OA/interview need a job signal, not just 'Unfortunately' in a newsletter."""
+    if has_hiring_words(rec):
+        return True
+    if ATS_OR_RECRUITING_FROM.search(rec.get("from") or ""):
+        return True
+    return False
+
+
 def rule_classify(rec: dict) -> Optional[str]:
     """Return a category if keywords fire clearly, else None. Rejection wins over offer."""
     if is_verification_code(rec):
@@ -134,16 +167,19 @@ def rule_classify(rec: dict) -> Optional[str]:
         return any(re.search(p, text, re.I) for p in patterns)
 
     # Thank-you + unfortunately in the same letter is a rejection (common soft-reject opening).
-    if hit(REJECTION):
+    # A bare "Unfortunately, we can no longer book the headliner" is not a job rejection.
+    if hit(REJECTION) and has_job_context(rec):
         return "rejection"
-    if hit(OFFER):
+    if hit(OFFER) and has_job_context(rec):
         return "offer"
     if hit(OA):
         return "oa"
-    if hit(INTERVIEW):
+    if hit(INTERVIEW) and has_job_context(rec):
         return "interview"
     if hit(CONFIRMATION):
         return "confirmation"
+    if is_campus_or_bulk_sender(rec):
+        return "noise"
     return None
 
 
