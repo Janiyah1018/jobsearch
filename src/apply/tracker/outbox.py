@@ -23,7 +23,10 @@ from apply import config
 
 ET = ZoneInfo("America/New_York")
 OUTCOMES = "_outcomes.jsonl"
-FIELDS = {"L", "M", "I", "D"}
+FIELDS = {"L", "M", "I", "D", "ROW", "ACCOUNT"}
+# ROW: append a new tracker row; `new` is a JSON object {company, url, role, status, note, resume_rel, shot_rel, date}.
+# ACCOUNT: append a 公司账号 row; `new` is {company, email, password_source: shared|generated, password_file: <basename>}.
+#          The password value never enters the outbox; apply-outbox reads it from this machine's secrets dir.
 
 
 def changes_dir() -> Path:
@@ -86,6 +89,8 @@ def make_change(key: dict, field: str, old: str, new: str, source: str, kind: st
 
 
 def _same(a: dict, b: dict) -> bool:
+    if a.get("field") in ("ROW", "ACCOUNT") or b.get("field") in ("ROW", "ACCOUNT"):
+        return a.get("field") == b.get("field") and a.get("new") == b.get("new")
     ka, kb = a.get("key") or {}, b.get("key") or {}
     same_key = (ka.get("row") and ka.get("row") == kb.get("row")) or (ka.get("url") and ka.get("url") == kb.get("url"))
     return bool(same_key) and a.get("field") == b.get("field") and a.get("new") == b.get("new")
@@ -142,3 +147,22 @@ def changes_from_update(u: dict, source: str) -> list[dict]:
         app = new_n[len(old_n):].lstrip(" ;") if new_n.startswith(old_n) else new_n
         out.append(make_change(key, "M", old_n, new_n, source, u.get("kind", ""), append=app, evidence=ev, **extra))
     return out
+
+
+def row_change(row: dict, source: str) -> dict:
+    """A submitted application -> ROW change (new tracker row). `row` is orchestrate.archive_submitted()['tracker_row']."""
+    entry = {k: row.get(k, "") for k in ("company", "url", "role", "status", "note", "resume_rel", "shot_rel")}
+    entry["status"] = entry["status"] or "Applied"
+    entry["date"] = (row.get("submitted_at") or "")[:10]
+    return make_change({"company": row.get("company"), "title": row.get("role"), "url": row.get("url")}, "ROW", "",
+                       json.dumps(entry, ensure_ascii=False, sort_keys=True), source, "append", job_key=row.get("job_key"))
+
+
+def account_change(acct: dict, source: str) -> dict:
+    """A new ATS account -> ACCOUNT change. Only where the password is kept, never the value."""
+    pf = acct.get("password_file") or ""
+    entry = {"company": acct.get("company", ""), "email": acct.get("email", ""),
+             "password_source": "shared" if acct.get("password_source") == "shared" else "generated",
+             "password_file": "" if acct.get("password_source") == "shared" else Path(pf).name}
+    return make_change({"company": acct.get("company")}, "ACCOUNT", "", json.dumps(entry, ensure_ascii=False, sort_keys=True),
+                       source, "account")

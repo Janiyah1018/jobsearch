@@ -60,7 +60,7 @@
 - [x] 单测隔离：`tests/unit/conftest.py` 让单测忽略本机 `local.toml` 和真实追踪表。
 - [x] 归档：`orchestrate.archive_submitted` 写 `applications/<年>/<日期>_<公司>_<id>/`（简历、确认截图或邮件、`jd.txt`、`meta.json`），链接指向它（2026-11-27）。
 - [x] 写表：outbox（`state/changes/`）+ `bin/apply tracker apply-outbox`（Mac 原地写、读回、写前快照、查 `~$` 锁）+ `tracker pull`（2026-11-27）。邮件状态（L/M）和 JD 链接（I）已走 outbox。
-- [ ] 新提交岗位的**追加行**仍走 `pc_stage` + `p4_excel`（旧流程）；改成 outbox 的 `append` 变更。
+- [x] 新提交岗位的追加行改走 outbox（`ROW` + `ACCOUNT` + `I`，2026-11-28）；P4 只把申请文件夹暂存在 `runs/p4/<run>/pc_stage/archive/applications/`，拷到 Mac 的 `applications/` 后跑 `bin/apply tracker apply-outbox`。`p4_excel` 只剩旧 PC 手工流程用。
 - [x] 冲突：Excel 当前格 ≠ 变更旧值 → 跳过并报告（Ryan 赢）；`tracker pull` 报告已冲突的待写变更（2026-11-27）。
 - [ ] 以后加 `sync`（outbox → Mac Excel）等命令时登记到 `src/apply/cli.py`；`requirements.txt` 以后换 pyproject（可选 console script）。
 - [x] `scraper/config/runtime.json` 改成相对 scraper 根的路径（`../tracking/...`），去掉 PowerShell 路径。

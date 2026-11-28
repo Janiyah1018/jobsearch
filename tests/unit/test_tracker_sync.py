@@ -172,3 +172,54 @@ def test_apply_outbox_can_correct_company_name(xlsx):
     d = tracker_read.rows(xlsx)[6]
     assert d["D"] == "Nex Corp" and d["F"] == "SWE Intern" and d["G"] == "46335" and d["L"] == "Applied"
     assert mirror.load()[0]["company"] == "Nex Corp"
+
+
+def test_apply_outbox_appends_rows_then_links_and_accounts(xlsx, tmp_path, monkeypatch):
+    """P4 submission -> ROW + I + ACCOUNT changes; apply-outbox appends the row, then the I link resolves to it."""
+    from apply import accounts
+    acct = xlsx.parent / "公司账号.xlsx"
+    shutil_copy_accounts(acct)
+    monkeypatch.setenv("APPLY_ACCOUNTS", str(acct))
+    sec = tmp_path / "sec"
+    (sec / "pending_accounts").mkdir(parents=True)
+    (sec / "pending_accounts" / "acme.txt").write_text("Gen-Pass-1!")
+    monkeypatch.setenv("APPLY_SECRETS_DIR", str(sec))
+    monkeypatch.setenv("WORKDAY_PASSWORD", "Shared-Pass-1!")
+    config.reload()
+    mirror.pull(xlsx)
+    row = {"company": "Acme", "url": "https://acme.wd1.myworkdayjobs.com/x/job/Y/Intern_R9", "role": "SWE Intern",
+           "status": "Applied", "note": "Workday confirmed", "resume_rel": "../applications/2026/2026-11-28_Acme_R9/Ryan%20Zhou%20Resume.pdf",
+           "shot_rel": "../applications/2026/2026-11-28_Acme_R9/submission-confirmation.png",
+           "submitted_at": "2026-11-28T10:00:00-05:00", "job_key": "01-acme"}
+    dup = dict(row, url="https://example.com/nex", company="Nex", role="SWE Intern", job_key="02-nex")   # already row 6
+    outbox.enqueue([outbox.row_change(row, "p4:r/01"), outbox.row_change(dup, "p4:r/02"),
+                    outbox.make_change({"company": "Acme", "title": "SWE Intern", "url": row["url"]}, "I", "",
+                                       "../applications/2026/2026-11-28_Acme_R9/jd.txt", "p4:r/01", "jd"),
+                    outbox.account_change({"company": "Acme", "email": "a@x", "password_source": "generated",
+                                           "password_file": "/box/secrets/pending_accounts/acme.txt"}, "p4:r/01"),
+                    outbox.account_change({"company": "Beta", "email": "b@x", "password_source": "shared"}, "p4:r/03")])
+    assert "Gen-Pass" not in json.dumps(outbox.pending()) and "Shared-Pass" not in json.dumps(outbox.pending())
+    dry = excel_apply.apply_outbox(xlsx, dry_run=True)
+    assert [x["company"] for x in dry["would_append"]] == ["Acme"] and dry["dropped"][0]["company"] == "Nex"
+    assert len(dry["would_add_accounts"]) == 2
+    res = excel_apply.apply_outbox(xlsx, force=True)
+    assert res["appended"] == [{"id": res["appended"][0]["id"], "row": 7, "company": "Acme", "role": "SWE Intern"}]
+    assert [a["company"] for a in res["accounts"]] == ["Acme", "Beta"]
+    assert res["applied"][0]["field"] == "I" and res["applied"][0]["row"] == 7 and res["waiting"] == []
+    d = tracker_read.rows(xlsx)[7]
+    assert d["D"] == "Acme" and d["F"] == "SWE Intern" and d["L"] == "Applied" and d["I_link"].endswith("jd.txt")
+    assert tracker_read.rows(xlsx)[6]["D"] == "Nex"
+    assert {c for c, _ in accounts.account_rows(acct)} >= {"Acme", "Beta"}
+    st = outbox.status()
+    assert st["pending"] == 0 and st["dropped"] == 1
+    assert any(r["company"] == "Acme" for r in mirror.load())
+
+
+def shutil_copy_accounts(dst):
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    sheet = (f'<worksheet xmlns="{ns}"><sheetData>'
+             '<row r="5"><c r="D5" t="inlineStr"><is><t>Company</t></is></c><c r="E5" t="inlineStr"><is><t>Email</t></is></c>'
+             '<c r="F5" t="inlineStr"><is><t>PW</t></is></c></row></sheetData></worksheet>')
+    with zipfile.ZipFile(dst, "w") as z:
+        z.writestr("xl/worksheets/sheet1.xml", sheet)
+        z.writestr("[Content_Types].xml", "<Types/>")

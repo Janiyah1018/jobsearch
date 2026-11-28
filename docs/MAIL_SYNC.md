@@ -34,7 +34,7 @@
  "source": "mail_sync:zhouryan63@gmail.com:1a2b...", "kind": "oa", "evidence": "..."}
 ```
 
-- `field`：`L` 状态、`M` 备注（`new` 是整格新值，`append` 是追加的那一段）、`I` jd 链接（`new` 是 `../applications/<年>/<文件夹>/jd.txt`）、`D` 公司名（更正拼写等）。
+- `field`：`L` 状态、`M` 备注（`new` 是整格新值，`append` 是追加的那一段）、`I` jd 链接（`new` 是 `../applications/<年>/<文件夹>/jd.txt`）、`D` 公司名（更正拼写等）、`ROW` 新提交的申请追加一行（`new` 是 JSON：company/url/role/status/note/resume_rel/shot_rel/date）、`ACCOUNT` 新建的 ATS 账号（`new` 是 JSON：company/email/password_source/password_file 文件名；**密码值不进 outbox**，apply 时从本机密钥目录读，shared → `WORKDAY_PASSWORD` 或 `workday-password.txt`，generated → `<secrets>/pending_accounts/<文件名>`，读不到就保持待写）。apply 顺序：先追加行和账号，再写单元格（同一次提交的 I 列链接能找到刚追加的行）；已在表里的岗位（URL / job id / 公司+岗位）记 `dropped`。
 - 结果写在 `state/changes/_outcomes.jsonl`：`{id, status: applied|conflict|dropped, ts, detail}`；没有结果的就是待写。
 - **冲突规则**：apply-outbox 时 Excel 当前格 ≠ 变更的 `old` → 不写、记 `conflict` 并报告（Ryan 手改的赢）。同一格的多条变更按顺序串起来校验。
 - 行在 Excel 里还不存在（例如新提交的岗位还没追加）→ 保持待写（`waiting`），下次再试。

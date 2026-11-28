@@ -734,41 +734,37 @@ class Run:
 
     # -- 5. Excel + 6. snapshot
     def excel(self) -> None:
+        """Queue tracker rows (ROW) and new ATS accounts (ACCOUNT) in the outbox (state/changes/). The machine that owns
+        the Excel (Ryan's Mac) applies them with `bin/apply tracker apply-outbox`; the application folders staged under
+        pc_stage/archive/applications/ are copied to <data root>/applications/ there (copy_archive below when this
+        machine is that machine)."""
         with self.phase("excel") as ph:
-            rows = [j["tracker_row"] for j in self.jobs if j.get("tracker_row")]
-            accts = [dict(a, job_key=j["job_key"]) for j in self.jobs for a in j.get("accounts_created") or []]
+            from .tracker import outbox
+            rows = [j for j in self.jobs if j.get("tracker_row")]
+            accts = [(j, a) for j in self.jobs for a in j.get("accounts_created") or []]
             stage = self.dir / "pc_stage"
             if not rows and not accts:
                 ph.update(status="skipped", note="nothing to write")
                 self.run["excel"] = {"status": "nothing_to_write"}
                 self.run["snapshot"] = {"status": "unchanged"}
                 return
-            stage.mkdir(parents=True, exist_ok=True)
-            write_json(stage / "tracker_rows.json", rows)
-            write_json(stage / "account_rows.json", accts)
-            LIVE_TRACKER, LIVE_ACCOUNTS = config.path("tracker"), config.path("accounts")
-            if config.flag("tracking", "live_excel_write") and Path(LIVE_TRACKER).exists() and not self.a.stage_only:
-                # this machine owns the Excel (config tracking.live_excel_write): write live in place
-                from . import p4_excel
-                res = p4_excel.write_stage(stage, project=config.data_root())
-                self.run["excel"] = dict(res, status="written")
-                for j in self.jobs:
-                    rn = (res.get("tracker_rows_by_key") or {}).get(j["job_key"])
-                    if rn:
-                        j["artifacts"]["tracker_row"] = rn
-                self.run["snapshot"] = {"status": "refreshed" if res.get("snapshot") else "not_refreshed",
-                                        "path": res.get("snapshot", "")}
-            else:
-                self.run["excel"] = {
-                    "status": "staged", "stage_dir": str(stage), "tracker_rows": len(rows), "account_rows": len(accts),
-                    "live_tracker": str(LIVE_TRACKER), "live_accounts": str(LIVE_ACCOUNTS),
-                    "next_step": "PC online: copy pc_stage/ to the PC Temp folder, run "
-                                 "`python -m apply.p4_excel <stage>` there (writes live Excel in place, copies archive/ "
-                                 "into the project, reads back), copy the PC runs\\mail_sync\\tracker_rows.json back to the "
-                                 "box snapshot, then `python -m apply.orchestrate excel-done <run_id> --tracker-rows A-B "
-                                 "[--account-rows C-D]`. See docs/P4_ORCHESTRATOR.md."}
-                self.run["snapshot"] = {"status": "pending_pc_write", "path": self.a.snapshot}
-            ph.update(excel_status=self.run["excel"]["status"])
+            changes = [outbox.row_change(j["tracker_row"], f"p4:{self.run_id}/{j['job_key']}") for j in rows]
+            changes += [outbox.account_change(a, f"p4:{self.run_id}/{j['job_key']}") for j, a in accts]
+            written = outbox.enqueue(changes)
+            for j in rows:
+                j["artifacts"]["outbox_row_change"] = next((c["id"] for c in written if c.get("job_key") == j["job_key"]), "")
+            copied = []
+            if config.flag("tracking", "live_excel_write") and not self.a.stage_only:
+                from .p4_excel import copy_archive
+                copied = copy_archive(stage, config.data_root())
+            self.run["excel"] = {
+                "status": "queued", "outbox_changes": len(written), "tracker_rows": len(rows), "account_rows": len(accts),
+                "archive_stage": str(stage / "archive"), "archive_copied": len(copied),
+                "next_step": "on the machine that owns the Excel: copy pc_stage/archive/applications/* to "
+                             "<data root>/applications/ (if not copied), then `bin/apply tracker apply-outbox` "
+                             "(--dry-run first). See docs/MAIL_SYNC.md."}
+            self.run["snapshot"] = {"status": "pending_apply_outbox"}
+            ph.update(excel_status="queued", outbox_changes=len(written))
 
     # -- 7. summary
     def finish(self, error: str | None = None) -> None:

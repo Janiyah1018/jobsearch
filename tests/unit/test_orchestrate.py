@@ -132,9 +132,15 @@ def test_collect_archive_and_summary(tmp_path, monkeypatch):
     assert len(pend) == 1 and pend[0]["field"] == "I" and pend[0]["new"] == f"../{folder}/jd.txt"
     assert pend[0]["key"]["url"].endswith("Data-Intern_R123") and pend[0]["old"] == ""
     run.excel()
-    assert run.run["excel"]["status"] == "staged"
-    staged = json.loads((run.dir / "pc_stage" / "account_rows.json").read_text())
-    assert staged[0]["company"] == "Acme" and set(staged[0]) == {"company", "email", "password_source", "password_file", "job_key"}
+    assert run.run["excel"]["status"] == "queued" and run.run["excel"]["outbox_changes"] == 2
+    pend = outbox.pending()
+    rowc = [c for c in pend if c["field"] == "ROW"][0]
+    e = json.loads(rowc["new"])
+    assert e["company"] == "Acme" and e["role"] == "Data Intern" and e["status"] == "Applied" and e["date"] == "2026-11-16"
+    assert e["resume_rel"] == f"../{folder}/Ryan%20Zhou%20Resume.pdf" and rowc["job_key"] == "01-acme"
+    accc = json.loads([c for c in pend if c["field"] == "ACCOUNT"][0]["new"])
+    assert accc == {"company": "Acme", "email": "e@x", "password_source": "shared", "password_file": ""}
+    assert "assword" not in json.dumps([c for c in pend if c["field"] == "ACCOUNT"]).replace("password_source", "").replace("password_file", "")
     run.finish()
     r = json.loads((run.dir / "run.json").read_text())
     assert r["status"] == "ok" and r["counts"]["submitted"] == 1 and r["cost"]["llm_requests"] == 4
