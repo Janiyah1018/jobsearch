@@ -159,3 +159,9 @@ def test_select_directions_filter():
               {"rank": 2, "company": "B", "role": "Software Engineer Intern", "url": "u2", "ats": "greenhouse", "direction": "SWE"}]
     out = o.select(ranked, L(), 1, None, set(), lambda u: "", {"swe"})
     assert [r["company"] for r in out if r["selected"]] == ["B"] and "direction" in out[0]["reason"]
+
+
+def test_off_cycle_title_is_season_flag():
+    f = o.review_flags({"role": "Software Engineering Intern - Full-time Internship (Jan - June 2027)"})
+    assert any(x.startswith("season:") for x in f)
+    assert not any(x.startswith("season:") for x in o.review_flags({"role": "Software Engineer Intern - Summer 2027 (May to August)"}))

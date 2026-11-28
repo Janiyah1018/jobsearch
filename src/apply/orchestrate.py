@@ -240,6 +240,10 @@ class Ledger:
 
 
 # ---------------------------------------------------------------- selection
+# Term that starts before May in the title, e.g. "(Jan - June 2027)", "Spring 2027", "Winter/Spring".
+OFF_CYCLE_TITLE = re.compile(r"\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?)\.?\s*(-|–|to|through)\s*\w+|\b(spring|winter)\s*(20\d\d)?\b", re.I)
+
+
 def review_flags(c: dict, jd_text: str = "") -> list[str]:
     title = c.get("role") or c.get("title") or ""
     text = " ".join([title, jd_text or ""])
@@ -251,6 +255,9 @@ def review_flags(c: dict, jd_text: str = "") -> list[str]:
         if m:
             i = m.start()
             flags.append(f"{kind}: '{m.group(0)}' …{text[max(0, i - 60): i + 80].replace(chr(10), ' ').strip()}…")
+    off = OFF_CYCLE_TITLE.search(title)
+    if off and not any(f.startswith("season:") for f in flags):
+        flags.append(f"season: off-cycle term in title '{off.group(0)}' (earliest start May 2027)")
     if re.search(r"\b(senior|staff|principal|lead)\b", title, re.I) or re.search(
             r"ph\.?d\.? (students?|candidates?) (only|currently)|graduate students only|master'?s (degree )?(students?|program) only|"
             r"currently (enrolled|pursuing) (in )?a (master|ph\.?d)", text, re.I):
