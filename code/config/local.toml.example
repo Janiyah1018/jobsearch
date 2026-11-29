@@ -1,0 +1,25 @@
+# Copy to code/config/local.toml on each machine (untracked). Only put what differs from code/config/settings.toml.
+# Any key can also be set by env: APPLY_<SECTION>_<KEY> (e.g. APPLY_PATHS_DATA_ROOT) or the legacy names in
+# src/apply/config.py ENV_ALIASES. Check the result with:  code/bin/apply config
+#
+# Layout: <project>/ = tracking/ applications/ resumes/ profile/ rules/ archive/ code/ + hidden .data/
+# (state, runs, secrets, scraper). data_root defaults to ".." (the parent of code/), so no path is needed here.
+
+# --- Ryan's Mac: only the live-Excel switch ---
+# [tracking]
+# live_excel_write = true
+
+# --- cloud VM (e.g. Grok Bot box) ---
+# [secrets]
+# dir = "/home/box/.secrets/apply-v2"
+# [browser]
+# profile_dir = "/home/box/.apply-v2-profile"
+# display = ":2"
+
+# --- data kept somewhere other than the parent of code/ ---
+# [paths]
+# data_root = "~/Documents/JobSearch"
+# legacy_ledger_roots = ["/old/run/dir"]          # only if old trial runs must still count for dedupe
+
+# [llm]
+# backend = "openai"

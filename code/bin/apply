@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Run the pipeline CLI from anywhere: code/bin/apply <command> [args]. Uses code/.venv when present.
+# Layout: <project>/code is this code tree; Ryan's folders and the hidden .data/ live in <project>.
+set -euo pipefail
+CODE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PY="$CODE/.venv/bin/python"
+[ -x "$PY" ] || PY="$(command -v python3)"
+export PYTHONPATH="$CODE/src${PYTHONPATH:+:$PYTHONPATH}"
+cd "$CODE"
+exec "$PY" -m apply "$@"

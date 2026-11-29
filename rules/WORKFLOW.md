@@ -8,15 +8,15 @@
 
 抓取 → P2 选岗与选简历 → P1 填表 → 核对 → 提交一次 → 确认 → 归档 → 写追踪表 → mail_sync 回写后续状态。P4（`python -m apply.orchestrate`）串成一条命令。P3（按 JD 定制简历）未建。
 
-- 岗位来自第三方持续维护的聚合源（`scraper/config/sources.json`），Ryan 不维护公司列表。以雇主官网 JD 和申请页为准；同一岗位按雇主 + requisition ID / 规范 URL 去重。
+- 岗位来自第三方持续维护的聚合源（`code/scraper/config/sources.json`），Ryan 不维护公司列表。以雇主官网 JD 和申请页为准；同一岗位按雇主 + requisition ID / 规范 URL 去重。
 - 方向：SWE、AI / Applied AI / ML、DS、DA、DE、FDE 实习。
 - 资格判断只按 `FORM_ANSWERS.md`「资格判断」。不因地点、Junior / Senior 字样跳过。
-- agent 自己逐个处理：符合就投，不投或本轮无法继续就移出清单并在后台记原因与去重记录。没有面向 Ryan 的待审核队列；真卡住的进「待决定」，写清卡点和需要 Ryan 做什么（排查见 `docs/RUNBOOK_STUCK_JOB.md`）。
+- agent 自己逐个处理：符合就投，不投或本轮无法继续就移出清单并在后台记原因与去重记录。没有面向 Ryan 的待审核队列；真卡住的进「待决定」，写清卡点和需要 Ryan 做什么（排查见 `code/docs/RUNBOOK_STUCK_JOB.md`）。
 - 批次上限按实际 Submit 次数计；跳过、没填到提交、历史重试不占名额。
 
 ## 2. 简历选择
 
-- 母版：AI、SWE（2028 / 2029 两版）、Data Engineer、General Data，定义只在 `config/templates.json`，文件在 `resumes/templates/<key>/`。
+- 母版：AI、SWE（2028 / 2029 两版）、Data Engineer、General Data，定义只在 `code/config/templates.json`，文件在 `resumes/templates/<key>/`。
 - 默认用最贴合的母版小幅 pivot；JD 明确需要时才做定制版（规则见 `RESUME.md`）。表单里的毕业时间 / 年级跟当次上传的简历走（见 FORM_ANSWERS）。
 
 ## 3. 填表与提交
@@ -33,7 +33,7 @@
 - **已提交**（追踪表写 `Applied`）：雇主页面明确显示提交成功（通常还有确认邮件）。只有这种才写追踪表。
 - **待决定**：表已填好，但需要 Ryan 决定（AI 题、答不了的必填、成绩单、要不要提交）。
 - **未提交**：失败、被拦、决定不投。
-- 跳过 / 草稿 / 失败 / 待确认不写追踪表，但写 `state/attempts.jsonl` 供去重和恢复。
+- 跳过 / 草稿 / 失败 / 待确认不写追踪表，但写 `.data/state/attempts.jsonl` 供去重和恢复。
 
 ## 5. 每份申请的归档
 
@@ -48,8 +48,8 @@
 
 ## 6. 追踪表与账号表
 
-- **真相**：Ryan Mac 上的 `tracking/tech投递2027.xlsx`（Ryan 会手改）。agent 读写 `state/applications.jsonl` 工作副本；两边各有变更日志，同步时合并，冲突时 Ryan 手改的赢并报告给他。
-- **写入方式**：agent（任何环境）不直接写 Excel，只把变更追加到 outbox `state/changes/*.jsonl`（每条带 id / 时间 / 行键 / 列 / 旧值 / 新值 / 来源）。只有 Mac 上的 `bin/apply tracker apply-outbox` 原地改那份文件（`local.toml` 设 `tracking.live_excel_write = true`），写完读回核对；写前查 `~$` 锁文件，Excel 开着就不写。**冲突**：Excel 当前格 ≠ 变更的旧值 → 不写，报告给 Ryan（Ryan 手改的赢）。`bin/apply tracker pull` 从 Excel 刷新镜像。不在 Excel 旁边放 `.bak`；写前快照放 `paths.history_dir`（默认 Mac 上 `state/history/`，留最近 `tracking.history_keep` 份，默认 30；Ryan 2026-11-27 确认）。命令细节见 `docs/MAIL_SYNC.md`。
+- **真相**：Ryan Mac 上的 `tracking/tech投递2027.xlsx`（Ryan 会手改）。agent 读写 `.data/state/applications.jsonl` 工作副本；两边各有变更日志，同步时合并，冲突时 Ryan 手改的赢并报告给他。
+- **写入方式**：agent（任何环境）不直接写 Excel，只把变更追加到 outbox `.data/state/changes/*.jsonl`（每条带 id / 时间 / 行键 / 列 / 旧值 / 新值 / 来源）。只有 Mac 上的 `code/bin/apply tracker apply-outbox` 原地改那份文件（`local.toml` 设 `tracking.live_excel_write = true`），写完读回核对；写前查 `~$` 锁文件，Excel 开着就不写。**冲突**：Excel 当前格 ≠ 变更的旧值 → 不写，报告给 Ryan（Ryan 手改的赢）。`code/bin/apply tracker pull` 从 Excel 刷新镜像。不在 Excel 旁边放 `.bak`；写前快照放 `paths.history_dir`（默认 Mac 上 `.data/state/history/`，留最近 `tracking.history_keep` 份，默认 30；Ryan 2026-11-27 确认）。命令细节见 `code/docs/MAIL_SYNC.md`。
 - **列**（表头第 5 行）：D Company、E link、F Title、G App day、H due、**I jd**、J email、L status、M other info、N Resume PDF、O Resume Word、P Submission Screenshot、Q Application Link。
 - N / O / P / I 是相对 `tracking/` 的超链接，指向 `../applications/<年>/<文件夹>/<文件>`（正斜杠，空格写 `%20`）。I 列放该申请 `jd.txt` 的相对链接，不放 JD 全文（Ryan 2026-11-27）。
 - **账号表** `tracking/公司账号.xlsx`（D Company、E Email、F PW）：注册成功的账号立刻记进去。**PW 列可以是明文**（Ryan 2026-11-27 确认）；但密码永不出现在日志、报告、聊天或终端输出里。
@@ -65,4 +65,4 @@
 ## 8. 运行环境
 
 - 浏览器在运行环境（云端 VM）里跑，不占 Ryan 的屏幕。回传到 Mac 的只有确认截图、提交的简历和 JD；其他运行产物（录屏、日志、jd_cache）留在运行环境按保留期删除。
-- 定时运行：每日邮件同步 9:00 ET（Ryan 2026-11-27 确认；旧的 11:00 / 23:00 已作废）。任何触发器只做「跑这条命令，把结果发给 Ryan」：`cd repo; bin/apply mail-sync --since-state; relay summary`（只在 `notify` 为 true 时转发；见 `docs/MAIL_SYNC.md`）。
+- 定时运行：每日邮件同步 9:00 ET（Ryan 2026-11-27 确认；旧的 11:00 / 23:00 已作废）。任何触发器只做「跑这条命令，把结果发给 Ryan」：`cd <project root>; code/bin/apply mail-sync --since-state; relay summary`（只在 `notify` 为 true 时转发；见 `code/docs/MAIL_SYNC.md`）。

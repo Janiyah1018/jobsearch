@@ -1,16 +1,21 @@
+# Layout: tracking/ applications/ resumes/ profile/ rules/ archive/ code/ at the top, program data in .data/.
 # ---- data: stays on Ryan's Mac, never pushed ----
 /tracking/
 /applications/
 /resumes/
 /profile/
+/archive/
+/.data/
+# legacy locations (pre 2026-11-28 layout) in case an old checkout still has them
 /state/
 /runs/
-/archive/
 /inbox/
 /local-secrets/
 /outbox/
 /scraper/state/
+/code/scraper/state/
 # ---- machine-local config & secrets ----
+/code/config/local.toml
 /config/local.toml
 .env
 .secrets/
