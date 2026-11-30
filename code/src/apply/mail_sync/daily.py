@@ -2,7 +2,7 @@
 
     bin/apply mail-sync --since-state                      # every account, incremental from .data/state/mail_state.json
     bin/apply mail-sync --since-state --dry-run            # classify + report only; nothing persisted
-    bin/apply mail-sync --account zhouryan63@gmail.com --input msgs.json   # messages an agent fetched itself
+    bin/apply mail-sync --account old.example@example.com --input msgs.json   # messages an agent fetched itself
 
 Per account: Gmail API via the token file in the secrets dir (config [secrets]); if there is no token file, the
 account is reported under `needs_input` with the exact Gmail query, and an agent that can read that mailbox (e.g. a
@@ -12,7 +12,7 @@ Rows matched = .data/state/applications.jsonl + pending outbox changes. Proposal
 does that. Classification: keyword rules cross-checked with the configured LLM (deepseek-flash by default).
 
 Output: one JSON summary on stdout (also .data/runs/mail_sync/summary-<ts>.json) for whichever agent or routine relays it:
-counts, `next_round` (OA / Interview / Offer — the only things worth telling Ryan), `review` items, cost, and
+counts, `next_round` (OA / Interview / Offer — the only things worth telling the applicant), `review` items, cost, and
 `notify` + `message` (Chinese, ready to send; empty when there is nothing worth notifying). Rejections and
 confirmations are recorded silently.
 """
@@ -32,7 +32,11 @@ from apply.mail_sync.pipeline import run_sync
 from apply.tracker import mirror, outbox
 
 ET = ZoneInfo("America/New_York")
-ACCOUNTS = (accounts.ANDREW, accounts.ZHOURYAN)
+def default_accounts() -> tuple[str, ...]:
+    return accounts.addresses()
+
+
+ACCOUNTS = default_accounts
 NEXT_ROUND = {"oa": "OA", "interview": "面试", "offer": "Offer"}
 GMAIL_QUERY = "after:{after} -in:sent -in:drafts -in:trash"
 INPUT_FIELDS = ("id", "thread_id", "from", "to", "subject", "date", "snippet", "folder", "body")
@@ -208,12 +212,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="bin/apply mail-sync", description=__doc__.split("\n\n")[0])
     ap.add_argument("--since-state", action="store_true", help="incremental from .data/state/mail_state.json (default)")
     ap.add_argument("--since", default="", help="YYYY-MM-DD instead of the state (re-lists; processed ids still skipped)")
-    ap.add_argument("--account", default="all", help=f"all (default) or one of {', '.join(ACCOUNTS)}")
+    ap.add_argument("--account", default="all", help="all (default) or one address from me/mail.toml")
     ap.add_argument("--input", default="", help="JSON messages fetched by an agent for --account (input adapter)")
     ap.add_argument("--dry-run", action="store_true", help="classify and report only; no outbox, no state change")
     ap.add_argument("--need-bodies", action="store_true", help="with --input: list candidate ids whose body to fetch")
     a = ap.parse_args(argv)
-    accts = list(ACCOUNTS) if a.account == "all" else [a.account.lower()]
+    accts = list(default_accounts()) if a.account == "all" else [a.account.lower()]
     if a.input and a.account == "all":
         ap.error("--input needs --account <address>")
     if a.need_bodies:

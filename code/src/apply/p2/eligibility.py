@@ -2,8 +2,8 @@
 
 FORM_ANSWERS eligibility: apply unless the JD requires Master's/PhD students, U.S. person / citizenship,
 security clearance, ITAR, or green card / permanent residency. Generic "no sponsorship" statements are only a
-flag (Ryan answers sponsorship questions truthfully); an explicit exclusion of F-1 / CPT / OPT is ineligible.
-Transcript-required jobs are PENDING (Ryan uploads transcripts himself). EEO boilerplate ("without regard to
+flag (the applicant answers sponsorship questions truthfully); an explicit exclusion of F-1 / CPT / OPT is ineligible.
+Transcript-required jobs are PENDING (the applicant uploads transcripts himself). EEO boilerplate ("without regard to
 ... citizenship status") is ignored.
 """
 from __future__ import annotations
@@ -13,23 +13,24 @@ from dataclasses import dataclass, field
 
 ELIGIBLE, PENDING, INELIGIBLE = "eligible", "pending", "ineligible"
 
+# (filters key, reason label, regex). The action for each key is filters [p2.eligibility].
 _HARD = [
-    ("U.S. person / export-control requirement", r"\bmust be (a )?U\.?\s?S\.?\s+person|\bU\.?\s?S\.?\s+persons? (only|status (is )?required)|"
+    ("us_person", "U.S. person / export-control requirement", r"\bmust be (a )?U\.?\s?S\.?\s+person|\bU\.?\s?S\.?\s+persons? (only|status (is )?required)|"
                                                  r"qualif\w+ as a U\.?\s?S\.?\s+person|\bITAR\b"),
-    ("U.S. citizenship required", r"(must|required to) (be|hold) (a )?U\.?\s?S\.?\s+citizen|U\.?\s?S\.?\s+citizenship (is )?(required|mandatory)|"
+    ("us_citizenship", "U.S. citizenship required", r"(must|required to) (be|hold) (a )?U\.?\s?S\.?\s+citizen|U\.?\s?S\.?\s+citizenship (is )?(required|mandatory)|"
                                   r"\brequires? U\.?\s?S\.?\s+citizenship|only U\.?\s?S\.?\s+citizens"),
-    ("security clearance", r"(active|current|obtain|eligib\w+ (for|to obtain)|ability to obtain|hold) (an? )?(\w+ )?(security )?clearance|"
+    ("security_clearance", "security clearance", r"(active|current|obtain|eligib\w+ (for|to obtain)|ability to obtain|hold) (an? )?(\w+ )?(security )?clearance|"
                            r"\b(secret|top secret|TS/SCI)\b clearance"),
-    ("green card / permanent residency required", r"(green card|permanent resident)[^.]{0,40}(required|only|must)|must be (a )?(U\.?S\.? citizen or )?(lawful )?permanent resident"),
-    ("graduate-students-only", r"(master'?s|ph\.?d\.?|doctoral|graduate) (students?|candidates?) only|"
+    ("green_card", "green card / permanent residency required", r"(green card|permanent resident)[^.]{0,40}(required|only|must)|must be (a )?(U\.?S\.? citizen or )?(lawful )?permanent resident"),
+    ("graduate_only", "graduate-students-only", r"(master'?s|ph\.?d\.?|doctoral|graduate) (students?|candidates?) only|"
                                r"must be (currently )?(pursuing|enrolled in) (a |an )?(master|ph\.?d|graduate)|"
                                r"currently pursuing (a |an )?(master'?s|ph\.?d)[^.]{0,40}(required|only)|seeking a ph\.?d\.? (research )?intern|"
                                r"^[^.]{0,80}\b(ph\.?d|doctoral)\b[^.]{0,20}\."),
-    ("F-1 / CPT explicitly excluded", r"(unable|not able|cannot|can't|do not|don't|will not|won't) (to )?(sponsor|accept|support)[^.]{0,80}\b(F-?1|CPT|OPT)\b|"
+    ("f1_cpt_opt_excluded", "F-1 / CPT explicitly excluded", r"(unable|not able|cannot|can't|do not|don't|will not|won't) (to )?(sponsor|accept|support)[^.]{0,80}\b(F-?1|CPT|OPT)\b|"
                                       r"\b(F-?1|CPT|OPT)\b[^.]{0,60}(not eligible|ineligible|cannot be considered)|"
                                       r"ongoing, permanent authorization to work|"
-                                      # "without requiring current or future visa sponsorship (e.g. H-1B, F-1/OPT)" (Addepar);
-                                      # "sponsorship not available ... This includes participation in CPT, OPT, and F-1" (CVS Health)
+                                      # "without requiring current or future visa sponsorship (e.g. H-1B, F-1/OPT)";
+                                      # "sponsorship not available ... This includes participation in CPT, OPT, and F-1"
                                       r"\b(not|no|without|unable to|cannot)\b[^.]{0,40}sponsor\w*[^.]{0,80}(?:\.\s*)?[^.]{0,20}"
                                       r"(e\.g\.|including|includes?|such as)[^.]{0,60}\b(F-?1|OPT|CPT)\b|"
                                       r"sponsor\w*\s+(is\s+)?(not|un)\w*\s+(available|offered|provided|supported)[^.]{0,60}(?:\.\s*)?[^.]{0,20}"
@@ -37,7 +38,7 @@ _HARD = [
 ]
 # --- 2026-11-14 trial 2 review (P2 top 20 had 7 ineligible) -------------------------------------------------
 # Export control: the role itself needs export-controlled access (Reliable Robotics: "This position requires access
-# to information that is subject to U.S. export controls ... status as a U.S. person"). Ryan is a Chinese citizen on
+# to information that is subject to U.S. export controls ... status as a U.S. person"). the applicant is a Chinese citizen on
 # F-1, so an export-license-dependent offer is treated as ineligible. "may require" / generic screening is only a flag.
 _EXPORT_HARD = re.compile(
     r"(?<!may )(?<!might )(?<!could )\b(requires?|required|involves?|will have) access to [^.]{0,80}?"
@@ -51,7 +52,7 @@ _EXPORT_HARD = re.compile(
     re.I)
 _EXPORT_SOFT = re.compile(r"export control|\bITAR\b|U\.?\s?S\.?\s+person", re.I)
 
-# Degree level: Ryan is an undergraduate (graduates May 2028). Only clauses that *require* current Master's / PhD
+# Degree level: the applicant is an undergraduate (graduates May 2028). Only clauses that *require* current Master's / PhD
 # enrollment count; "BS/MS/PhD", "Bachelor's or Master's", "PhD preferred" and "undergraduates will also be
 # considered" stay eligible.
 _GRAD_LEVEL = r"(?:master'?s|masters|M\.?S\.?|MSc|M\.?Eng|graduate|ph\.?\s?d\.?|doctoral|doctorate)"
@@ -95,11 +96,16 @@ def degree_level_reason(title: str, jd: str) -> str:
         post = re.split(r"[.;,]", hay[m.end(): m.end() + 30])[0]
         if _SOFT_REQ.search(pre + " " + m.group(0) + " " + post):
             continue
-        return f"graduate-students-only (Master's / PhD enrollment required; Ryan is an undergraduate): \"{hay[max(0, m.start() - 40): m.end() + 60].strip()}\""
+        from ..applicant import load
+        who = load()
+        when = f"{who._month_name(who.grad_month)} {who.grad_year}"
+        return (f"graduate-students-only (Master's / PhD enrollment required; "
+                f"{who.legal_full} is {who.level}, graduating {when}): "
+                f"\"{hay[max(0, m.start() - 40): m.end() + 60].strip()}\"")
     return ""
 
 
-# Location: Ryan is on F-1 in the US; postings located only outside the US (Canada, UK, ...) are ineligible.
+# Location: the applicant is on F-1 in the US; postings located only outside the US (Canada, UK, ...) are ineligible.
 _CA_PROV = r"(AB|BC|ON|QC|MB|SK|NS|NB|NL|PE|PEI|YT|NT|NU)"
 _CANADA_LOC = re.compile(
     r"\bcanada\b|\b(alberta|british columbia|qu[eé]bec|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|"
@@ -129,14 +135,14 @@ def non_us_location_reason(location: str, jd: str = "", title: str = "") -> str:
     us = bool(loc) and bool(_US_LOC.search(re.sub(r",\s*" + _CA_PROV + r"\s*,\s*CA\b", ", Canada", loc)))
     abroad = bool(_CANADA_LOC.search(loc)) or bool(_NON_US.search(loc)) or bool(_NON_US_REGION.search(loc))
     if loc and abroad and not us:
-        return f"non-US location (Ryan is F-1 in the US): {loc}"
+        return f"non-US location (configured to skip non-US roles): {loc}"
     t = re.sub(r"\bNew England\b", " ", title or "", flags=re.I)
     title_us = bool(re.search(r"\b(US|USA|U\.S\.|United States|North America|NAMER)\b", t))
     # a bare "Remote" location does not make a title's region (EMEA, UK & NL) US
     us_specific = bool(loc) and bool(_US_LOC.search(re.sub(r"\bremote\b", " ", loc, flags=re.I)))
     if t and not us_specific and not title_us and (_NON_US.search(t) or _NON_US_REGION.search(t)):
         m = _NON_US.search(t) or _NON_US_REGION.search(t)
-        return f"non-US role per title (Ryan is F-1 in the US): '{m.group(0)}' in {t!r} (location {loc or 'n/a'})"
+        return f"non-US role per title (configured to skip non-US roles): '{m.group(0)}' in {t!r} (location {loc or 'n/a'})"
     m = _WORK_ABROAD_JD.search(jd or "")
     if m and not us:
         return f"requires work authorization outside the US: \"{m.group(0)}\""
@@ -162,16 +168,9 @@ _JAN_START = re.compile(r"\bjan(?:uary)?(?:\s*[-./]\s*|\s+)(?:20)?2\d\b|\bjan(?:
 # "Software Engineer Intern (Year-Round)" (Valeo): a school-year role, not a summer internship
 _YEAR_ROUND = re.compile(r"\byear[-\s]?round\b|\bpart[-\s]?time\b", re.I)
 _REMOTE_LOC = re.compile(r"\bremote\b", re.I)
-_PITTSBURGH = re.compile(r"pittsburgh", re.I)
 _REMOTE_JD = re.compile(
     r"\b(fully\s+remote|remote\s+(?:role|position|eligible|option|ok|okay)|open to remote|work from home|"
     r"this (?:role|position|internship) is remote|remote or hybrid|hybrid or remote)\b",
-    re.I,
-)
-_PITTSBURGH_JD = re.compile(
-    r"pittsburgh,?\s*pa\b|pittsburgh,?\s*pennsylvania\b|"
-    r"(?:located in|based in|office(?:s)?(?: in|:)|locations?(?: in|:)|hybrid(?: in|:)?|on-?site(?: in|:)?)"
-    r"[^.]{0,40}pittsburgh",
     re.I,
 )
 
@@ -182,47 +181,76 @@ class Verdict:
     flags: list[str] = field(default_factory=list)
 
 
+def _apply_action(v: Verdict, key: str, message: str) -> None:
+    from .. import policy
+    act = policy.action(key)
+    if act == "ignore" or not message:
+        return
+    if act == "flag":
+        v.flags.append(message)
+    elif act == "pending":
+        v.reasons.append(message)
+        if v.status != INELIGIBLE:
+            v.status = PENDING
+    else:
+        v.reasons.append(message)
+
+
 def check(title: str, jd: str, location: str = "", questions: str = "", open_: bool = True) -> Verdict:
+    from .. import policy
     body = _EEO.sub(" ", _plain_quotes(jd or ""))
     title = _plain_quotes(title or "")
     hay = f"{title} . {body}"
     v = Verdict(ELIGIBLE)
     if not open_:
-        v.reasons.append("posting closed / not accepting applications")
-    for why, rx in _HARD:
+        _apply_action(v, "closed", "posting closed / not accepting applications")
+    for key, why, rx in _HARD:
         m = re.search(rx, hay, re.I)
         if m:
-            v.reasons.append(f"{why}: \"{hay[max(0, m.start() - 50): m.end() + 50].strip()}\"")
-    if _NON_TECH_TITLE.search(title or ""):
-        v.reasons.append(f"title outside SWE / AI / Data (product / program manager): {title}")
+            _apply_action(v, key, f"{why}: \"{hay[max(0, m.start() - 50): m.end() + 50].strip()}\"")
+    if policy.title_excluded(title or ""):
+        v.reasons.append(f"title excluded by filters [p2.title].exclude: {title}")
     loc_reason = non_us_location_reason(location, body, title)
     if loc_reason:
-        v.reasons.append(loc_reason)
-    if not any(r.startswith("graduate-students-only") for r in v.reasons):
+        _apply_action(v, "non_us_location", loc_reason)
+    if policy.action("graduate_only") != "ignore" and not any(r.startswith("graduate-students-only") for r in v.reasons):
         dl = degree_level_reason(title, body)
         if dl:
-            v.reasons.append(dl)
+            _apply_action(v, "graduate_only", dl)
         elif _GRAD_REQ.search(f"{title} . {body}"):
             v.flags.append("Master's / PhD focused, but undergraduates or bachelor's students are also accepted")
     m = _EXPORT_HARD.search(hay)
     if m and not any(r.startswith(("U.S. person", "security clearance", "U.S. citizenship")) for r in v.reasons):
-        v.reasons.append(f"export control / U.S. person requirement: \"{hay[max(0, m.start() - 40): m.end() + 60].strip()}\"")
+        _apply_action(v, "export_hard", f"export control / U.S. person requirement: \"{hay[max(0, m.start() - 40): m.end() + 60].strip()}\"")
     elif not m and _EXPORT_SOFT.search(body):
-        v.flags.append("mentions export control / U.S. person (not a stated requirement)")
+        _apply_action(v, "export_soft", "mentions export control / U.S. person (not a stated requirement)")
+    from .. import policy
     kind = term_kind(title, body)
-    if kind == "non_summer":
-        ok, where = remote_or_pittsburgh(location, body)
-        if ok:
-            v.flags.append(f"non-summer term allowed ({where})")
+    mode = policy.non_summer_mode()
+    if kind == "non_summer" and mode != "allow":
+        cities = " or ".join(policy.non_summer_cities()) or "an allowed city"
+        if mode == "remote_or_cities":
+            ok, where = remote_or_allowed_city(location, body)
+            if ok:
+                v.flags.append(f"non-summer term allowed ({where})")
+            else:
+                v.reasons.append(
+                    "non-summer role (co-op / off-cycle / winter / spring / fall / January start) "
+                    f"is not remote or in {cities}: {location or 'location unspecified'}"
+                )
+        elif mode == "flag":
+            v.flags.append("non-summer term (flagged, still eligible)")
         else:
             v.reasons.append(
-                "non-summer role (co-op / off-cycle / winter / spring / fall / January start) "
-                f"is not remote or in Pittsburgh: {location or 'location unspecified'}"
+                "non-summer role (co-op / off-cycle / winter / spring / fall / January start): "
+                f"{location or 'location unspecified'}"
             )
     elif kind != "summer" and not re.search(r"summer", f"{title} {body[:6000]}", re.I):
-        v.flags.append("no Summer 2027 mention")
+        if policy.non_summer_mode() != "allow":
+            target = policy.season_target() or "the target season"
+            v.flags.append(f"no {target} mention")
     if _NO_SPONSOR.search(body):
-        v.flags.append("says no visa sponsorship (answer truthfully; not a blocker for CPT internships)")
+        _apply_action(v, "no_sponsorship", "says no visa sponsorship (flag unless filters say otherwise)")
     g_status, _, g_reason = grad_year_fit(title, body)
     if g_status == INELIGIBLE:
         v.reasons.append(g_reason)
@@ -231,8 +259,16 @@ def check(title: str, jd: str, location: str = "", questions: str = "", open_: b
         return v
     tq = f"{body} {questions}"
     if _TRANSCRIPT.search(tq) and not _TRANSCRIPT_OPTIONAL.search(tq):
+        act = policy.action("transcript_required")
+        msg = "transcript required (the applicant uploads it; the bot does not)"
+        if act == "ignore":
+            return v
+        if act == "ineligible":
+            v.status = INELIGIBLE
+            v.reasons.append(msg)
+            return v
         v.status = PENDING
-        v.reasons.append("transcript required (Ryan uploads it himself)")
+        v.reasons.append(msg)
     return v
 
 
@@ -259,27 +295,38 @@ def term_kind(title: str, jd: str = "") -> str:
     return "unspecified"
 
 
-def remote_or_pittsburgh(location: str, jd: str = "") -> tuple[bool, str]:
-    """Non-summer roles are only eligible if they can be done remotely or in Pittsburgh (onsite or hybrid)."""
+def _city_in(text: str, cities: list[str]) -> str:
+    for city in cities:
+        if city and re.search(re.escape(city), text or "", re.I):
+            return city
+    return ""
+
+
+def remote_or_allowed_city(location: str, jd: str = "") -> tuple[bool, str]:
+    """Non-summer roles are eligible when remote or in a city listed in filters [p2.season].non_summer_cities."""
+    from .. import policy
+    cities = policy.non_summer_cities()
     loc = location or ""
     if _REMOTE_LOC.search(loc):
         return True, "remote"
-    if _PITTSBURGH.search(loc):
-        return True, "Pittsburgh (onsite or hybrid)"
+    hit = _city_in(loc, cities)
+    if hit:
+        return True, f"{hit} (onsite or hybrid)"
     head = jd or ""
-    if _NOT_REMOTE_JD.search(head):  # onsite-only wording: a "remote or hybrid" phrase nearby is a negation, not an offer
-        if _PITTSBURGH_JD.search(head):
-            return True, "Pittsburgh (from JD)"
+    if _NOT_REMOTE_JD.search(head):  # onsite-only wording: a nearby "remote or hybrid" phrase is a negation
+        hit = _city_in(head, cities)
+        if hit:
+            return True, f"{hit} (from JD)"
         return False, ""
     if _REMOTE_JD.search(head):
         return True, "remote (from JD)"
-    if _PITTSBURGH_JD.search(head):
-        return True, "Pittsburgh (from JD)"
+    hit = _city_in(head, cities)
+    if hit:
+        return True, f"{hit} (from JD)"
     return False, ""
 
 
-# Ryan graduates May 2028 and prefers sophomore / class-of-2029 programs.
-# A JD that only accepts 2026/2027 graduates is ineligible (filtered here, not scored).
+# Scores and which years count come from filters [p2.grad]. These names stay for callers/tests.
 GRAD_BASE = 0.6
 GRAD_SOPHOMORE = 1.0
 _GRAD_CTX = re.compile(
@@ -314,18 +361,39 @@ def graduation_years(title: str, jd: str) -> set[int]:
 
 
 def grad_year_fit(title: str, jd: str) -> tuple[str, float, str]:
-    """Return (status, score, reason). status is ELIGIBLE or INELIGIBLE.
+    """Return (status, score, reason). Windows and scores come from filters [p2.grad].
 
-    2028 accepted or unspecified -> 0.6; 2029 / sophomore program -> 1.0.
     Internship-term mentions such as 'Summer 2027' are not treated as graduation years.
     """
+    from .. import policy
+    from ..applicant import load
+    g = policy.grad_policy()
+    accept = {int(y) for y in (g.get("accept_years") or [])}
+    reject = {int(y) for y in (g.get("reject_years") or [])}
+    base = float(g.get("base_score", GRAD_BASE))
+    boost = float(g.get("boost_score", GRAD_SOPHOMORE))
+    boost_years = {int(y) for y in (g.get("boost_years") or [])}
+    who = load()
+    when = f"{who._month_name(who.grad_month)} {who.grad_year}"
     years = graduation_years(title, jd)
-    soph = bool(_SOPHOMORE.search(f"{title or ''} {jd or ''}"))
-    if years and not (years & {2028, 2029}) and (years & {2026, 2027}):
+    soph = bool(g.get("boost_if_sophomore", True)) and bool(_SOPHOMORE.search(f"{title or ''} {jd or ''}"))
+    if years and accept and not (years & accept) and (years & reject):
         shown = "/".join(str(y) for y in sorted(years))
-        return INELIGIBLE, 0.0, f"graduation window only accepts {shown} (Ryan graduates May 2028)"
-    if soph or 2029 in years:
-        return ELIGIBLE, GRAD_SOPHOMORE, "2029 / sophomore program"
-    if 2028 in years:
-        return ELIGIBLE, GRAD_BASE, "accepts 2028 graduates"
-    return ELIGIBLE, GRAD_BASE, "graduation year unspecified"
+        return INELIGIBLE, 0.0, f"graduation window only accepts {shown} ({who.legal_full} graduates {when})"
+    if soph or (years & boost_years):
+        label = "/".join(str(y) for y in sorted(boost_years)) or "sophomore"
+        return ELIGIBLE, boost, f"{label} / sophomore program"
+    if years & accept:
+        return ELIGIBLE, base, f"accepts {'/'.join(str(y) for y in sorted(years & accept))} graduates"
+    return ELIGIBLE, base, "graduation year unspecified"
+
+
+def _bind() -> None:
+    global GRAD_BASE, GRAD_SOPHOMORE
+    from .. import policy
+    g = policy.grad_policy()
+    GRAD_BASE = float(g.get("base_score", 0.6))
+    GRAD_SOPHOMORE = float(g.get("boost_score", 1.0))
+
+
+_bind()

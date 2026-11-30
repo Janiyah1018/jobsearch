@@ -1,6 +1,8 @@
 """Standing answers added 2026-11-09 (batch 2 follow-up)."""
 from pathlib import Path
 import pytest
+
+pytestmark = pytest.mark.browser
 from apply import rules
 from apply.answer_planner import enforce, Context, PlannedAction
 from apply.form_reader import Field
@@ -75,10 +77,10 @@ def test_multi_location_select_all():
     assert one(g, "select", ["New York, NY"]).value == ["New York, NY", "San Francisco, CA"]
 
 def test_single_location_ranking():
-    opts = ["Austin, TX", "New York City, NY", "Chicago, IL", "Pittsburgh, PA"]
+    opts = ["Austin, TX", "New York City, NY", "Chicago, IL", "Springfield, PA"]
     f = F("r", "select", "Which office do you prefer?", options=opts)
     assert one(f, "select", "Austin, TX", c=ctx("Acme - SWE Intern\nLocation Remote")).value == "Chicago, IL"
-    assert one(f, "select", "Austin, TX", c=ctx("Acme - SWE Intern\nLocation Pittsburgh, PA")).value == "Pittsburgh, PA"
+    assert one(f, "select", "Austin, TX", c=ctx("Acme - SWE Intern\nLocation Springfield, PA")).value == "Springfield, PA"
     h = F("h", "radio", "From which US hub do you prefer to work?", options=["New York", "San Francisco", "Either"])
     assert one(h, "select", "New York").value == "Either"
     assert one(F("x", "select", "Which office do you prefer?", options=["Austin, TX", "Seattle, WA"]), "select", "Seattle, WA").value == "Seattle, WA"

@@ -99,9 +99,10 @@ def test_summer_start_unchanged_fulltime_uses_graduation():
 
 
 def test_infer_year_from_swe_resume_path_only():
-    swe29 = r"E:\求职\简历\Tech\SWE\Ryan Zhou Resume.pdf"
-    swe28 = r"E:\求职\简历\Tech\SWE\Ryan Zhou Resume 28.pdf"
-    ai = r"E:\求职\简历\Tech\AI\Ryan Zhou Resume.pdf"
+    from apply import templates
+    swe29 = str(templates.all_templates()["SWE-2029"].pdf)
+    swe28 = str(templates.all_templates()["SWE-2028"].pdf)
+    ai = str(templates.all_templates()["AI"].pdf)
     assert selector.grad_year_from_pdf(swe29) == 2029
     assert selector.grad_year_from_pdf(swe28) == 2028
     assert selector.grad_year_from_pdf(ai) == 2028

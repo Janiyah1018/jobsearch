@@ -13,39 +13,38 @@ CTX = Context(all_info="", form_answers="", resume_text="", role_category="SWE",
               salary=rules.choose_salary("SWE"))
 
 
-def test_forbidden_employer_detects_lucina():
-    assert rules.is_forbidden_employer("Lucina - Personal AI Agent")
-    assert rules.is_forbidden_employer("Lucina — Personal AI Agent")
-    assert rules.is_forbidden_employer("lucina personal ai agent")
-    assert not rules.is_forbidden_employer("PricewaterhouseCoopers (PwC)")
-    assert not rules.is_forbidden_employer("SDIC Securities")
+def test_forbidden_employer_detects_personal_project():
+    assert rules.is_forbidden_employer("Sideproject Labs")
+    assert rules.is_forbidden_employer("sideproject — toy agent")
+    assert rules.is_forbidden_employer("Toy Agent")
+    assert not rules.is_forbidden_employer(rules.CURRENT_COMPANY)
+    assert not rules.is_forbidden_employer(rules.ALLOWED_EMPLOYERS[0])
 
 
-def test_current_company_value_is_the_lab():  # Ryan 2026-11-14: lab name, not CMU, not PwC
-    assert rules.current_company_value() == "Augmented Design Capability Studio"
-    assert rules.CURRENT_COMPANY == "Augmented Design Capability Studio"
+def test_current_company_value_comes_from_profile():
+    assert rules.current_company_value() == rules.CURRENT_COMPANY
     assert rules.current_title_value() == "Research Assistant"
-    assert "PricewaterhouseCoopers (PwC)" in rules.ALLOWED_EMPLOYERS
-    assert "SDIC Securities" in rules.ALLOWED_EMPLOYERS
+    assert rules.CURRENT_COMPANY in rules.ALLOWED_EMPLOYERS
+    assert len(rules.ALLOWED_EMPLOYERS) == len(rules.EXPERIENCE_ENTRIES)
 
 
 def test_enforce_replaces_lucina_on_current_company():
     fields = [_field("c", "Current company", required=False)]
-    out = enforce(fields, [{"key": "c", "action": "fill", "value": "Lucina - Personal AI Agent"}], CTX)
+    out = enforce(fields, [{"key": "c", "action": "fill", "value": "Sideproject Labs"}], CTX)
     assert out[0].action == "fill"
-    assert out[0].value == "Augmented Design Capability Studio"
+    assert out[0].value == rules.CURRENT_COMPANY
     assert out[0].enforced == "current_company"
 
 
 def test_enforce_replaces_past_internship_on_current_company():
     fields = [_field("c", "Current company", required=False)]
-    out = enforce(fields, [{"key": "c", "action": "fill", "value": "PwC"}], CTX)
-    assert out[0].value == "Augmented Design Capability Studio" and out[0].enforced == "current_company"
+    out = enforce(fields, [{"key": "c", "action": "fill", "value": "Some Past Internship"}], CTX)
+    assert out[0].value == rules.CURRENT_COMPANY and out[0].enforced == "current_company"
 
 
 def test_enforce_keeps_lab_name_variants():
     fields = [_field("c", "Current employer", required=False)]
-    v = "CMU HCII - Augmented Design Capability Studio"
+    v = f"Lab - {rules.CURRENT_COMPANY}"
     out = enforce(fields, [{"key": "c", "action": "fill", "value": v}], CTX)
     assert out[0].value == v
 
@@ -59,8 +58,8 @@ def test_current_title_is_research_assistant():
 
 def test_enforce_replaces_lucina_on_employer_field():
     fields = [_field("e", "Most recent employer")]
-    out = enforce(fields, [{"key": "e", "action": "fill", "value": "Lucina Personal AI Agent"}], CTX)
-    assert out[0].value == "Augmented Design Capability Studio"
+    out = enforce(fields, [{"key": "e", "action": "fill", "value": "Sideproject Labs"}], CTX)
+    assert out[0].value == rules.CURRENT_COMPANY
     assert out[0].enforced == "employer"
 
 

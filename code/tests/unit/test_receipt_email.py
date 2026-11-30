@@ -21,4 +21,4 @@ def test_gm_is_in_receipt():  # GM 2026-11-15 trial 4: UNCONFIRMED page, receipt
     from apply.email_codes import receipt_matches
     t = "2027 Summer Intern – Machine Learning Engineer, AV/AI Platform"
     assert receipt_matches("generalmotors@myworkday.com", f"Your application to {t} is in!",
-                           "Dear LinFeng , Thanks for applying to GM", "generalmotors", t)
+                           "Dear Avery , Thanks for applying to GM", "generalmotors", t)

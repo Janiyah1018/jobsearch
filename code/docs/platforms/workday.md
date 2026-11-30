@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # Workday 填表经验
 
 对象：`*.myworkdayjobs.com` / `*.myworkdaysite.com`。实现在 `src/apply/workday.py`。密码不得写入日志。

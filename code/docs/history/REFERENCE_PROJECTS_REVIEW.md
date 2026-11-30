@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # 参考项目评审：AIHawk / career-ops / ai-job-search 可借鉴点
 
 - 日期：2026-11-12（美东时间）

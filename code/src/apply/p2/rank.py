@@ -9,14 +9,9 @@ from __future__ import annotations
 import re
 from datetime import date, timedelta
 
-LOCATION_ORDER = [("Bay Area", r"san francisco|bay area|palo alto|mountain view|menlo park|sunnyvale|san jose|san mateo|redwood city|"
-                               r"foster city|cupertino|santa clara|oakland|berkeley|los altos|burlingame|south san francisco"),
-                  ("Chicago", r"chicago"), ("New York", r"new york|nyc|brooklyn|manhattan"), ("Pittsburgh", r"pittsburgh"),
-                  ("Los Angeles", r"los angeles|santa monica|irvine|culver city|pasadena|el segundo")]
-LOCATION_SCORE = {
-    "Bay Area": 1.0, "Chicago": 0.85, "New York": 0.70, "Pittsburgh": 0.55,
-    "Los Angeles": 0.40, "Remote": 0.25, "other": 0.10,
-}
+# City order, weights, caps, and rank weights come from me/filters.toml (apply.policy).
+LOCATION_ORDER: list[tuple[str, str]] = []
+LOCATION_SCORE: dict[str, float] = {}
 # auto-apply feasibility from batches 2-3 (1.0 = submits unattended; lower = known blockers)
 # Lever is omitted: those URLs are dropped at scrape and in P2 prefilter.
 FEASIBILITY = {"greenhouse": (1.0, "unattended submits worked (5/6 in batch 3 incl. Nex retry)"),
@@ -27,8 +22,9 @@ FEASIBILITY = {"greenhouse": (1.0, "unattended submits worked (5/6 in batch 3 in
 WEIGHTS = {"keyword": 0.50, "tfidf": 0.20, "grad_year": 0.10, "location": 0.10, "platform": 0.05, "freshness": 0.05}
 FRESHNESS_HORIZON_DAYS = 45
 UNKNOWN_FRESHNESS = 0.5
-COMPANY_CAPS = {"rivian": (5, 90)}  # company key -> (max applications, window days)
-DEFAULT_CAP_WINDOW_DAYS = 90  # default per-company cap (2) also uses this window
+COMPANY_CAPS: dict[str, tuple[int, int]] = {}
+BLACKLIST: list[str] = []
+DEFAULT_CAP_WINDOW_DAYS = 90
 _MONTHS = {name.lower(): i for i, name in enumerate(
     "January February March April May June July August September October November December".split(), 1)}
 _MONTHS.update({name[:3].lower(): i for name, i in list(_MONTHS.items())})
@@ -96,6 +92,9 @@ def final_score(keyword: float, tfidf: float, grad_year: float, location: float,
 def cap_limit(company: str, per_company: int = 2) -> tuple[int, int]:
     """Return (max applications, window days) for this company."""
     key = re.sub(r"[^a-z]", "", (company or "").lower())
+    for banned in BLACKLIST:
+        if banned and banned in key:
+            return 0, DEFAULT_CAP_WINDOW_DAYS
     for k, (n, days) in COMPANY_CAPS.items():
         if k in key:
             return n, days
@@ -165,3 +164,19 @@ def rank(cands: list[dict], top_n: int = 50, per_company: int = 2, today: date |
     for i, c in enumerate(out, 1):
         c["rank"] = i
     return out
+
+
+def _bind() -> None:
+    global LOCATION_ORDER, LOCATION_SCORE, WEIGHTS, FRESHNESS_HORIZON_DAYS
+    global COMPANY_CAPS, BLACKLIST, DEFAULT_CAP_WINDOW_DAYS
+    from .. import policy
+    LOCATION_ORDER = policy.location_order()
+    LOCATION_SCORE = policy.location_scores()
+    WEIGHTS = policy.rank_weights()
+    FRESHNESS_HORIZON_DAYS = policy.freshness_horizon_days()
+    COMPANY_CAPS = policy.company_caps()
+    BLACKLIST = policy.blacklist()
+    _n, DEFAULT_CAP_WINDOW_DAYS = policy.default_cap()
+
+
+_bind()

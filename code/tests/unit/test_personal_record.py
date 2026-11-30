@@ -1,4 +1,4 @@
-"""Trial 3 (2026-11-14): sensitive background questions = No, drug-test willingness = Yes (Ryan t138u); Hispanic = No."""
+"""Trial 3 (2026-11-14): sensitive background questions = No, drug-test willingness = Yes (the applicant t138u); Hispanic = No."""
 from apply import rules
 from apply.answer_planner import enforce, Context
 from apply.form_reader import Field
@@ -35,7 +35,7 @@ def test_drug_test_willingness_is_yes():
     assert _plan("Have you ever failed a drug test?").value == "No"
 
 
-def test_negated_wording_goes_to_ryan():
+def test_negated_wording_stays_pending():
     assert _plan("Are you free of any criminal convictions?").action == "pending"
 
 

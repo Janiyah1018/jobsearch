@@ -1,0 +1,130 @@
+# P2 / P4 selection policy for the fake test applicant.
+# Intake: G1–G10 and F2. See code/docs/CONFIG.md.
+placeholder = true
+
+[p2.title] # G2 G3 — shared by the scraper and the P2 prefilter
+include = '''software|engineer|developer|\bswe\b|machine learning|\bml\b|\bai\b|data|analytics|scien|backend|frontend|full.?stack|platform|infrastructure|research'''
+exclude = '''\b(phd|ph\.d|mba|hardware|mechanical|electrical|civil|chemical|manufacturing|sales|marketing|recruit|legal|finance intern|accounting|design intern|product design|product manag\w*|program manag\w*|project manag\w*|product owner)\b'''
+
+[p2.eligibility] # G5 — ineligible | flag | pending | ignore
+us_person = "ineligible"
+us_citizenship = "ineligible"
+security_clearance = "ineligible"
+green_card = "ineligible"
+graduate_only = "ineligible"
+f1_cpt_opt_excluded = "ineligible"
+no_sponsorship = "flag"
+export_hard = "ineligible"
+export_soft = "flag"
+non_us_location = "ineligible"
+closed = "ineligible"
+transcript_required = "pending"
+eeo_boilerplate_ignored = true
+
+[p2.grad] # G6
+accept_years = [2028, 2029]
+reject_years = [2026, 2027]
+base_score = 0.6
+boost_score = 1.0
+boost_years = [2029]
+boost_if_sophomore = true
+
+[p2.season] # G4
+target = "Summer 2027"
+# remote_or_cities | ineligible | flag | allow
+non_summer = "remote_or_cities"
+non_summer_cities = ["Springfield"]
+unspecified = "flag"
+
+[p2.location] # G7
+remote_counts_as_us = false
+remote_weight = 0.25
+other_weight = 0.10
+remote_policy = "accept_lower"
+unlisted_us = "low_weight"
+
+[[p2.location.cities]]
+name = "Bay Area"
+weight = 1.0
+pattern = '''san francisco|bay area|palo alto|mountain view|menlo park|sunnyvale|san jose|san mateo|redwood city|foster city|cupertino|santa clara|oakland|berkeley|los altos|burlingame|south san francisco|\bsf\b|silicon valley|san bruno|fremont|milpitas'''
+
+[[p2.location.cities]]
+name = "Chicago"
+weight = 0.85
+pattern = "chicago"
+
+[[p2.location.cities]]
+name = "New York"
+weight = 0.70
+pattern = '''new york|\bnyc\b|\bny\b|brooklyn|manhattan|jersey city'''
+
+[[p2.location.cities]]
+name = "Springfield"
+weight = 0.55
+pattern = "springfield"
+
+[[p2.location.cities]]
+name = "Los Angeles"
+weight = 0.40
+pattern = '''los angeles|\bla\b|santa monica|culver city|playa vista|pasadena|irvine|el segundo'''
+
+[p2.caps] # G8
+per_company = 2
+window_days = 90
+blacklist = []
+
+[[p2.caps.overrides]]
+company = "rivian"
+max = 5
+window_days = 90
+
+[p2.batch] # G9
+ranked_pool = 50
+p4_top = 40
+p4_n = 10
+max_age_days = 7
+jd_fetch_cap = 120
+p4_jd_fetch_cap = 450
+
+[p2.rank] # G10 weights; must sum to 1
+keyword = 0.50
+tfidf = 0.20
+grad_year = 0.10
+location = 0.10
+platform = 0.05
+freshness = 0.05
+freshness_horizon_days = 45
+
+[p2.fit] # G10
+use_builtin_tech_skills = true
+extra_skills = []
+
+[p2.directions] # G1 F2
+default = "SWE"
+default_reason = "default (generic engineering intern)"
+jd_min_hits = 3
+
+[[p2.directions.rules]]
+direction = "Data Engineer"
+title = '''\bdata (engineer\w*|platform|infrastructure|pipeline)|\bETL\b|analytics engineer'''
+reason = "title names data engineering"
+jd = true
+
+[[p2.directions.rules]]
+direction = "General Data"
+title = '''\bdata (scien\w+|analy\w+)|\banalytics\b|business intelligence|\bBI\b|quantitative analyst|statistic\w*'''
+title_unless = '''software|backend|back-end|frontend|front-end|full.?stack|developer|SWE\b|platform engineer|mobile|devops|infrastructure'''
+reason = "title names data science / analytics"
+jd = true
+
+[[p2.directions.rules]]
+direction = "AI"
+title = '''\b(machine learning|ML|AI|artificial intelligence|LLM|deep learning|applied scien\w+|computer vision|NLP|research (engineer|scientist)|generative|agents?)\b'''
+reason = "title names AI / ML"
+jd = true
+
+[[p2.directions.rules]]
+direction = "SWE"
+title = '''software|backend|back-end|frontend|front-end|full.?stack|developer|SWE\b|platform engineer|mobile|devops|infrastructure'''
+reason = "title names software engineering"
+jd = false

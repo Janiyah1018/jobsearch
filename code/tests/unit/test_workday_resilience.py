@@ -1,11 +1,15 @@
 """Item A2 (2026-11-14): Workday step-transition resilience on the local mock tenant, plus the gate's stale-fill rule."""
+import pytest
+
+pytestmark = pytest.mark.browser
+
 from apply import final_gate, rules
 from test_workday import _run
 
 
 def test_gate_ignores_stale_late_advance_fills():
     filled = [
-        {"step": "My Information", "label": "First Name", "key": "wd3", "attempt": 1, "ok": True, "actual": "LinFeng"},
+        {"step": "My Information", "label": "First Name", "key": "wd3", "attempt": 1, "ok": True, "actual": "Avery"},
         {"step": "My Information", "label": "First Name", "key": "wd3", "attempt": 3, "ok": False, "stale": True, "actual": "LinF",
          "note": "error: Locator.click: Timeout 5000ms exceeded."},
     ]
@@ -38,7 +42,7 @@ def test_job_page_still_loading_waits_for_apply(tmp_path):
 
 
 def test_slow_prompt_search_results_are_awaited(tmp_path):
-    """Panera/Highmark/CMU 2026-11-14: search results came >1.2 s after Enter, so 'Statistics' looked missing and the
+    """Panera/Highmark/the school 2026-11-14: search results came >1.2 s after Enter, so 'Statistics' looked missing and the
     major fell back to Mathematics. With a virtualized open list and 2.5 s search latency the chain must reach Statistics."""
     res, st, *_ = _run(tmp_path, "&noml=1&slowsearch=1")
     assert st["edu"][0]["field"] == "Statistics", st["edu"]

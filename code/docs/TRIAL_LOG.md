@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # 试跑记录
 
 时间一律为 America/New_York。追踪表状态列写 `Applied` 表示已提交。只根据当时的 `result.json`、确认截图/邮件、`TEST_SUMMARY_2026-11-10.md`、`ACCEPTANCE_BATCH2-3.md` 和电脑上正在用的 `tech投递2027.xlsx` 记录，不编造未找到的细节。
@@ -93,7 +94,7 @@ P2 先修资格规则（`f9b3d2c` 及后续）：只招在读硕博、加拿大�
 | 5 | Entegris | Data Engineering Intern - Summer 2027 | Workday | 17:17 | 自主。 |
 | 6 | Hewlett Packard Enterprise | Strategic Sourcing AI & Automation Intern | Workday | — | 接入后待 Ryan：sponsorship 文本框 + 31 国名单（含中国）误答 NO（`f0dffd0`、`b04c075`）；dry 诊断重跑后只剩必填 Hispanic or Latino（无不愿透露）。未提交。 |
 | 7 | T-Mobile | Summer 2027 T-Ads Software Engineering Internship | Workday | 18:00 | 接入：40 小时可用性题被填 May 2028（`b747814`），重跑提交。 |
-| 8 | Carnegie Mellon University | Cyber AI Engineering Intern (Spring 2027) | Workday | 17:31 | 自主。春季岗；安全许可题答 No（属实）。 |
+| 8 | Example University | Cyber AI Engineering Intern (Spring 2027) | Workday | 17:31 | 自主。春季岗；安全许可题答 No（属实）。 |
 | 9 | Atrium Hospitality | AI & Automation Intern | Workday | 17:33 | 接入：页面未确认（UNCONFIRMED，未重试），Gmail 收到收件确认 17:33（人工核实）；`b04c075` 以后自动查邮件。 |
 | 10 | Vizient | 2027 Summer Internship - Contract Operations – Analytics | Workday | 17:36 | 自主。 |
 | 11 | Arch Capital | Data Analytics Intern | Workday | — | 待 Ryan：Are you Hispanic or Latino?（无不愿透露）。 |

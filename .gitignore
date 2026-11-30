@@ -1,5 +1,11 @@
-# Layout: tracking/ applications/ resumes/ profile/ rules/ archive/ code/ at the top, program data in .data/.
-# ---- data: stays on Ryan's Mac, never pushed ----
+# Applicant data belongs in $JOBAPPLY_HOME, outside this checkout when possible.
+# These root paths are ignored so a data root pointed at the repo is not committed.
+# ---- data: never pushed ----
+/me/
+/inbox_from_bot/
+/cover_letters/
+/logs/
+/venvs/
 /tracking/
 /applications/
 /resumes/

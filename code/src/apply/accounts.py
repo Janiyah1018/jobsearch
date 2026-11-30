@@ -1,12 +1,10 @@
-"""Employer / ATS account records (tracking/公司账号.xlsx) and sign-up passwords.
+"""Employer / ATS account records (tracking/accounts.xlsx) and sign-up passwords.
 
-Ryan's rule (2026-11-09): every employer/ATS sign-up uses the Andrew email and his shared password from the
-environment (WORKDAY_PASSWORD). If a site rejects it for complexity, use the site's suggested strong password,
-else generate one that meets the site's stated rules. The password actually used is written to 公司账号.xlsx
-right after the account is created, by editing the live workbook in place on Ryan's PC
-(apply.excel_paths.LIVE_ACCOUNTS). Do not copy the file to the box, edit it, and copy it back;
-do not write a .bak, .backup-*.xlsx, or tracking\backups copy. After the write, the new row
-is read back and checked. Passwords are never logged or printed: this module only ever reports
+Every employer/ATS sign-up uses the apply email from ``me/profile.md`` and the shared password from
+the environment (WORKDAY_PASSWORD) or the secrets file. If a site rejects it for complexity, use the
+site's suggested strong password, else generate one that meets the site's stated rules. The password
+actually used is written to the accounts workbook. Do not write a .bak copy. After the write, the new
+row is read back and checked. Passwords are never logged or printed: this module only ever reports
 lengths / booleans about them.
 """
 from __future__ import annotations
@@ -21,8 +19,18 @@ from pathlib import Path
 from typing import Optional
 from xml.sax.saxutils import escape
 
-APPLICATION_EMAIL = "ryanzhou@andrew.cmu.edu"
 PASSWORD_ENV = "WORKDAY_PASSWORD"
+APPLICATION_EMAIL = ""
+
+
+def application_email() -> str:
+    from .applicant import load
+    return load().apply_email
+
+
+def _bind() -> None:
+    global APPLICATION_EMAIL
+    APPLICATION_EMAIL = application_email()
 SPECIALS = "!@#$%^&*"
 
 
@@ -36,9 +44,9 @@ class Credentials:
         return f"Credentials(email={self.email!r}, source={self.source!r}, password=<hidden len={len(self.password)}>)"
 
 
-def shared_credentials(email: str = APPLICATION_EMAIL) -> Optional[Credentials]:
+def shared_credentials(email: str | None = None) -> Optional[Credentials]:
     pw = os.environ.get(PASSWORD_ENV) or ""
-    return Credentials(email, pw, "shared") if pw else None
+    return Credentials(email or application_email(), pw, "shared") if pw else None
 
 
 def parse_password_rules(text: str) -> dict:
@@ -183,3 +191,6 @@ def account_rows(xlsx: Path) -> list[tuple[str, str]]:
         cells = dict(re.findall(r'<c r="([DE])\d+"([^>]*>.*?</c>|[^>]*/>)', row, re.S))
         out.append((val(cells.get("D", "")), val(cells.get("E", ""))))
     return out
+
+
+_bind()

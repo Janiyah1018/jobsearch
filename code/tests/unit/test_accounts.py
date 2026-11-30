@@ -26,7 +26,7 @@ def test_append_account_updates_live_file_with_no_backup(tmp_path):
     xlsx = tmp_path / "公司账号.xlsx"
     _xlsx(xlsx)
     before = set(tmp_path.iterdir())
-    row = accounts.append_account(xlsx, "L.L.Bean", "ryanzhou@andrew.cmu.edu", "secret-test-pw")
+    row = accounts.append_account(xlsx, "L.L.Bean", "avery.example@example.edu", "secret-test-pw")
     assert row == 7
     after = set(tmp_path.iterdir())
     created = {p.name for p in after - before}
@@ -34,9 +34,9 @@ def test_append_account_updates_live_file_with_no_backup(tmp_path):
     assert not list(tmp_path.glob("*.backup-*"))
     assert not list(tmp_path.glob("*.bak*"))
     assert not list(tmp_path.glob("*.tmp.xlsx"))
-    assert accounts.account_rows(xlsx)[-1] == ("L.L.Bean", "ryanzhou@andrew.cmu.edu")
+    assert accounts.account_rows(xlsx)[-1] == ("L.L.Bean", "avery.example@example.edu")
     company, email, password_ok = accounts._read_back_account_row(xlsx, 7, "secret-test-pw")
-    assert (company, email, password_ok) == ("L.L.Bean", "ryanzhou@andrew.cmu.edu", True)
+    assert (company, email, password_ok) == ("L.L.Bean", "avery.example@example.edu", True)
     # wrong password fails the match flag without exposing the stored value
     _, _, wrong = accounts._read_back_account_row(xlsx, 7, "other")
     assert wrong is False
@@ -60,7 +60,7 @@ def test_append_account_has_no_backup_parameter():
 def test_append_account_does_not_create_backups_folder(tmp_path):
     xlsx = tmp_path / "公司账号.xlsx"
     _xlsx(xlsx)
-    accounts.append_account(xlsx, "KLA", "ryanzhou@andrew.cmu.edu", "secret-test-pw")
+    accounts.append_account(xlsx, "KLA", "avery.example@example.edu", "secret-test-pw")
     assert not (tmp_path / "backups").exists()
     assert not list(tmp_path.rglob("*.backup-*"))
     assert not list(tmp_path.rglob("*.bak*"))

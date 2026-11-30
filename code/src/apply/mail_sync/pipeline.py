@@ -14,7 +14,7 @@ from apply import config
 
 from apply.answer_planner import OpenAIJSONClient
 from apply.mail_sync import accounts, classify, gmail, match, propose, snapshot, state
-from apply.mail_sync.accounts import ANDREW
+from apply.mail_sync.accounts import primary
 
 ET = ZoneInfo("America/New_York")
 DEFAULT_SINCE = date(2026, 10, 27)
@@ -141,7 +141,7 @@ def expected_pilot_category(rec: dict) -> Optional[str]:
 
 
 def run_sync(
-    account: str = ANDREW,
+    account: str = "",
     since: date = DEFAULT_SINCE,
     tracker_path: Optional[Path] = None,
     state_path: Path = DEFAULT_STATE,
@@ -159,6 +159,8 @@ def run_sync(
 ) -> dict:
     """rows_override: matcher rows (match.hydrate_rows output), e.g. the tracker mirror + pending outbox; when given,
     tracker_path is ignored and nothing is refreshed from Excel (the overlay already reflects queued changes)."""
+    if not account:
+        account = primary()
     started = time.time()
     st = state.load(state_path)
     rows = []
@@ -365,7 +367,7 @@ def run_sync(
 
 def main(argv: Optional[list[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Sync application status from Gmail into the tracker (read-only on mail).")
-    p.add_argument("--account", default=ANDREW)
+    p.add_argument("--account", default="")
     p.add_argument("--since", default=DEFAULT_SINCE.isoformat())
     p.add_argument("--tracker", default=str(config.path("tracker_snapshot")))
     p.add_argument("--refresh-from-excel", default="", help="Refresh the JSON snapshot from this xlsx first (default: live PC path if present).")

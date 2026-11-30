@@ -66,13 +66,13 @@ def _is_pending(res, label_part):
 def test_greenhouse_single_page(server, browser):
     page, res = _run(browser, f"{server}/greenhouse.html", "SWE", name="greenhouse")
     assert res.final_page_reached, res.errors
-    assert res.status == rules.PENDING and res.ryan_status == "待决定"
+    assert res.status == rules.PENDING and res.applicant_status == "待决定"
     assert _is_pending(res, "use AI tools")
     assert page.evaluate("window.__submitted") is False
     assert page.evaluate("document.querySelector('input[name=ai_use]:checked')") is None
     assert page.evaluate("document.getElementById('resume').files.length") == 1
-    assert _filled(res, "First Name") == "LinFeng"
-    assert _filled(res, "School") == "Carnegie Mellon University"
+    assert _filled(res, "First Name") == "Avery"
+    assert _filled(res, "School") == "Example University"
     assert _filled(res, "driver") == "No"
     assert _filled(res, "hear about") == "Job board"
     page.close()
@@ -103,7 +103,7 @@ def test_smartrecruiters_multistep_recovers_blocked_page(server, browser):
     step2 = res.pages[1]
     assert step2["attempts"] >= 2 and step2["advanced"]
     assert _filled(res, "salary expectations") == "43680"   # 21/h x 2080, annual field
-    assert "Pittsburgh, PA" in (_filled(res, "City") or "")
+    assert "Springfield, PA" in (_filled(res, "City") or "")
     page.close()
 
 
@@ -112,7 +112,7 @@ def test_submit_path_detects_confirmation(server, browser):
     page, res = _run(browser, f"{server}/lever.html", "DATA", submit=True, name="lever-submit")
     if res.pending_items:
         pytest.skip(f"pending items prevent submit: {res.pending_items}")
-    assert res.status == rules.SUBMITTED and res.ryan_status == "已提交"
+    assert res.status == rules.SUBMITTED and res.applicant_status == "已提交"
     assert res.submitted and Path(res.screenshot).exists()
     page.close()
 

@@ -1,6 +1,6 @@
 """Ask the LLM what to put in each field; then enforce hard rules in code.
 
-Backend (Ryan, 2026-11-12): DeepSeek `deepseek-flash` through its OpenAI-compatible API (base_url https://api.deepseek.com,
+Backend: DeepSeek `deepseek-flash` through its OpenAI-compatible API (base_url https://api.deepseek.com,
 key in env DEEPSEEK_API_KEY). Set APPLY_LLM_BACKEND=openai to use the old OpenAI path (OPENAI_API_KEY / OPENAI_MODEL)."""
 from __future__ import annotations
 
@@ -22,64 +22,17 @@ log = logging.getLogger(__name__)
 DEFAULT_KEY_FILE = str(config.secret_file("openai_key_file", "openai-key.txt"))
 ACTIONS = {"fill", "select", "check", "uncheck", "upload_resume", "pending", "skip"}
 
-SYSTEM_PROMPT = """You fill out job application forms for one applicant: legal name LinFeng Zhou, preferred first name Ryan.
-You get: the applicant's fact base (ALL_INFO), standing answer rules (FORM_ANSWERS, Chinese), resume text,
-job context, and the list of form fields currently visible on one page. Decide one action per field.
+def system_prompt() -> str:
+    """Persona prompt generated from me/profile.md and me/form_answers.md."""
+    from .applicant import load
+    return load().system_prompt()
 
-Hard rules:
-1. Never invent facts. Use only ALL_INFO, FORM_ANSWERS and the resume. ALL_INFO wins on conflicts; FORM_ANSWERS wins over both for the topics it covers.
-   If a REQUIRED field needs a fact you do not have, return "pending" with a short reason. If an OPTIONAL field needs an unknown fact, return "skip".
-2. Questions asking whether AI / ChatGPT / an automated tool was used to fill, write or prepare this application are ALWAYS "pending". Never answer them.
-   AI meeting-notetaker / interview-recording / meeting-transcription consent is also ALWAYS "pending".
-   Exception: if the employer asks whether you want to opt out of (or consent to) their use of AI to match / screen your candidacy, do NOT opt out — choose the option that allows AI matching.
-   "Are you eligible for a 24-month OPT extension based upon a US degree in STEM?" (and close variants) = Yes.
-   WOTC / Work Opportunity Tax Credit / tax-credit eligibility questions (SNAP/food stamps, TANF/welfare, veteran, disability, felony, unemployed / unemployment benefits, and close variants) = No.
-   On a WOTC/tax-credit questionnaire, SSN and date of birth are ALWAYS "pending". Never fill them. If any other required WOTC question is not one of those Yes/No eligibility items, "pending".
-3. SSN / Social Security Number fields are ALWAYS "pending".
-4. Salary: use the SALARY value given in the job context, converted to the field's unit (annual = hourly x 2080, monthly = hourly x 173.3). Numbers only for numeric inputs.
-5. For select / radio / button_group / checkbox_group, the value MUST be copied exactly from the field's options. For checkbox_group the value is a JSON list of option labels.
-   A combobox is usually searchable and its listed options may be only the first part of a long list (schools, cities, degrees):
-   if the right answer is listed copy it exactly; otherwise still return action "select" with the true value as the text to type
-   (e.g. "Carnegie Mellon University"). Only use "pending" if no truthful option could exist.
-   If the exact fact is not among the listed options, follow FORM_ANSWERS if it covers the topic (e.g. major/discipline);
-   otherwise, if no listed option is TRUE for the applicant, return "pending" (required) or "skip" (optional). Never fall back to a
-   merely "closest", first, or only option, and never pick an unrelated broad option like "Science".
-6. File fields for resume/CV: "upload_resume". Cover letter file fields: "skip" unless required, then "pending".
-7. Fields that already hold the correct value: "skip". Do not re-type them.
-8. Respect format hints (placeholder, pattern, maxlength, date formats like MM/YYYY). Phone: +1 412-680-9048 unless a format is implied.
-9. Voluntary self-identification (gender, race, veteran, disability, pronouns, sexual orientation): use FORM_ANSWERS / ALL_INFO if they state an answer; otherwise choose the "decline / prefer not to say" option if one exists; otherwise "pending" if required, "skip" if optional.
-10. Consent / acknowledgement / privacy-policy checkboxes required to apply: "check".
-11. Free-text questions (e.g. "Why are you interested"): write 2-4 concise, truthful sentences grounded in the resume and the job context. No fabricated claims.
-12. If the page FAILED TO ADVANCE on a previous attempt: the usual cause is a missed required field or an invalid value. Read every field's "errors" and the page errors,
-    look for required fields that are still empty (including ones that just appeared), and fix them. Do not repeat a value that produced an error; fix its format instead.
-13. Current company / current employer: NEVER use "Lucina", "Lucina - Personal AI Agent", or any personal project. Lucina is a personal project, not employment.
-    For Current company / current employer use exactly: Augmented Design Capability Studio (the CMU HCII lab; current job title: Research Assistant).
-    PwC and SDIC are PAST internships, never the current employer. For other employer/company/experience fields use ONLY these three:
-    PricewaterhouseCoopers (PwC); SDIC Securities; Carnegie Mellon University Human-Computer Interaction Institute — Augmented Design Capability Studio
-    (or the short forms PwC / SDIC Securities / CMU HCII when the field is short).
-14. location_autocomplete fields (and any Current location / city typeahead): return the city to search (e.g. "Pittsburgh" or "Pittsburgh, PA, USA").
-    The filler will pick a matching suggestion from the dropdown; do not leave these as free text that was never selected.
-15. Repeatable sections: a field with "entry": {"section": "experience", "index": i} belongs to work-experience entry i (0-based).
-    Fill entry i ONLY from EXPERIENCE_ENTRIES[i] (company, title, location, start/end dates in the field's format, and its "current" flag:
-    current=true -> check "I currently work here" and leave the end date empty; current=false -> uncheck it and fill the end date),
-    with a 1-2 sentence description grounded in the resume for that role. Never use Lucina or any personal project as an entry.
-    If i is beyond EXPERIENCE_ENTRIES, "skip". "education" entries come from ALL_INFO (Carnegie Mellon University); extra education entries: "skip".
 
-16. GitHub profile / GitHub URL fields: https://github.com/RyanZhou123232 . Transcript upload fields: never upload anything;
-    if required return "pending" with reason "transcript required", otherwise "skip".
-17. Multi-select fields ("multiple": true) take a JSON list of exact option labels. Location-preference multi-selects: all locations.
-    Single-choice location preference: the job's posted location, else Bay Area > Chicago > New York > Pittsburgh > Los Angeles.
-18. SMS / WhatsApp / text-message consent: Yes. "Consider me for other roles": Yes.
-    Graduation date / expected graduation / class year must match GRADUATION in the job context (May 2028 by default; June 2029 when the 2029 SWE resume is uploaded). Class standing derived from that year: Junior for 2028, Sophomore for 2029. Full-time start tied to graduation uses the same month/year. A graduation-year dropdown without that year: "pending".
-    Earliest start date for a summer internship: the Summer 2027 availability start in ALL_INFO (May 1, 2027), not the remote date, and not a full-time-after-graduation date.
+def __getattr__(name):
+    if name == "SYSTEM_PROMPT":
+        return system_prompt()
+    raise AttributeError
 
-19. Names: legal first name LinFeng, last name Zhou, preferred first name Ryan. Legal / generic name fields: LinFeng / Zhou /
-    "LinFeng Zhou"; preferred-name fields (including a First Name under a "Preferred Name" group): Ryan. Never write
-    "LinFeng (Ryan) Zhou" in any name field. "I have a preferred name": check it.
-20. Numbered location preferences (Preferred Location 1/2/3, first/second/third choice): different locations, never the same city twice.
-
-Return ONLY JSON: {"actions":[{"key":"<field key>","action":"fill|select|check|uncheck|upload_resume|pending|skip","value":<string or list or null>,"reason":"<short>"}]}
-Include every field key exactly once."""
 
 
 def _read_key() -> str:
@@ -260,7 +213,7 @@ def build_messages(ctx: Context, snap: Snapshot, attempt: int, history: list[str
     if attempt > 0:
         page["notice"] = ("THIS PAGE FAILED TO ADVANCE after the previous attempt. Usually a required field was missed "
                           "or a value is invalid. Check errors and empty required fields.")
-    return [{"role": "system", "content": SYSTEM_PROMPT},
+    return [{"role": "system", "content": system_prompt()},
             {"role": "user", "content": static},
             {"role": "user", "content": json.dumps(page, ensure_ascii=False)}]
 
@@ -329,27 +282,26 @@ def enforce(fields: list[Field], raw_actions: list[dict], ctx: Context) -> list[
                 repl = rules.sanitize_employer_value(str(pa.value or ""), current=True)
                 if repl:
                     pa = PlannedAction(f.key, "fill", repl,
-                                       "Ryan 2026-11-14: current company = Augmented Design Capability Studio (lab), not PwC/SDIC/Lucina",
+                                       f"current company = {rules.CURRENT_COMPANY}",
                                        enforced="current_company")
             elif pa.action in ("skip", "pending") and (f.required or not f.value):
-                # Required, or empty optional that we still want to avoid Lucina later — fill standing value when required
                 if f.required:
                     pa = PlannedAction(f.key, "fill", rules.current_company_value(),
-                                       "Ryan 2026-11-14: current company = Augmented Design Capability Studio", enforced="current_company")
+                                       f"current company = {rules.CURRENT_COMPANY}", enforced="current_company")
         elif rules.is_current_title_question(f.label) and f.type in ("text", "textarea") \
                 and (pa.action in ("fill", "select") or f.required):
             pa = PlannedAction(f.key, "fill", rules.current_title_value(),
-                               "Ryan 2026-11-14: current title = Research Assistant (CMU HCII lab)", enforced="current_title")
+                               f"current title = {rules.current_title_value()}", enforced="current_title")
         elif rules.is_employer_question(f.label) and pa.action in ("fill", "select")                 and rules.is_forbidden_employer(str(pa.value or "")):
             pa = PlannedAction(f.key, "fill", rules.current_company_value(),
-                               "replaced Lucina/personal project with the current lab", enforced="employer")
+                               "replaced a forbidden personal-project name with the current employer", enforced="employer")
         if f.type == "location_autocomplete" and pa.action in ("fill", "select") and pa.value:
             # keep value; filler selects from suggestions. Normalize bare skips on required location.
             pass
         if not f.forced_pending:
             pa = _standing_answers(f, pa, ctx)
         if f.type == "file" and rules.is_transcript_question(f.label) and not rules.is_resume_label(f.label):
-            # FORM_ANSWERS: never upload a transcript; required -> Ryan uploads it himself (pending)
+            # Never upload a transcript; required -> pending for the applicant.
             pa = (PlannedAction(f.key, "pending", None, rules.TRANSCRIPT_PENDING, enforced="transcript") if f.required
                   else PlannedAction(f.key, "skip", None, "optional transcript upload left empty", enforced="transcript"))
         elif rules.is_github_question(f.label + " " + f.placeholder) and f.type in ("text", "textarea") \
@@ -368,38 +320,49 @@ def _is_multi(f: Field) -> bool:
 
 
 def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedAction:
-    """FORM_ANSWERS rules that must not depend on the model (Ryan, 2026-11-09)."""
+    """Standing answers that must not depend on the model. Values come from me/form_answers.md."""
     label = f.label or ""
     multi = _is_multi(f)
-    # names (Ryan 2026-11-14): legal LinFeng Zhou, preferred first name Ryan; never "LinFeng (Ryan) Zhou" in a name field
     if f.entry_kind is None and f.type in ("text", "textarea"):
         kind = rules.name_field_kind(label, " ".join(x for x in (f.name, f.extra.get("group", ""), f.section) if x))
         if kind:
             want = rules.name_value(kind)
-            why = f"Ryan 2026-11-14: {kind.replace('_', ' ')} name = {want} (legal LinFeng Zhou, preferred Ryan)"
+            why = f"{kind.replace('_', ' ')} name = {want} (legal {rules.LEGAL_FULL_NAME}, preferred {rules.PREFERRED_FIRST_NAME})"
             if f.value and f.value.strip() == want:
                 return PlannedAction(f.key, "skip", None, why + " (already shown)", enforced="name")
             if pa.action in ("fill", "select", "pending") or f.required or f.value:
                 return PlannedAction(f.key, "fill", want, why, enforced="name")
     if f.entry_kind is None and rules.is_preferred_name_toggle(label):
-        why = "Ryan 2026-11-14: he has a preferred name (Ryan)"
-        if f.type == "checkbox":
+        why = f"preferred-name checkbox = {rules.USE_PREFERRED_NAME}"
+        if not rules.USE_PREFERRED_NAME:
+            if f.type == "checkbox":
+                return PlannedAction(f.key, "uncheck", None, why, enforced="name")
+            if f.type in ("radio", "select", "button_group") and f.options:
+                opt = rules.negative_option(f.options)
+                if opt:
+                    return PlannedAction(f.key, "select", opt, why, enforced="name")
+        elif f.type == "checkbox":
             return PlannedAction(f.key, "check", None, why, enforced="name")
         if f.type in ("radio", "select", "button_group") and f.options:
             opt = rules.affirmative_option(f.options) or rules.positive_option(f.options)
             if opt:
                 return PlannedAction(f.key, "select", opt, why, enforced="name")
-    # export control: citizenship countries = China since birth; embargoed-country questions = No
+    # export control: citizenship from the profile; embargoed-country questions = No unless the list names the applicant
     if f.entry_kind is None and rules.is_adult_question(label) and f.type in ("radio", "select", "button_group", "combobox", "checkbox"):
-        why = "FORM_ANSWERS: 18 or older = Yes (born 2006)"
+        decision = rules._yn(rules.ADULT_ANSWER)
+        why = f"form answer: 18 or older = {decision}"
+        if decision == "pending":
+            return PlannedAction(f.key, "pending" if f.required else "skip", None, why, enforced="adult")
+        yes = decision != "No"
         if f.type == "checkbox":
-            return PlannedAction(f.key, "check", None, why, enforced="adult")
-        opt = rules.positive_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
+            return PlannedAction(f.key, "check" if yes else "uncheck", None, why, enforced="adult")
+        opt = (rules.positive_option(f.options) if yes else rules.negative_option(f.options)) if f.options else (
+            ("Yes" if yes else "No") if f.type == "combobox" else None)
         if opt:
             return PlannedAction(f.key, "select", opt, why, enforced="adult")
     if f.entry_kind is None and rules.is_standalone_hispanic_question(label, f.options) and f.type in (
             "radio", "select", "button_group", "combobox"):
-        why = "FORM_ANSWERS: not Hispanic or Latino (Ryan 2026-11-14) -> No, never decline"
+        why = f"form answer: Hispanic or Latino = {rules.HISPANIC_ANSWER}"
         opt = rules.hispanic_no_option(f.options) if f.options else "No"
         if opt:
             return PlannedAction(f.key, "select", opt, why, enforced="hispanic")
@@ -421,12 +384,12 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
         elif f.type == "checkbox" and ans == "Yes" and rules.is_drug_test_willingness_question(label):
             return PlannedAction(f.key, "check", None, why, enforced="personal_record")
     if f.entry_kind is None and rules.is_listed_own_country_question(label):
-        why = "FORM_ANSWERS export control: China citizen since birth -> a country list that names China/Guinea-Bissau = Yes"
+        why = "form answer: export question lists one of the applicant's countries = Yes"
         if f.type in ("radio", "select", "button_group", "combobox"):
             opt = rules.positive_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
             if opt:
                 return PlannedAction(f.key, "select", opt, why, enforced="export_own_country")
-            return PlannedAction(f.key, "pending", None, "country-list export question names China but no Yes option",
+            return PlannedAction(f.key, "pending", None, "country-list export question names the applicant but has no Yes option",
                                  enforced="export_own_country")
         if f.type in ("text", "textarea"):
             return PlannedAction(f.key, "fill", "Yes. " + rules.EXPORT_CITIZENSHIP_ANSWER, why, enforced="export_own_country")
@@ -443,7 +406,7 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
         elif f.type == "checkbox":
             return PlannedAction(f.key, "uncheck", None, why, enforced="export_embargo")
     elif f.entry_kind is None and rules.is_export_citizenship_question(label):
-        why = "FORM_ANSWERS: export control = China citizen since birth (2006); Guinea-Bissau permanent resident since 2018"
+        why = f"form answer: export control = {rules.EXPORT_CITIZENSHIP_ANSWER}"
         if f.type in ("text", "textarea"):
             return PlannedAction(f.key, "fill", rules.EXPORT_CITIZENSHIP_ANSWER, why, enforced="export_citizenship")
         if f.type in ("select", "combobox", "multiselect", "checkbox_group", "radio"):
@@ -482,11 +445,16 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
                 r"\b(consent|agree|authorize|opt[\s-]?in)\b", label, re.I) else "Yes"
         if opt:
             return PlannedAction(f.key, "select", [opt] if multi else opt, why, enforced="ai_matching")
-    # US work authorization = Yes (Ryan 2026-11-15, incl. 'unrestricted ... any employer ... unlimited duration')
     if f.entry_kind is None and rules.is_work_authorization_question(label) \
             and f.type in ("radio", "select", "button_group", "combobox"):
-        why = "FORM_ANSWERS: US work authorization questions = Yes (sponsorship stays truthful)"
-        opt = rules.work_authorized_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
+        decision = rules.work_auth_decision(label)
+        why = f"form answer: US work authorization = {decision}"
+        if decision == "pending":
+            return PlannedAction(f.key, "pending", None, why, enforced="work_auth")
+        if decision == "No":
+            opt = rules.negative_option(f.options) if f.options else ("No" if f.type == "combobox" else None)
+        else:
+            opt = rules.work_authorized_option(f.options) if f.options else ("Yes" if f.type == "combobox" else None)
         if opt:
             return PlannedAction(f.key, "select", [opt] if multi else opt, why, enforced="work_auth")
     # 24-month STEM OPT extension eligibility = Yes
@@ -521,7 +489,7 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
                 return PlannedAction(f.key, "select", opt, why, enforced="covenant")
         elif f.type in ("text", "textarea") and pa.action in ("fill", "pending", "skip") and f.required:
             return PlannedAction(f.key, "fill", "No", why, enforced="covenant")
-    # postgraduate enrollment after this internship (Ryan 2026-11-14): No
+    # postgraduate enrollment after this internship (form_answers)
     if f.entry_kind is None and rules.is_postgraduate_intent_question(label):
         why = "FORM_ANSWERS: postgraduate enrollment after this internship = No"
         if f.type in ("radio", "select", "button_group", "combobox"):
@@ -530,19 +498,23 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
                 return PlannedAction(f.key, "select", opt, why, enforced="postgrad_intent")
         elif f.type in ("text", "textarea") and f.required:
             return PlannedAction(f.key, "fill", "No", why, enforced="postgrad_intent")
-    # commute / live near / local for the summer / relocate / on-site: Yes for any city
     if f.entry_kind is None and rules.is_commute_question(label):
-        why = "AGENTS.md (2026-11-12): commute / local / relocate / on-site = Yes for any work city"
+        decision = rules.commute_decision(label)
+        why = f"form answer: commute / local / relocate = {decision}"
+        if decision == "pending":
+            return PlannedAction(f.key, "pending" if f.required else "skip", None, why, enforced="commute")
+        yes = decision != "No"
         if f.type == "checkbox":
-            return PlannedAction(f.key, "check", None, why, enforced="commute")
+            return PlannedAction(f.key, "check" if yes else "uncheck", None, why, enforced="commute")
         if f.type in ("radio", "select", "button_group", "combobox"):
-            opt = (rules.affirmative_option(f.options) or rules.positive_option(f.options)) if f.options \
-                else ("Yes" if f.type == "combobox" else None)
+            opt = ((rules.affirmative_option(f.options) or rules.positive_option(f.options)) if yes
+                   else rules.negative_option(f.options)) if f.options else (
+                ("Yes" if yes else "No") if f.type == "combobox" else None)
             if opt:
                 return PlannedAction(f.key, "select", opt, why, enforced="commute")
         elif f.type == "text" and f.required and pa.action in ("pending", "skip") \
-                and re.match(r"\s*(are|do|can|will|would|is|if)\b", label, re.I):  # yes/no wording only, never "which city"
-            return PlannedAction(f.key, "fill", "Yes", why, enforced="commute")
+                and re.match(r"\s*(are|do|can|will|would|is|if)\b", label, re.I):
+            return PlannedAction(f.key, "fill", "Yes" if yes else "No", why, enforced="commute")
     # SMS / WhatsApp / text consent, and "consider me for other roles": Yes
     if f.entry_kind is None and (rules.is_text_consent_question(label) or rules.is_other_roles_question(label)):
         why = "FORM_ANSWERS: text/SMS/WhatsApp consent = Yes" if rules.is_text_consent_question(label) \
@@ -592,7 +564,7 @@ def _standing_answers(f: Field, pa: PlannedAction, ctx: Context) -> PlannedActio
             best = rules.rank_location_option(f.options, ctx.job_context)
             if best:
                 return PlannedAction(f.key, "select", best,
-                                     "FORM_ANSWERS: posted location > Bay Area > Chicago > NY > Pittsburgh > LA",
+                                     "form answer: posted location, else the configured city ranking",
                                      enforced="location_rank")
     return pa
 

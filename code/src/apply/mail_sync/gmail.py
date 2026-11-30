@@ -9,7 +9,7 @@ from email.utils import parsedate_to_datetime
 from typing import Callable, Optional
 
 from apply.email_codes import _body_text, _get, access_token as _default_access_token
-from apply.mail_sync.accounts import ANDREW, token_path
+from apply.mail_sync.accounts import primary, token_path
 
 log = logging.getLogger(__name__)
 API = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
@@ -35,9 +35,10 @@ def _token_for(account: str) -> str:
         return json.loads(r.read())["access_token"]
 
 
-def access_token(account: str = ANDREW) -> str:
-    if account == ANDREW and token_path(account) == token_path(ANDREW):
-        # reuse email_codes default when the standard andrew token is in use
+def access_token(account: str | None = None) -> str:
+    account = account or primary()
+    if account == primary() and token_path(account) == token_path(primary()):
+        # reuse email_codes default when the primary mailbox token is the standard file
         try:
             from apply.email_codes import DEFAULT_TOKEN_FILE
             if str(token_path(account)) == DEFAULT_TOKEN_FILE or str(token_path(account)) == os_default():
@@ -53,7 +54,8 @@ def os_default() -> str:
     return os.environ.get("APPLY_GMAIL_TOKEN_FILE", DEFAULT_TOKEN_FILE)
 
 
-def profile(account: str = ANDREW, token: Optional[str] = None) -> dict:
+def profile(account: str | None = None, token: Optional[str] = None) -> dict:
+    account = account or primary()
     tok = token or access_token(account)
     import json, urllib.request
     req = urllib.request.Request(PROFILE, headers={"Authorization": f"Bearer {tok}"})

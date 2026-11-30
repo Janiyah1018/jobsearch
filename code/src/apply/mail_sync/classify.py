@@ -42,12 +42,22 @@ NEWSLETTER_HINT = re.compile(
     re.I,
 )
 
-# Campus orgs and list mail — not employers. From: tartanconnect@, Activities Board, etc.
-CAMPUS_BULK_FROM = re.compile(
-    r"tartanconnect@|@lists\.|activities\s*board|"
-    r"\b(campus[- ]?(events|activities|life)|student\s+(activities|government|affairs))\b",
-    re.I,
+# Campus orgs and list mail are not employers. Extra From: patterns come from me/mail.toml.
+_CAMPUS_GENERIC = (
+    r"@lists\.|activities\s*board|"
+    r"\b(campus[- ]?(events|activities|life)|student\s+(activities|government|affairs))\b"
 )
+
+
+def campus_bulk_from() -> re.Pattern:
+    extra = []
+    try:
+        from apply.applicant import load
+        extra = [str(x) for x in (load().mail.get("campus_noise") or []) if str(x).strip()]
+    except Exception:
+        extra = []
+    parts = [_CAMPUS_GENERIC, *extra]
+    return re.compile("|".join(parts), re.I)
 ATS_OR_RECRUITING_FROM = re.compile(
     r"@(?:[a-z0-9-]+\.)?(?:greenhouse|ashbyhq|myworkdayjobs|workday|lever\.co|icims|"
     r"smartrecruiters|successfactors|taleo|jobvite|bamboohr|workable)\b|"
@@ -132,7 +142,7 @@ def has_hiring_words(rec: dict) -> bool:
 
 def is_campus_or_bulk_sender(rec: dict) -> bool:
     frm = rec.get("from") or ""
-    if CAMPUS_BULK_FROM.search(frm):
+    if campus_bulk_from().search(frm):
         return True
     # Many student-org blasts include List-Unsubscribe language and no ATS sender.
     text = _joined(rec)

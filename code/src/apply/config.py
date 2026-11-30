@@ -1,19 +1,21 @@
-"""One place that knows where everything is (code root, project root, data dirs, secrets, LLM, browser).
+"""One place that knows where everything is (code root, data root, secrets, LLM, browser).
 
 Resolution order for every key (first hit wins):
   1. environment variable (legacy APPLY_* names keep working, see ENV_ALIASES; any key also as APPLY_<SECTION>_<KEY>)
   2. config/local.toml          (untracked, machine-specific; or the file named by $APPLY_CONFIG)
   3. config/settings.toml       (tracked defaults, relative paths only)
 
-Layout (2026-11-28): the project root (git root) holds Ryan's folders tracking/ applications/ resumes/ profile/
-rules/ archive/, the code lives in code/, and program data in the hidden .data/ (state, runs, secrets, scraper).
+Data root is ``$JOBAPPLY_HOME`` (default ``~/Documents/jobapply``): ``me/``, ``resumes/``, ``tracking/``,
+``applications/``, ``inbox_from_bot/``, ``logs/``, ``cover_letters/``, and program state in ``state/``.
+The git checkout (this ``code/`` tree) may live at ``$JOBAPPLY_HOME/jobsearch`` or anywhere else.
+``APPLY_DATA_ROOT`` and ``[paths].data_root`` in local.toml still override when ``JOBAPPLY_HOME`` is unset.
 
-Relative paths: keys in [paths] resolve against `paths.data_root` = the project root (default ".." from code/),
-except the code-side keys in CODE_KEYS (templates manifest, scraper) which resolve against code/. `~` expands.
-Secret file keys in [secrets] that are bare names resolve inside `secrets.dir`. Values of secrets are never read here.
+Relative paths in [paths] resolve against the data root, except CODE_KEYS (the scraper code), which resolve
+against ``code/``. ``~`` expands. Secret file names resolve inside the secrets dir
+(``$JOBAPPLY_SECRETS`` or ``[secrets].dir``, default ``~/.jobapply-secrets``). Secret values are never read here.
 
     from apply import config
-    config.path("tracker")            # Path to tracking/tech投递2027.xlsx
+    config.path("tracker")            # $JOBAPPLY_HOME/tracking/applications.xlsx
     config.get("llm", "backend")      # "deepseek"
     python -m apply config            # print the resolved table (no secret values)
 """
@@ -34,8 +36,8 @@ REPO = CODE                                       # legacy name: the code root (
 SETTINGS = CODE / "config" / "settings.toml"
 LOCAL = CODE / "config" / "local.toml"
 
-# [paths] keys anchored at code/ instead of data_root (the project root)
-CODE_KEYS = {"templates_manifest", "scraper_root", "data_root"}
+# [paths] keys anchored at code/ instead of the data root. The resume manifest lives in me/.
+CODE_KEYS = {"scraper_root", "data_root"}
 REPO_KEYS = CODE_KEYS                             # legacy name
 
 # legacy / conventional env names -> (section, key)
@@ -131,8 +133,19 @@ def repo_root() -> Path:
 
 
 def data_root() -> Path:
-    """The project root: tracking/ applications/ resumes/ profile/ rules/ archive/ and hidden .data/."""
-    return _abs(raw("paths", "data_root", ".."), CODE).resolve()
+    """``$JOBAPPLY_HOME``: me/, resumes/, tracking/, applications/, state/, inbox_from_bot/.
+
+    Order: ``JOBAPPLY_HOME``, then ``APPLY_DATA_ROOT``, then ``[paths].data_root`` when it is a real
+    path (not ``.`` or ``..``), then ``~/Documents/jobapply``.
+    """
+    for env in ("JOBAPPLY_HOME", "APPLY_DATA_ROOT"):
+        v = os.environ.get(env, "").strip()
+        if v:
+            return Path(os.path.expanduser(v)).resolve()
+    v = (_files().get("paths") or {}).get("data_root")
+    if v not in (None, "", ".", ".."):
+        return _abs(str(v), Path.home()).resolve()
+    return Path("~/Documents/jobapply").expanduser().resolve()
 
 
 project_root = data_root
@@ -156,7 +169,13 @@ def paths_list(key: str) -> list[Path]:
 
 
 def secrets_dir() -> Path:
-    return _abs(raw("secrets", "dir", "~/.secrets/apply-v2"), CODE)
+    # APPLY_SECRETS_DIR is the per-process override (tests, local machines).
+    # JOBAPPLY_SECRETS is the documented name. Settings are the fallback.
+    for env in ("APPLY_SECRETS_DIR", "JOBAPPLY_SECRETS"):
+        v = os.environ.get(env, "").strip()
+        if v:
+            return Path(os.path.expanduser(v)).resolve()
+    return _abs(raw("secrets", "dir", "~/.jobapply-secrets"), CODE)
 
 
 def secret_file(key: str, default: str | None = None) -> Path:

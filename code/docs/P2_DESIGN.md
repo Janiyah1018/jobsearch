@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # P2 — job discovery → eligibility → direction / template → fit → ranked candidates
 
 Status: approved metric (2026-11-10). P2 never opens an application form and never submits.
@@ -27,13 +28,13 @@ pool; they do not simulate a recruiter's real score.
      closed posting, non-US location, **graduation window that only accepts 2026/2027 graduates**
      (Ryan graduates May 2028; this is a hard filter, not a score term);
      **non-summer roles** (co-op, off-cycle, winter, spring, fall, or a January start) that are not
-     remote and not located in Pittsburgh (onsite or hybrid). A posting that is clearly a summer
+     remote and not located in Springfield (onsite or hybrid). A posting that is clearly a summer
      internship — including "Summer 2027 Internship/Co-op" — is unchanged and is not subject to
-     this location filter. Multi-location postings that include Remote or Pittsburgh pass.
+     this location filter. Multi-location postings that include Remote or Springfield pass.
      An unspecified term (neither summer nor off-cycle keywords) stays eligible and is only flagged.
    - pending: transcript required (Ryan uploads transcripts himself);
    - flags only (not blockers): "no visa sponsorship" wording, no Summer 2027 mention,
-     a non-summer term that *is* remote or in Pittsburgh,
+     a non-summer term that *is* remote or in Springfield,
      already applied to a *different* role at the same company (the same posting is excluded, not flagged).
    - EEO boilerplate ("without regard to … citizenship status") is stripped first (this caused false
      rejections in batch 3).
@@ -44,9 +45,9 @@ pool; they do not simulate a recruiter's real score.
    SWE), else the JD's dominant vocabulary. Scoring compares the JD to the **chosen mother template**
    (customization is P3, after this score). AI, Data Engineer, and General Data each have one 2028
    template. SWE has two mother templates (`resumes/templates/SWE-2029/`, `resumes/templates/SWE-2028/`; manifest `config/templates.json`):
-   - `Ryan Zhou Resume.pdf` — Expected Jun 2029. Use when the JD allows sophomores / class of 2029
+   - `Avery Example Resume.pdf` — Expected Jun 2029. Use when the JD allows sophomores / class of 2029
      (including postings that mention both 2028 and 2029 / sophomore).
-   - `Ryan Zhou Resume 28.pdf` — Expected Jun 2028. Use when the JD asks for juniors or 2027/2028
+   - `Avery Example Resume 28.pdf` — Expected Jun 2028. Use when the JD asks for juniors or 2027/2028
      graduates, and as the default when the class year is unspecified.
    Each candidate records `grad_year_on_resume` (2028 or 2029) so P1 can keep the form's graduation
    answer consistent with the uploaded PDF: May 2028 for 2028 templates, June 2029 for the 2029 SWE
@@ -78,7 +79,7 @@ pool; they do not simulate a recruiter's real score.
      1.0 if it is a 2029 / sophomore program (Ryan prefers these). "Summer 2027" as the internship
      term is not a graduation constraint. 2027-only JDs never reach this term (they are ineligible).
    - **Location:** posted location mapped onto Bay Area 1.00 > Chicago 0.85 > New York 0.70 >
-     Pittsburgh 0.55 > Los Angeles 0.40 > Remote 0.25 > other 0.10.
+     Springfield 0.55 > Los Angeles 0.40 > Remote 0.25 > other 0.10.
    - **Platform:** Greenhouse 1.0, Ashby 0.9, Workday 0.6, iCIMS / Oracle 0.3, SmartRecruiters 0.1
      (Workable 0.4 and other 0.3 are fallbacks for ATS not in the approved list; Lever is not scored).
    - **Freshness:** `max(0, 1 - days/45)` from the feed's `listed_age` (`0d`, `2w`, `1mo`, `Nov 09`).
@@ -107,11 +108,11 @@ Template of record was the old PC `E:\求职\简历\Tech\` (copied 2026-11-27). 
 
 | Category | Top-level template | Grad year on resume | Company-tailored folders |
 |---|---|---|---|
-| AI | `AI\Ryan Zhou Resume.pdf` (and `Ryan Zhou AI.docx`) | 2028 (only version) | Adobe, Arango, Brain Co, Hex, nba intern, Sandisk, Schonfeld, Sephora, Shure, Tractian, … |
-| SWE (default / juniors / 2027–2028) | `SWE\Ryan Zhou Resume 28.pdf` | 2028 | Lyft, NBA, Netic, NVIDIA, Pinterest, Quest Ventures, Realm, Tessera Labs, Vercel, visa, … |
-| SWE (sophomore / 2029 allowed) | `SWE\Ryan Zhou Resume.pdf` (and `Ryan Zhou swe.docx`) | 2029 | same folders as above |
-| Data Engineer | `Data\Data Engineer\Ryan Zhou Resume.pdf` (and the matching docx) | 2028 (only version) | Greystar, … |
-| General Data | `Data\General Data\Ryan Zhou Resume.pdf` (and the matching docx) | 2028 (only version) | Citadel, Duolingo, HRT, strip, … |
+| AI | `AI\Avery Example Resume.pdf` (and `Ryan Zhou AI.docx`) | 2028 (only version) | Adobe, Arango, Brain Co, Hex, nba intern, Sandisk, Schonfeld, Sephora, Shure, Tractian, … |
+| SWE (default / juniors / 2027–2028) | `SWE\Avery Example Resume 28.pdf` | 2028 | Lyft, NBA, Netic, NVIDIA, Pinterest, Quest Ventures, Realm, Tessera Labs, Vercel, visa, … |
+| SWE (sophomore / 2029 allowed) | `SWE\Avery Example Resume.pdf` (and `Ryan Zhou swe.docx`) | 2029 | same folders as above |
+| Data Engineer | `Data\Data Engineer\Avery Example Resume.pdf` (and the matching docx) | 2028 (only version) | Greystar, … |
+| General Data | `Data\General Data\Avery Example Resume.pdf` (and the matching docx) | 2028 (only version) | Citadel, Duolingo, HRT, strip, … |
 
 The Data folder's top-level `Ryan Zhou Data.docx` has no companion PDF and is not used as a template.
 P2's template text is extracted from each PDF by `apply.templates.p2_resume_text_json` (cached in

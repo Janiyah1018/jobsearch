@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # 邮件状态同步
 
 > 命令、outbox 格式、输入适配器、定时 prompt：见 `docs/MAIL_SYNC.md`。本文件是分类 / 匹配 / 写表规则的设计。
@@ -28,7 +29,7 @@ Ryan 最关心的是申请是否往下走。每次同步的结果报告必须把
 - **确认信**（Thank you for applying）：已有状态不改，只在备注追加 `MM-DD 收到确认`（日期按 America/New_York）。空状态的行可以用确认信补成 `Applied`。
 - **直接写入 Excel**：不再先出变更表等人批。只改 L 和 M，永不改 G（投递日），不新增行，不备份。写完必须读回核对。路径：config `paths.tracker`（`tracking/tech投递2027.xlsx`，真相在 Ryan 的 Mac）。对不上或分类没把握的进复核清单，绝不猜。
 - **空状态行**：用邮件补上（确认 → Applied，拒信 → Rejected，OA/面试/Offer 按分类）。
-- **两个邮箱**：主邮箱 `ryanzhou@andrew.cmu.edu`（Gmail API，token 只读）。旧邮箱 `zhouryan63@gmail.com` 已停用、垃圾多，首次用 MCP `user-Gmail--old` 做一次只读、按时间窗口的定向扫描；Python 侧把账号做成参数，以后若有独立 token 可以再用同一套流水线。花费分开记。
+- **两个邮箱**：主邮箱 `avery.example@example.edu`（Gmail API，token 只读）。旧邮箱 `old.example@example.com` 已停用、垃圾多，首次用 MCP `user-Gmail--old` 做一次只读、按时间窗口的定向扫描；Python 侧把账号做成参数，以后若有独立 token 可以再用同一套流水线。花费分开记。
 - **没写职位的公司级拒信**：同一家有多行时进复核，不批量改该公司所有行。
 - **状态日期**：写在 M 备注里，不另开列。
 - **Offer**：L 改为 `Offer`，并在报告里单独通知。

@@ -7,7 +7,7 @@
 const Q = new URLSearchParams(location.search);
 const S = JSON.parse(localStorage.getItem('wd') || '{}');
 if (Q.has('minlen')) S.minlen = +Q.get('minlen');
-if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true};
+if (Q.has('exists')) S.account = {email: 'avery.example@example.edu', pw: '__other__', verified: true};
 if (Q.has('ai')) S.ai = true;
 if (Q.has('stale')) S.stale = true;
 if (Q.has('noconfirm')) S.noconfirm = true;
@@ -21,7 +21,7 @@ if (Q.has('newq')) S.newq = true;
 if (Q.has('openlist')) S.openlist = true;
 if (Q.has('slowstep')) S.slowstep = +Q.get('slowstep');
 if (Q.has('createnoop')) S.createnoop = +Q.get('createnoop');
-if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('noml')) S.noml = true; if (Q.has('dupadd')) S.dupadd = true; if (Q.has('extrareq')) S.extrareq = true; if (Q.has('pref')) S.pref = true; if (Q.has('badphone')) S.badphone = true; if (Q.has('newq')) S.newq = true; if (Q.has('openlist')) S.openlist = true; if (Q.has('slowstep')) S.slowstep = +Q.get('slowstep'); if (Q.has('createnoop')) S.createnoop = +Q.get('createnoop'); if (Q.has('exists')) S.account = {email: 'ryanzhou@andrew.cmu.edu', pw: '__other__', verified: true}; }
+if (Q.has('reset')) { for (const k of Object.keys(S)) delete S[k]; if (Q.has('minlen')) S.minlen = +Q.get('minlen'); if (Q.has('ai')) S.ai = true; if (Q.has('stale')) S.stale = true; if (Q.has('noconfirm')) S.noconfirm = true; if (Q.has('src51')) S.src51 = true; if (Q.has('noml')) S.noml = true; if (Q.has('dupadd')) S.dupadd = true; if (Q.has('extrareq')) S.extrareq = true; if (Q.has('pref')) S.pref = true; if (Q.has('badphone')) S.badphone = true; if (Q.has('newq')) S.newq = true; if (Q.has('openlist')) S.openlist = true; if (Q.has('slowstep')) S.slowstep = +Q.get('slowstep'); if (Q.has('createnoop')) S.createnoop = +Q.get('createnoop'); if (Q.has('exists')) S.account = {email: 'avery.example@example.edu', pw: '__other__', verified: true}; }
 S.submits = S.submits || 0; S.creates = S.creates || 0;
 const save = () => localStorage.setItem('wd', JSON.stringify(S));
 save();
@@ -131,14 +131,14 @@ const STEPS = ['My Information', 'My Experience', 'Application Questions', 'Volu
 function workEntry(i, parsed) {
   return `<div role="group" class="entry"><h4>Work Experience ${i}</h4><button aria-label="Delete Work Experience ${i}" class="del">Delete</button>
     ${ff('jobTitle', 'Job Title', true, `<input type="text" value="${parsed ? 'Independent Developer' : ''}">`)}
-    ${ff('companyName', 'Company', true, `<input type="text" value="${parsed ? 'Lucina Personal AI Agent' : ''}">`)}
+    ${ff('companyName', 'Company', true, `<input type="text" value="${parsed ? 'Sideproject Labs' : ''}">`)}
     ${ff('location', 'Location', false, '<input type="text">')}
     ${ff('currentlyWorkHere', 'I currently work here', false, `<input type="checkbox" ${parsed ? 'checked' : ''}>`)}
     ${ff('startDate', 'From', true, dateW(['Month', 'Year']))}</div>`;
 }
 function eduEntry(i) {
   return `<div role="group" class="entry"><h4>Academic Experience ${i}</h4><button aria-label="Delete Academic Experience ${i}" class="del">Delete</button>
-    ${ff('schoolName', 'School or University', true, prompt(['Carnegie Mellon University', 'Carnegie Mellon University - Qatar', 'University of Pittsburgh']))}
+    ${ff('schoolName', 'School or University', true, prompt(['Example University', 'Example University - Qatar', 'University of Springfield']))}
     ${ff('degree', 'Degree', true, listbox(["Associate's Degree", "Bachelor's Degree", "Master's Degree"]))}
     ${ff('fieldOfStudy', 'Field of Study', false, prompt(S.noml ? ['Computer Science', 'Statistics', 'Mathematics'] : ['Computer Science', 'Statistics', 'Machine Learning', 'Mathematics'], Q.get('mathdraft') ? ['Mathematics'] : null))}</div>`;
 }
@@ -148,8 +148,8 @@ function stepHtml(n) {
          '<input type="radio" name="pw" id="pw1" value="true"><label for="pw1">Yes</label><input type="radio" name="pw" id="pw2" value="false"><label for="pw2">No</label>')
     + ff('legalName--firstName', 'First Name', true, '<input type="text">') + ff('legalName--lastName', 'Last Name', true, '<input type="text">')
     + (S.pref ? ff('preferredCheck', 'I have a preferred name', false, '<input type="checkbox" id="pc" checked><label for="pc">I have a preferred name</label>')
-         + '<h3>Preferred Name</h3>' + ff('preferredName--firstName', 'First Name', true, '<input type="text" value="LinFeng">')
-         + ff('preferredName--lastName', 'Last Name', true, '<input type="text" value="Zhou">')
+         + '<h3>Preferred Name</h3>' + ff('preferredName--firstName', 'First Name', true, '<input type="text" value="Nope">')
+         + ff('preferredName--lastName', 'Last Name', true, '<input type="text" value="Nope">')
          + '<h3>Phone</h3>' + ff('phoneNumber--countryPhoneCode', 'Country Phone Code', true, prompt(['United States of America (+1)', 'Canada (+1)'], ['United States of America (+1)'])) : '')
     + ff('countryRegion', 'State', true, listbox(['California', 'New York', 'Pennsylvania'])) + ff('phoneNumber', 'Phone Number', true, '<input type="text">');
   if (n === 1) return `<div data-automation-id="workExperienceSection"><h3>Work Experience</h3><div class="entries">${workEntry(1, true)}</div>

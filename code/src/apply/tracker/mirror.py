@@ -1,6 +1,6 @@
 """.data/state/applications.jsonl: the agents' working copy of tracking/tech投递2027.xlsx (one JSON object per data row).
 
-The Excel on Ryan's Mac is the record. `pull` rebuilds this file from it; nothing else edits it. Changes the agents
+The Excel on the applicant's Mac is the record. `pull` rebuilds this file from it; nothing else edits it. Changes the agents
 want go to the outbox (apply.tracker.outbox); `effective_rows` = mirror + pending outbox changes, which is what
 mail_sync and P4 should match against.
 """
@@ -87,7 +87,7 @@ def save(rows: list[dict], path: Optional[Path] = None, source: str = "") -> Pat
 
 
 def pull(xlsx: Optional[Path] = None, path: Optional[Path] = None, snapshot: bool = True) -> dict:
-    """Excel -> mirror (Ryan's edits win). Also refreshes the mail_sync snapshot (tracker_rows.json)."""
+    """Excel -> mirror (the applicant's edits win). Also refreshes the mail_sync snapshot (tracker_rows.json)."""
     xlsx = Path(xlsx or config.path("tracker"))
     if not xlsx.exists():
         raise FileNotFoundError(f"tracker not on this machine: {xlsx}")

@@ -25,11 +25,12 @@ def test_detects_embargo():
 
 def test_enforce_text_export_answer():
     a = enforce([F("x", "textarea", ZOOX)], [{"key": "x", "action": "pending"}], ctx())[0]
-    assert a.action == "fill" and a.value == "China, citizen since birth (2006); Guinea-Bissau, permanent resident since 2018"
+    assert a.action == "fill" and a.value == rules.EXPORT_CITIZENSHIP_ANSWER
 
 def test_enforce_select_country():
-    f = F("x", "select", "For export control purposes, select all countries of citizenship", options=["Canada", "China", "Hong Kong SAR, China"])
-    assert enforce([f], [{"key": "x", "action": "pending"}], ctx())[0].value == "China"
+    country = rules.EXPORT_CITIZENSHIP_COUNTRY
+    f = F("x", "select", "For export control purposes, select all countries of citizenship", options=[country, "France", "Hong Kong SAR, China"])
+    assert enforce([f], [{"key": "x", "action": "pending"}], ctx())[0].value == country
 
 def test_enforce_embargo_no():
     f = F("e", "radio", "Are you a national of an embargoed country (Cuba, Iran, North Korea, Syria)?", options=["Yes", "No"])
@@ -37,11 +38,12 @@ def test_enforce_embargo_no():
     assert a.action == "select" and a.value == "No"
 
 def test_select_residency_and_both():
-    f = F("r", "select", "Export control: country of permanent residence", options=["China", "Guinea Bissau", "Guinea"])
-    assert enforce([f], [{"key": "r", "action": "pending"}], ctx())[0].value == "Guinea Bissau"
+    cit, res = rules.EXPORT_CITIZENSHIP_COUNTRY, rules.EXPORT_RESIDENCY_COUNTRY
+    f = F("r", "select", "Export control: country of permanent residence", options=[cit, res, "Guinea"])
+    assert enforce([f], [{"key": "r", "action": "pending"}], ctx())[0].value == res
     m = F("m", "multiselect", "For export licensing, select all countries of citizenship or permanent residency",
-          options=["Guinea", "Guinea-Bissau", "China", "Hong Kong SAR, China"])
-    assert enforce([m], [{"key": "m", "action": "pending"}], ctx())[0].value == ["China", "Guinea-Bissau"]
+          options=["Guinea", res, cit, "Hong Kong SAR, China"])
+    assert enforce([m], [{"key": "m", "action": "pending"}], ctx())[0].value == [cit, res]
 
 
 def test_adult_question_yes():
@@ -54,18 +56,18 @@ def test_adult_question_yes():
 
 HPE = ("For any of the countries listed below: • Are you a citizen or have a passport, or • Have dual citizenship status, or "
        "• Have been granted a permanent resident status, or • Have been granted refugee or asylum status? Armenia, Azerbaijan, "
-       "Belarus, Burma (Myanmar), Cambodia, China(PRC), Cuba, Georgia, Hong Kong, Iran, Iraq, North Korea(DPRK), Russia, Syria, "
+       "Belarus, Burma (Myanmar), Cambodia, Canada, Cuba, Georgia, Hong Kong, Iran, Iraq, North Korea(DPRK), Russia, Syria, "
        "Venezuela, Vietnam, or Yemen")
 
 
-def test_country_list_that_names_china_is_yes_not_embargo_no():
-    """HPE 2026-11-14: the planner answered NO (embargo rule) although China(PRC) is in the list."""
+def test_country_list_that_names_own_country_is_yes_not_embargo_no():
+    """A listed-countries export question that names the applicant's country is Yes, not the embargo No."""
     assert not rules.is_embargoed_country_question(HPE)
     assert rules.is_listed_own_country_question(HPE)
     f = F("h", "radio", HPE, options=["YES", "NO"])
     a = enforce([f], [{"key": "h", "action": "select", "value": "NO"}], ctx())[0]
     assert a.action == "select" and a.value == "YES" and a.enforced == "export_own_country"
-    q = "Are you a citizen or permanent resident of any of the following countries: Cuba, Iran, Guinea-Bissau, Syria?"
+    q = f"Are you a citizen or permanent resident of any of the following countries: Cuba, Iran, {rules.EXPORT_RESIDENCY_COUNTRY}, Syria?"
     assert rules.is_listed_own_country_question(q)
 
 

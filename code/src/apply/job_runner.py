@@ -4,7 +4,7 @@
         [--company C --title T --tracker tech投递2027.xlsx] [--submit]
 
 * Dry run by default (submit=False: fills every step, stops at Review / the last page, never clicks Submit).
-  --submit is only for a job Ryan approved for this run.
+  --submit is only for a job the applicant approved for this run.
 * Refuses (exit 2) when <job-dir>/run/submit.attempted exists (Submit was clicked before: never again, even if the
   result was UNCONFIRMED), or when --tracker already lists the same posting (url key / job id / company+title).
 * Workday shared password: env WORKDAY_PASSWORD, else read from APPLY_WORKDAY_PASSWORD_FILE
@@ -62,7 +62,7 @@ def main(argv=None) -> int:
     ap.add_argument("--company", default="")
     ap.add_argument("--title", default="")
     ap.add_argument("--tracker", default=os.environ.get("APPLY_TRACKER", ""), help="tracker xlsx to check for duplicates (read only)")
-    ap.add_argument("--submit", action="store_true", help="click Submit once after the final gate (Ryan-approved jobs only)")
+    ap.add_argument("--submit", action="store_true", help="click Submit once after the final gate (the applicant-approved jobs only)")
     ap.add_argument("--grad-year-on-resume", type=int, choices=[2028, 2029])
     ap.add_argument("--all-info", default=str(config.path("all_info")),
                     help="default: config paths.all_info (profile/all_info.txt; env APPLY_ALL_INFO)")
@@ -125,7 +125,7 @@ def main(argv=None) -> int:
     out = dict(res.__dict__)
     out["job"] = meta
     (job_dir / "result.json").write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    print("DONE", res.status, res.ryan_status, "|", (res.reason or "")[:300], "|", res.confirmation_text, flush=True)
+    print("DONE", res.status, res.applicant_status, "|", (res.reason or "")[:300], "|", res.confirmation_text, flush=True)
     return 0 if res.status in ("SUBMITTED", "READY_TO_SUBMIT", "PENDING") else 1
 
 

@@ -84,7 +84,7 @@
     ],
     "timezone": "America/New_York",
     "enabled": false,
-    "dst_policy": "Keep Pittsburgh local clock times; elapsed interval can differ on DST transition days."
+    "dst_policy": "Times are America/New_York. Live feeds are $JOBAPPLY_HOME/me/sources.toml; this file is the legacy list."
   },
   "submission_enabled": false,
   "excel_paths_confirmed": true,

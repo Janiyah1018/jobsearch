@@ -16,12 +16,8 @@ import sys
 import time
 from pathlib import Path
 
+from .. import policy
 from . import eligibility, fit, jd_fetch, rank, selector, tracker_read
-
-RELEVANT = re.compile(r"software|engineer|developer|\bswe\b|machine learning|\bml\b|\bai\b|data|analytics|scien|backend|frontend|"
-                      r"full.?stack|platform|infrastructure|research", re.I)
-EXCLUDE = re.compile(r"\b(phd|ph\.d|mba|hardware|mechanical|electrical|civil|chemical|manufacturing|sales|marketing|recruit|legal|"
-                     r"finance intern|accounting|design intern|product design|product manag\w*|program manag\w*|project manag\w*|product owner)\b", re.I)
 
 
 def _url_key(url: str) -> str:
@@ -34,7 +30,7 @@ def _url_key(url: str) -> str:
 def prefilter(rows: list[dict], tracker: str | None, dropped: list[dict] | None = None) -> list[dict]:
     out, seen = [], set()
     for r in rows:
-        if r.get("closed") or not RELEVANT.search(r.get("title", "")) or EXCLUDE.search(r.get("title", "")):
+        if r.get("closed") or not policy.title_keep(r.get("title", "")):
             continue
         key = (r.get("company", "").lower(), re.sub(r"\W", "", r.get("title", "").lower()))
         ukey = _url_key(r.get("apply_url", ""))
@@ -82,12 +78,13 @@ def main(argv=None) -> int:
     ap.add_argument("--resume-text", required=True, help="text of the template(s); one file, or a JSON {direction: path}")
     ap.add_argument("--all-info", required=True)
     ap.add_argument("--out", default="candidates.json")
-    ap.add_argument("--top", type=int, default=50)
-    ap.add_argument("--max-fetch", type=int, default=120)
+    b = policy.batch()
+    ap.add_argument("--top", type=int, default=int(b.get("ranked_pool", 50)))
+    ap.add_argument("--max-fetch", type=int, default=int(b.get("jd_fetch_cap", 120)))
     ap.add_argument("--ats", default="greenhouse,ashby,workday")
     ap.add_argument("--exclude-urls", help="file with one URL per line already attempted (not submitted) to skip")
     ap.add_argument("--jd-cache", help="directory to reuse previously fetched JDs")
-    ap.add_argument("--per-company", type=int, default=2)
+    ap.add_argument("--per-company", type=int, default=int(policy.default_cap()[0]))
     a = ap.parse_args(argv)
     rows = json.loads(Path(a.feeds).read_text())
     rt = Path(a.resume_text)

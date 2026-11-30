@@ -1,6 +1,6 @@
 """Append rows to tracking/tech投递2027.xlsx in place, with no backup copy.
 
-Run this on Ryan's PC against the live workbook (see apply.excel_paths.LIVE_TRACKER).
+Run this on the applicant's PC against the live workbook (see apply.excel_paths.LIVE_TRACKER).
 Do not copy the file to the box, edit it, and copy it back. After the write, the
 new row is read back and checked before returning. No .bak, no .backup-*.xlsx,
 and no tracking/backups folder is created.

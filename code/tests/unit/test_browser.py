@@ -1,6 +1,8 @@
 """Persistent profile: exclusive lock and no obvious automation flags."""
 import pytest
 
+pytestmark = pytest.mark.browser
+
 from apply import browser as B
 
 

@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # Ashby 填表经验
 
 对象：`jobs.ashbyhq.com`。批次 2–3 的结论是可以无人值守提交（待决定规则按设计工作）；成绩单仍不上传，标待决定。

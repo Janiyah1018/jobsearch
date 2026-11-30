@@ -18,14 +18,14 @@ def _rec(**kw):
     base = {
         "id": "m1",
         "from": "hr@example.com",
-        "to": "ryanzhou@andrew.cmu.edu",
+        "to": "avery.example@example.edu",
         "subject": "",
         "snippet": "",
         "body": "",
         "date": "2026-11-13T20:00:26+00:00",
         "date_dt": datetime(2026, 11, 13, 20, 0, 26, tzinfo=timezone.utc),
         "folder": "inbox",
-        "account": "ryanzhou@andrew.cmu.edu",
+        "account": "avery.example@example.edu",
     }
     base.update(kw)
     return base
@@ -88,37 +88,37 @@ def test_reconcile_disagreement_and_low_confidence_not_writeable():
 def _rows():
     return [
         {"row": 10, "company": "Coinbase", "title": "Data Engineer Intern", "status": "waiting first round",
-         "note": "no portal", "email": "ryanzhou@andrew.cmu.edu", "url": "https://job-boards.greenhouse.io/embed/job_app?for=coinbase&token=8175459",
+         "note": "no portal", "email": "avery.example@example.edu", "url": "https://job-boards.greenhouse.io/embed/job_app?for=coinbase&token=8175459",
          "app_date": date(2026, 10, 27), "g_serial": "46322", "ids": match.row_ids({"F": "Data Engineer Intern", "Q": "https://job-boards.greenhouse.io/embed/job_app?for=coinbase&token=8175459"})},
         {"row": 30, "company": "Genius AI", "title": "Software Engineer Intern Winter 2026-2027", "status": "",
-         "note": "", "email": "ryanzhou@andrew.cmu.edu", "url": "https://jobs.ashbyhq.com/genius/winter",
+         "note": "", "email": "avery.example@example.edu", "url": "https://jobs.ashbyhq.com/genius/winter",
          "app_date": date(2026, 10, 29), "g_serial": "46324", "ids": set()},
         {"row": 79, "company": "Genius AI", "title": "Engineering Intern (Summer 2027)", "status": "Applied",
-         "note": "", "email": "ryanzhou@andrew.cmu.edu", "url": "https://jobs.ashbyhq.com/genius/summer",
+         "note": "", "email": "avery.example@example.edu", "url": "https://jobs.ashbyhq.com/genius/summer",
          "app_date": date(2026, 11, 12), "g_serial": "46338", "ids": set()},
         {"row": 96, "company": "Salesforce", "title": "Summer 2027 Intern - AI Research Incubator", "status": "Applied",
-         "note": "", "email": "ryanzhou@andrew.cmu.edu",
+         "note": "", "email": "avery.example@example.edu",
          "url": "https://salesforce.wd12.myworkdayjobs.com/job/AI-Research-Incubator",
          "app_date": date(2026, 11, 14), "g_serial": "46340", "ids": set()},
         {"row": 99, "company": "Salesforce", "title": "Summer 2027 Intern - Applied AI Strategy & Research", "status": "Applied",
-         "note": "", "email": "ryanzhou@andrew.cmu.edu",
+         "note": "", "email": "avery.example@example.edu",
          "url": "https://salesforce.wd12.myworkdayjobs.com/job/Applied-AI-Strategy",
          "app_date": date(2026, 11, 14), "g_serial": "46340", "ids": set()},
         {"row": 32, "company": "Amazon", "title": "Software Development Engineer Intern, Machine Learning/Automated Reasoning- Summer 2027",
-         "status": "", "note": "", "email": "ryanzhou@andrew.cmu.edu",
+         "status": "", "note": "", "email": "avery.example@example.edu",
          "url": "https://account.amazon.jobs/en-US/applicant/jobs/10593521/summary?result=success",
          "app_date": date(2026, 10, 30), "g_serial": "46325",
          "ids": match.row_ids({"F": "SDE Intern (ID: 10593521)", "Q": "https://account.amazon.jobs/en-US/applicant/jobs/10593521/summary?result=success"})},
         {"row": 41, "company": "Amazon", "title": "Data Engineer Internship - 2027 (US) (ID: 10553907)",
-         "status": "", "note": "", "email": "ryanzhou@andrew.cmu.edu",
+         "status": "", "note": "", "email": "avery.example@example.edu",
          "url": "https://www.amazon.jobs/en-US/applicant/jobs/10553907/summary?result=success",
          "app_date": date(2026, 10, 31), "g_serial": "46326",
          "ids": match.row_ids({"F": "Data Engineer Internship (ID: 10553907)", "Q": "https://www.amazon.jobs/en-US/applicant/jobs/10553907/summary?result=success"})},
         {"row": 31, "company": "Affirm", "title": "Software Engineer Intern (Summer 2027)", "status": "rej",
-         "note": "", "email": "ryanzhou@andrew.cmu.edu", "url": "https://job-boards.greenhouse.io/affirm/jobs/8011590003",
+         "note": "", "email": "avery.example@example.edu", "url": "https://job-boards.greenhouse.io/affirm/jobs/8011590003",
          "app_date": date(2026, 10, 30), "g_serial": "46325", "ids": set()},
         {"row": 81, "company": "Affirm", "title": "IT Engineer Intern (Early Careers Summer 2027)", "status": "Applied",
-         "note": "", "email": "ryanzhou@andrew.cmu.edu", "url": "https://job-boards.greenhouse.io/affirm/jobs/8011375003",
+         "note": "", "email": "avery.example@example.edu", "url": "https://job-boards.greenhouse.io/affirm/jobs/8011375003",
          "app_date": date(2026, 11, 12), "g_serial": "46338", "ids": set()},
     ]
 
@@ -173,17 +173,17 @@ CARNIVAL_BODY = (
     "to make room for new names.\n\n"
     "The current exec. firmly believes that events for the students should be decided by the students. "
     "Submit your vote by 11:59 PM on Monday, November 30th.\n\n"
-    "Cheers,\nActivities Board\nTartanConnect\n"
-    "Email sent by Activities Board <ab@andrew.cmu.edu> to student@andrew.cmu.edu\nUnsubscribe"
+    "Cheers,\nActivities Board\nCampusBoard\n"
+    "Email sent by Activities Board <ab@example.edu> to student@example.edu\nUnsubscribe"
 )
 
 
 def test_carnival_email_is_not_a_strip_rejection():
-    """2026-11-27 andrew mail: Activities Board concert poll. Two bugs stacked:
+    """Campus bulk mail is noise: Activities Board concert poll. Two bugs stacked:
     bare 'Unfortunately' fired the rejection rule, and compact company match found
     'strip' inside 'Snow Strippers' and attached tracker row 17."""
     rec = _rec(
-        sender="Activities Board <tartanconnect@andrew.cmu.edu>",
+        sender="Activities Board <campusboard@example.edu>",
         subject="Activities Board Spring Carnival Concert Artist Update & New Ranking",
         snippet="Hey everyone! Unfortunately, due to unforeseen changes, we are no longer able to book the top two choices",
         body=CARNIVAL_BODY,
@@ -196,7 +196,7 @@ def test_carnival_email_is_not_a_strip_rejection():
     # glued multi-word names must still match (regression for Genius AI)
     assert match.mentions_company("Update on Your Application toGenius AI", "Genius AI")
     rows = [{"row": 17, "company": "strip", "title": "Data Analyst, Intern", "status": "Applied",
-             "note": "", "email": "ryanzhou@andrew.cmu.edu", "url": "",
+             "note": "", "email": "avery.example@example.edu", "url": "",
              "app_date": date(2026, 10, 28), "g_serial": "46322", "ids": set()}]
     got = match.match_row(rec, rows, {"company": "", "job_title": "", "req_id": ""})
     assert got["kind"] == "unmatched" and got["candidates"] == []
@@ -262,11 +262,11 @@ def test_confirmation_note_format_et():
 def test_state_idempotency(tmp_path):
     path = tmp_path / "mail_state.json"
     st = state.load(path)
-    assert not state.is_processed(st, "abc", "ryanzhou@andrew.cmu.edu")
-    state.mark(st, ["abc", "abc", "def"], "ryanzhou@andrew.cmu.edu")
+    assert not state.is_processed(st, "abc", "avery.example@example.edu")
+    state.mark(st, ["abc", "abc", "def"], "avery.example@example.edu")
     state.save(st, path)
     st2 = state.load(path)
-    assert state.is_processed(st2, "abc", "ryanzhou@andrew.cmu.edu")
+    assert state.is_processed(st2, "abc", "avery.example@example.edu")
     assert st2["processed_message_ids"].count("abc") == 1
 
 
@@ -281,7 +281,7 @@ def _mini_xlsx(path: Path) -> None:
         "<c r=\"D6\" t=\"inlineStr\"><is><t>Coinbase</t></is></c>"
         "<c r=\"F6\" t=\"inlineStr\"><is><t>Data Engineer Intern</t></is></c>"
         "<c r=\"G6\" s=\"24\"><v>46322</v></c>"
-        "<c r=\"J6\" t=\"inlineStr\"><is><t>ryanzhou@andrew.cmu.edu</t></is></c>"
+        "<c r=\"J6\" t=\"inlineStr\"><is><t>avery.example@example.edu</t></is></c>"
         "<c r=\"L6\" t=\"inlineStr\"><is><t>waiting first round</t></is></c>"
         "<c r=\"M6\" t=\"inlineStr\"><is><t>no portal</t></is></c>"
         "<c r=\"Q6\" t=\"inlineStr\"><is><t>https://example.com/c</t></is></c>"
@@ -324,7 +324,7 @@ def test_excel_update_in_place_no_backup_preserves_g(tmp_path):
     assert "11-13 拒信" in rows[6]["M"]
     assert rows[6]["G"] == "46322"
     assert rows[6]["D"] == "Coinbase"
-    assert rows[6]["J"] == "ryanzhou@andrew.cmu.edu"
+    assert rows[6]["J"] == "avery.example@example.edu"
     assert rows[7]["L"] == "Applied"
     assert rows[7]["G"] == "46325"
     assert rows[7]["M"] == "11-14 收到确认"
@@ -378,7 +378,7 @@ def test_genius_winter_vs_summer_are_not_the_same_title():
 
 def test_google_meet_calendar_invite_is_not_a_google_job_match():
     rec = _rec(sender="Nidhi Kirani <nidhi.kirani@gmail.com>",
-               subject="Invitation: Linfeng Zhou and Nidhi Kirani @ Wed Nov 18",
+               subject="Invitation: Avery Example and Nidhi Kirani @ Wed Nov 18",
                body="Location: Google Meet (instructions in description). Event Name: CBC Marketing and Communications Interview. https://meet.google.com/abc")
     rows = _rows() + [{"row": 55, "company": "Google", "title": "Software Engineer II, Early Career - United States", "status": "",
                        "note": "", "email": "", "url": "https://www.google.com/about/careers", "app_date": date(2026, 11, 7),
@@ -429,7 +429,7 @@ def test_scam_unfortunately_is_confirmation_not_rejection():
         sender="no-reply@duolingo.com",
         subject="Thank you for applying to Duolingo!",
         body=(
-            "Hi LinFeng,\n\nThank you for applying to Duolingo! This email is to confirm your "
+            "Hi Avery,\n\nThank you for applying to Duolingo! This email is to confirm your "
             "application has been received for Data Scientist, Intern. We will review it as soon "
             "as we can and reach out if you seem to be a good fit for the position.\n\n"
             "Unfortunately, there is a rise in scammers pretending to be real Duolingo employees. "
@@ -464,7 +464,7 @@ def test_catl_and_futu_aliases_match():
     )
     assert catl["kind"] == "matched" and catl["row"]["row"] == 51
     futu = match.match_row(
-        _rec(subject="感谢你投递富途公司的数据分析实习生职位", body="Linfeng Zhou，thanks for applying the 数据分析实习生 from 富途",
+        _rec(subject="感谢你投递富途公司的数据分析实习生职位", body="Avery Example，thanks for applying the 数据分析实习生 from 富途",
              sender="富途 <futu5-no-reply@mail.mokahr.com>"),
         rows,
         {"company": "富途", "job_title": "数据分析实习生", "req_id": ""},
@@ -523,9 +523,9 @@ def test_offline_sync_drops_stale_and_already_applied_writes(tmp_path):
     ]
     tracker = tmp_path / "tracker_rows.json"
     tracker.write_text(json.dumps(snap_rows), encoding="utf-8")
-    changeset = tmp_path / "changeset-andrew-20261114.json"
+    changeset = tmp_path / "changeset-primary-20261114.json"
     changeset.write_text(json.dumps({
-        "account": "ryanzhou@andrew.cmu.edu",
+        "account": "avery.example@example.edu",
         "excel_written": True,
         "changes": [{"row": 7, "new_status": "Applied", "message_id": None}],
     }), encoding="utf-8")
@@ -548,7 +548,7 @@ def test_offline_sync_drops_stale_and_already_applied_writes(tmp_path):
     assert [w["row"] for w in kept] == [8] and dropped == []
 
     report = run_sync(
-        account="ryanzhou@andrew.cmu.edu",
+        account="avery.example@example.edu",
         tracker_path=tracker,
         state_path=tmp_path / "mail_state.json",
         report_dir=tmp_path,
@@ -565,7 +565,7 @@ def test_offline_sync_drops_stale_and_already_applied_writes(tmp_path):
     # Unapplied changeset next to the report must not hide a real new status.
     pending = tmp_path / "changeset-20261115-090207.json"
     pending.write_text(json.dumps({
-        "account": "ryanzhou@andrew.cmu.edu",
+        "account": "avery.example@example.edu",
         "changes": [{"row": 8, "new_status": "OA"}],
     }), encoding="utf-8")
     kept, dropped = snapshot.drop_already_applied(

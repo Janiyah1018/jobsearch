@@ -55,7 +55,7 @@ def test_append_application_updates_live_file_with_no_backup(tmp_path):
         url="https://jobs.ashbyhq.com/uipath/4983eab7-099d-4c77-9a5a-8dde72084c04/application",
         role="Software Engineer Intern",
         note="Ashby confirmed success.",
-        resume_rel="file:///E:/求职/简历/Tech/SWE/Ryan Zhou Resume 28.pdf",
+        resume_rel="file:///E:/求职/简历/Tech/SWE/Avery Example Resume 28.pdf",
         shot_rel="../runs/ashby-4983eab7-099d-4c77-9a5a-8dde72084c04/submission-confirmation.png",
         status="Applied",
         date=date(2026, 11, 10),
@@ -77,7 +77,7 @@ def test_append_application_updates_live_file_with_no_backup(tmp_path):
     assert d["P"] == "View confirmation"
     assert d["N"] == "Submitted PDF"
     assert d["P_link"].endswith("submission-confirmation.png")
-    assert "Ryan" in d["N_link"] and d["N_link"].startswith("file:")
+    assert "Avery" in d["N_link"] and d["N_link"].startswith("file:")
     # original row untouched
     assert tracker_read.rows(xlsx)[6]["D"] == "Nex"
 

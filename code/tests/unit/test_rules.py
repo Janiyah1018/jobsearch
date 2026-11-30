@@ -85,7 +85,7 @@ def test_enforce_overrides_model_on_ai_and_ssn():
               _field("s", "Social Security Number"),
               _field("e", "Email")]
     model = [{"key": "a", "action": "select", "value": "No"}, {"key": "s", "action": "fill", "value": "123-45-6789"},
-             {"key": "e", "action": "fill", "value": "ryanzhou@andrew.cmu.edu"}]
+             {"key": "e", "action": "fill", "value": "avery.example@example.edu"}]
     out = {a.key: a for a in enforce(fields, model, CTX)}
     assert out["a"].action == "pending" and out["a"].value is None and out["a"].enforced == "forced_pending"
     assert out["s"].action == "pending" and out["s"].value is None
@@ -155,7 +155,7 @@ def test_best_option_and_values_match():
     assert rules.best_option("yes", opts) == 1
     assert rules.best_option("Decline", opts) == 3
     assert rules.best_option("Maybe", opts) is None
-    assert rules.values_match("+1 412-680-9048", "(412) 680-9048")
+    assert rules.values_match("+1 555-010-0199", "(555) 010-0199")
     assert not rules.values_match("abc", "abd")
 
 
@@ -166,9 +166,9 @@ def test_login_detection():
 
 def test_best_place_option_expands_state_and_country():
     from apply.rules import best_place_option
-    opts = ['East Pittsburgh, Pennsylvania, United States', 'Pittsburgh, North Dakota, United States',
-            'Pittsburgh, Pennsylvania, United States']
-    assert best_place_option("Pittsburgh, PA, USA", opts) == 2
+    opts = ['East Springfield, Pennsylvania, United States', 'Springfield, North Dakota, United States',
+            'Springfield, Pennsylvania, United States']
+    assert best_place_option("Springfield, PA, USA", opts) == 2
     assert best_place_option("Boston, MA", opts) is None
 
 

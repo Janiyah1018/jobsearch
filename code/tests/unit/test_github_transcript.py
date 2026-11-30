@@ -22,7 +22,7 @@ def test_resume_field_untouched():
 
 def test_github_filled():
     a = enforce([F("g", "text", "GitHub URL", True)], [{"key": "g", "action": "pending"}], ctx())[0]
-    assert a.action == "fill" and a.value == "https://github.com/RyanZhou123232"
+    assert a.action == "fill" and a.value == rules.GITHUB_URL
 
 def test_picker_date():
     assert rules.picker_date("05/2028") == "05/01/2028"

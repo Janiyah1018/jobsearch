@@ -89,7 +89,7 @@ JD 逐岗保存为申请文件夹里的 `jd.txt`（见 `rules/WORKFLOW.md` §5�
 ## 4. 定制（writer）
 
 - AI 是长期重点方向：维护可复用的 AI / Applied AI 母版，不围绕某一家公司的 JD 定义整个 AI 版本。
-- 最小必要修改：普通岗位从最贴合的母版出发小幅 pivot。原 bullet 已准确表达目标能力就保留原句；优先调整顺序、补上遗漏的关键术语；只有重点不清、重复或不准确时才重写。Ryan 指定原文件时直接在该文件保存，检查后交付。
+- 最小必要修改：普通岗位从最贴合的母版出发小幅 pivot。原 bullet 已准确表达目标能力就保留原句；优先调整顺序、补上遗漏的关键术语；只有重点不清、重复或不准确时才重写。指定了原文件就在该文件保存，检查后交付。
 - 读实际 JD，建立「要求 → 事实证据 → 简历位置」映射；没有证据的技术是缺口，不靠推测补齐。
 - JD 明确要求且本人做过的技术，用标准名称显式写出（例：实际包含 RAG 就写 retrieval-augmented generation (RAG) 及实现内容）。Lucina 已确认的 RAG、embeddings、vector search 可直接取材。
 - 用词偏好：forecasting project；automated daily reporting workflow。Yingdao 只是采集环节，不把整条日报链路说成在 Yingdao 内实现。

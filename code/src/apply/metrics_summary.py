@@ -2,10 +2,10 @@
 
     python -m apply.metrics_summary <runs_root> [--out DIR]
 
-Buckets (what Ryan asked to measure):
+Buckets (what the applicant asked to measure):
   self_submitted        SUBMITTED, intervention.kind == "none"
-  submitted_with_help   SUBMITTED after the orchestrator stepped in (rerun / manual fix / custom script / Ryan)
-  pending_ryan          PENDING / READY_TO_SUBMIT / CAPTCHA / LOGIN_REQUIRED (needs Ryan)
+  submitted_with_help   SUBMITTED after the orchestrator stepped in (rerun / manual fix / custom script / the applicant)
+  pending_applicant          PENDING / READY_TO_SUBMIT / CAPTCHA / LOGIN_REQUIRED (needs the applicant)
   not_submitted         FAILED / BLOCKED / UNCONFIRMED
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ def bucket(m: dict) -> str:
     if out == "SUBMITTED":
         return "submitted_with_help" if helped else "self_submitted"
     if out in PENDING_LIKE:
-        return "pending_ryan"
+        return "pending_applicant"
     return "not_submitted"
 
 

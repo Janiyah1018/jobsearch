@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # Unattended apply — per-platform acceptance, batches 2–3 (as of 2026-11-10)
 
 | Platform | Tried | Submitted (confirmation seen) | Pending for Ryan | Not submitted | Verdict |
