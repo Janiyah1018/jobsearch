@@ -2,6 +2,8 @@
 
 这是 Ryan 的自动求职流水线。**不绑定任何一个 agent**：Grok Bot、Codex、Claude Code 或 Ryan 自己在终端里，都按 repo 里的文件工作。规则、口径、状态只写在 repo 里，不靠某个 bot 的 skill、记忆或 routine prompt；bot 侧的 skill 只能指向这里，不能另存一份。
 
+英文总览（流程、目录、git 里有什么 / 本地要自己建什么、硬编码的判定条件在哪、fork 后怎么改）：`code/docs/PROJECT_MAP.md`。
+
 开工前按顺序读：
 
 1. 本文件（布局、文档地图、谁是真相）
@@ -13,6 +15,7 @@
 
 | 主题 | 唯一来源 | 谁读 |
 |---|---|---|
+| 英文项目地图（给 fork 的人 / agent） | `code/docs/PROJECT_MAP.md` | 新 agent、fork 者 |
 | 布局、真相归属、可迁移约定 | `code/AGENTS.md`（本文件；根目录的 `AGENTS.md` 只是指向这里） | 所有 agent |
 | 当前状态、TODO、待决定 | `code/HANDOFF.md` | 所有 agent；每次收工更新 |
 | 填表答案、资格判断 | `rules/FORM_ANSWERS.md` | P1（`runner.py` / `job_runner.py` 整份读进答题模型）、`rules.py` / `answer_planner.py` 的硬编码规则、P2 `eligibility.py` |
@@ -52,7 +55,7 @@
 
 ## 谁是真相
 
-- **Ryan 的 Mac 上这个 repo 是唯一的家**（`~/Documents/JobSearch`）。代码推 GitHub 私有仓库；数据、Excel、密钥一律不推（见 `.gitignore`）。云端 VM 只是运行环境：拉代码 + 同步数据 → 跑 → 把结果推回。
+- **Ryan 的 Mac 上这个 repo 是唯一的家**（`~/Documents/JobSearch`）。代码推 GitHub（2026-11-29 起公开仓库，别人可 fork）；数据、Excel、密钥一律不推（见 `.gitignore`）。云端 VM 只是运行环境：拉代码 + 同步数据 → 跑 → 把结果推回。
 - **追踪表以 Mac 上的 Excel 为准**；**防重投以 `.data/state/attempts.jsonl` + 追踪表为准**。细则见 `rules/WORKFLOW.md` §6。
 
 ## 可迁移约定
