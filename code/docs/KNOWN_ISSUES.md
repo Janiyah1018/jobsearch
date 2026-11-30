@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # 待修问题
 
 > 2026-11-13 更新：#1–#6、#9–#12 已在 `src` 修好，#7 部分修好，提交与测试见 git log。下面保留原始描述和证据。
@@ -185,10 +186,10 @@ HUB International 合理便利声明下的日期确认题。现在填当天日�
 Tapestry。stuck_fallback 已经救回（模型给 May/June 2028 和 Yes），现在规则直接选含月份+年份的选项；Yes/No 选项保留模型的合法答案。
 
 ### 29. Workday 下拉读到上一个 prompt 的选项（已修 `4c065f3`）
-GM：Degree 的「选项」读成 School prompt 的 ['Carnegie Mellon University'] → 待决定。打开 listbox 前、收集选项后都先关闭残留弹层。
+GM：Degree 的「选项」读成 School prompt 的 ['Example University'] → 待决定。打开 listbox 前、收集选项后都先关闭残留弹层。
 
 ### 30. prompt chip 晚出现被判未确认，门禁拦下（已修 `e37c265`）
-GM：School chip 就是 Carnegie Mellon University，但等待结束后才出现。现在读回的 chips 正好是想要的值就算已填。
+GM：School chip 就是 Example University，但等待结束后才出现。现在读回的 chips 正好是想要的值就算已填。
 
 ### 31. 收件确认邮件「Your application to … is in!」没被识别（已修 `dded460`）
 GM 第 3 次运行点了一次 Submit，页面没确认（UNCONFIRMED，未重试）；00:45 ET 收到确认邮件，人工核实为已提交。

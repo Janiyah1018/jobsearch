@@ -19,19 +19,19 @@ BLOCKED = "BLOCKED"  # site bot protection (DataDome, Cloudflare, "access denied
 UNCONFIRMED = "UNCONFIRMED"  # Submit was clicked but no confirmation was seen: 未提交, resubmit_safe=False, never retried
 ALL_STATUSES = {READY_TO_SUBMIT, PENDING, CAPTCHA, LOGIN_REQUIRED, FAILED, SUBMITTED, BLOCKED, UNCONFIRMED}
 
-RYAN_SUBMITTED = "已提交"
-RYAN_PENDING = "待决定"
-RYAN_NOT_SUBMITTED = "未提交"
+TRACK_SUBMITTED = "已提交"
+TRACK_PENDING = "待决定"
+TRACK_NOT_SUBMITTED = "未提交"
 
 
 def map_status(status: str) -> str:
-    """Map a runner status to Ryan's three tracking statuses."""
+    """Map a runner status to the applicant's three tracking statuses."""
     if status == SUBMITTED:
-        return RYAN_SUBMITTED
+        return TRACK_SUBMITTED
     if status in (READY_TO_SUBMIT, PENDING):
-        return RYAN_PENDING
+        return TRACK_PENDING
     if status in (FAILED, CAPTCHA, LOGIN_REQUIRED, BLOCKED, UNCONFIRMED):
-        return RYAN_NOT_SUBMITTED
+        return TRACK_NOT_SUBMITTED
     raise ValueError(f"unknown status: {status}")
 
 
@@ -141,7 +141,7 @@ def is_ai_use_question(text: str) -> bool:
     return bool(_AI_TERM.search(t) and _AI_VERB.search(t) and _AI_OBJECT.search(t))
 
 
-# US work authorization (Ryan 2026-11-15): ALWAYS Yes, including "unrestricted employment authorization ... any employer
+# US work authorization (the applicant 2026-11-15): ALWAYS Yes, including "unrestricted employment authorization ... any employer
 # ... unlimited duration" (Motorola 2026-11-15 was answered No by the model). Sponsorship / visa-status / citizenship /
 # CPT-already-approved questions are NOT this rule and stay truthful.
 _WORK_AUTH = re.compile(r"(legally |currently )?(authori[sz]ed|authori[sz]ation|eligible|permitted) to work\b"
@@ -245,7 +245,7 @@ def is_wotc_context(text: str) -> bool:
 
 
 def is_wotc_eligibility_question(text: str, context: str = "", options: Optional[list[str]] = None) -> bool:
-    """True for WOTC/tax-credit screening questions that Ryan answers No (SNAP, TANF, veteran, disability, felony, unemployment).
+    """True for WOTC/tax-credit screening questions that the applicant answers No (SNAP, TANF, veteran, disability, felony, unemployment).
 
     Veteran / disability questions are only treated as WOTC when the question or surrounding context
     is a tax-credit questionnaire, or when they use the Yes/No tax-credit wording with no
@@ -272,7 +272,7 @@ AI_USE_PENDING = "AI-use question: never answered automatically (FORM_ANSWERS ru
 WOTC_DOB_PENDING = "date of birth on a WOTC/tax-credit questionnaire: never filled automatically (FORM_ANSWERS rule)"
 
 
-# Sensitive background questions (Ryan, 2026-11-14 t138u): every criminal-history / conviction / felony / misdemeanor /
+# Sensitive background questions (the applicant, 2026-11-14 t138u): every criminal-history / conviction / felony / misdemeanor /
 # pending governmental or licensing inquiry / administrative action / debarment question = No; a drug / controlled-
 # substance test WILLINGNESS question = Yes. (Replaces the 2026-11-14 eb0d81a 'force pending' rule; WOTC felony = No too.)
 _PERSONAL_RECORD_Q = re.compile(
@@ -284,9 +284,9 @@ _PERSONAL_RECORD_Q = re.compile(
 _DRUG_TEST_WILLING_Q = re.compile(
     r"(willing|agree|consent|able)\b.{0,60}\b(drug|controlled substance|substance abuse)\b.{0,30}\b(test|screen)|"
     r"\b(drug|controlled substance)\b.{0,20}\b(test|screen)\w*.{0,60}\b(willing|agree|consent)", re.I)
-# negated wording ('free of convictions', 'I have never been convicted') flips the answer: leave for Ryan
+# negated wording ('free of convictions', 'I have never been convicted') flips the answer: leave for the applicant
 _NEGATED_RECORD_Q = re.compile(r"\b(free (of|from)|never been|no (criminal|convictions?)|clean (record|background))\b", re.I)
-PERSONAL_RECORD_NEGATED_PENDING = "sensitive background question worded in the negative: Ryan answers"
+PERSONAL_RECORD_NEGATED_PENDING = "sensitive background question worded in the negative: the applicant answers"
 
 
 def is_personal_record_question(label: str) -> bool:
@@ -298,14 +298,16 @@ def is_drug_test_willingness_question(label: str) -> bool:
 
 
 def personal_record_answer(label: str) -> Optional[str]:
-    """'Yes' (drug-test willingness), 'No' (every other sensitive background question), or None (negated wording)."""
+    """Drug-test and background answers from form_answers, or None when the wording is negated or the policy is pending."""
     if is_drug_test_willingness_question(label):
-        return "Yes"
+        ans = _yn(DRUG_TEST_ANSWER)
+        return None if ans == "pending" else ans
     if not is_personal_record_question(label):
         return None
     if _NEGATED_RECORD_Q.search(label or ""):
         return None
-    return "No"
+    ans = _yn(BACKGROUND_ANSWER)
+    return None if ans == "pending" else ans
 
 
 def forced_pending_reason(label: str, context: str = "") -> Optional[str]:
@@ -318,7 +320,8 @@ def forced_pending_reason(label: str, context: str = "") -> Optional[str]:
     return None
 
 
-GITHUB_URL = "https://github.com/RyanZhou123232"
+# Persona constants are filled by _bind() from $JOBAPPLY_HOME/me/. Do not hardcode an applicant here.
+GITHUB_URL = ""
 _GITHUB_Q = re.compile(r"\bgit ?hub\b(?![.\w/-]*\.(io|com)\b)(?!\.)", re.I)
 _LINK_ASK = re.compile(r"\b(link|url|profile|username|handle|account|portfolio)\b", re.I)
 _TRANSCRIPT_Q = re.compile(r"\btranscripts?\b|成绩单", re.I)
@@ -368,8 +371,8 @@ _SOURCE_Q = re.compile(r"how did you (hear|learn|find)|where did you (hear|learn
 
 
 _MAJOR_Q = re.compile(r"\b(major|discipline|field of study|area of study|concentration)\b|专业", re.I)
-MAJOR_EXACT = "Statistics & Machine Learning"
-MAJOR_FALLBACK = "Machine Learning"
+MAJOR_EXACT = ""
+MAJOR_FALLBACK = ""
 
 
 _NOT_MAJOR_Q = re.compile(r"major life activit|disabilit|chronic condition|impairment|major (medical|illness)|major in(cident|jur)", re.I)
@@ -381,20 +384,19 @@ def is_major_question(text: str) -> bool:
     return bool(_MAJOR_Q.search(t)) and not _NOT_MAJOR_Q.search(t)
 
 
-# No exact major option: Machine Learning (or closest ML), else Statistics > Computer Science > Mathematics (Ryan, 2026-11-12)
-MAJOR_FALLBACKS = ("Machine Learning", "Statistics", "Computer Science", "Mathematics")
-_MAJOR_FAMILY = (r"machine learning|\bml\b", r"\bstatistic", r"computer science|\bcomputing\b|computer\W+(and\W+|&\W*)?information sciences?", r"\bmath")
+MAJOR_FALLBACKS: tuple[str, ...] = ()
+MAJOR_FALLBACK_PATTERNS: tuple[str, ...] = ()
 
 
 def _major_family(value: str) -> Optional[int]:
-    for i, pat in enumerate(_MAJOR_FAMILY):
+    for i, pat in enumerate(MAJOR_FALLBACK_PATTERNS):
         if re.search(pat, value or "", re.I):
             return i
     return None
 
 
 def major_value_ok(value: str) -> bool:
-    """Ryan's real major (Statistics & Machine Learning), or an option from the fallback chain ML > Statistics > CS > Math."""
+    """Exact major from the profile, or an option from the configured fallback chain."""
     n = _norm(value).replace("and", "")
     if n == _norm(MAJOR_EXACT).replace("and", ""):
         return True
@@ -402,8 +404,8 @@ def major_value_ok(value: str) -> bool:
 
 
 def major_choice(options: list[str]) -> Optional[str]:
-    """Pick the major option: exact Statistics & Machine Learning > ML > Statistics > Computer Science > Mathematics.
-    Within one family the shortest (most generic) option wins, e.g. 'Statistics' over 'Statistics & Decision Theory'."""
+    """Pick the major option: exact profile major, then each configured fallback.
+    Within one family the shortest (most generic) option wins."""
     opts = [o for o in options or [] if o and o.strip()]
     exact = _norm(MAJOR_EXACT).replace("and", "")
     for o in opts:
@@ -412,7 +414,7 @@ def major_choice(options: list[str]) -> Optional[str]:
     for o in opts:  # an option naming both statistics and ML is the exact major in other words
         if re.search(r"statistic", o, re.I) and re.search(r"machine learning", o, re.I):
             return o
-    for i in range(len(_MAJOR_FAMILY)):
+    for i in range(len(MAJOR_FALLBACK_PATTERNS)):  # configured fallback chain
         fam = [o for o in opts if _major_family(o) == i]
         if fam:
             return min(fam, key=len)
@@ -448,19 +450,19 @@ def is_source_question(text: str) -> bool:
     return bool(_SOURCE_Q.search(text or ""))
 
 
-# Sites that are obviously not where Ryan found a US internship (Workday tenants list them under "Job Board").
-_BAD_SOURCE = re.compile(r"\b51\s?-?job\b|\b104\b|job ?bank|boss\s?zhipin|boss直聘|\bmoka\b|zhaopin|智联|liepin|猎聘|lagou|拉勾|前程无忧", re.I)
+HOW_HEARD_PREFER: tuple[str, ...] = ()
+HOW_HEARD_LEAF: tuple[str, ...] = ()
+HOW_HEARD_NEVER = re.compile(r"a^")
 
 
 def is_bad_source(option: str) -> bool:
-    return bool(_BAD_SOURCE.search(option or ""))
+    return bool(HOW_HEARD_NEVER.search(option or ""))
 
 
 def source_leaf(options: list[str]) -> Optional[str]:
-    """Leaf to pick inside a "Job Board"-style category: a generic Other / Job Board leaf > LinkedIn > Indeed. Never the first leaf blindly,
-    never 51 Job / 104 Job Bank / Bosszhipin / MOKA. None -> no safe leaf (caller backs out)."""
+    """Leaf inside a category, using form_answers how_heard_leaf. Never a how_heard_never site."""
     ok = [o for o in options or [] if o and o.strip() and not is_bad_source(o) and not re.fullmatch(r"\s*back\s*|\W*", o, re.I)]
-    for pat in (r"\bother\b|^\s*job ?board\s*$", r"\blinked ?in\b", r"\bindeed\b"):
+    for pat in HOW_HEARD_LEAF:
         for o in ok:
             if re.search(pat, o, re.I):
                 return o
@@ -468,23 +470,13 @@ def source_leaf(options: list[str]) -> Optional[str]:
 
 
 def source_answer(options: list[str], field_type: str) -> Optional[str]:
-    """FORM_ANSWERS: 'Job board'; if no such option, 'Other'; then an option naming job boards (e.g. 'Indeed / Glassdoor'),
-    then LinkedIn. Any reasonable source is fine (AGENTS.md); obviously wrong sites (51 Job, 104, Bosszhipin, MOKA) never."""
+    """Pick a how-did-you-hear option from form_answers how_heard_prefer. Never a how_heard_never site."""
     if options:
         good = [o for o in options if not is_bad_source(o)]
-        for o in good:
-            if re.search(r"job ?board", o, re.I):
-                return o
-        for o in good:
-            if re.fullmatch(r"\s*other\b.*", o, re.I):
-                return o
-        # no 'Job board' and no 'Other': an option naming job boards (e.g. 'Indeed / Glassdoor') is the job-board answer
-        for o in good:
-            if re.search(r"\bjob (site|website|posting site)|\bindeed\b|glassdoor|ziprecruiter|online job", o, re.I):
-                return o
-        for o in good:
-            if re.search(r"\blinked ?in\b", o, re.I):
-                return o
+        for pat in HOW_HEARD_PREFER:
+            for o in good:
+                if re.search(pat, o, re.I):
+                    return o
         return None
     return "Other" if field_type == "combobox" else ("Job board" if field_type in ("text", "textarea") else None)
 
@@ -492,7 +484,7 @@ def source_answer(options: list[str], field_type: str) -> Optional[str]:
 # ------------------------------------------------------------------ salary
 HOURS_PER_YEAR = 2080.0
 HOURS_PER_MONTH = 173.3
-DEFAULT_HOURLY = {"SWE": 30.0, "AI": 30.0, "DATA": 25.0}
+DEFAULT_HOURLY = {"SWE": 0.0, "AI": 0.0, "DATA": 0.0}
 
 _SALARY_LABEL = re.compile(
     r"salary|compensation|pay rate|pay expectation|expected pay|desired pay|hourly rate|"
@@ -728,7 +720,7 @@ def _place_parts(s: str) -> list[str]:
 
 
 def best_place_option(target: str, options: list[str]) -> Optional[int]:
-    """'Pittsburgh, PA, USA' vs 'Pittsburgh, Pennsylvania, United States': same city, then most matching parts."""
+    """'Springfield, PA, USA' vs 'Springfield, Pennsylvania, United States': same city, then most matching parts."""
     want = _place_parts(target)
     if not want:
         return None
@@ -758,24 +750,11 @@ def values_match(expected: str, actual: str) -> bool:
 
 
 # ----------------------------------------------- employers / current company
-# Lucina is a personal project (Independent Developer), never a current employer.
-FORBIDDEN_EMPLOYER_PATTERNS = re.compile(
-    r"lucina|personal ai agent|fumount|福山集",
-    re.I,
-)
-
-# Exact names as they appear on the resume / ALL_INFO. Experience & employer fields
-# should only use these three (never Lucina or other personal projects).
-ALLOWED_EMPLOYERS = (
-    "PricewaterhouseCoopers (PwC)",
-    "SDIC Securities",
-    "Carnegie Mellon University Human-Computer Interaction Institute — Augmented Design Capability Studio",
-)
-
-# Current company / employer (Ryan, 2026-11-14): he is no longer at PwC or SDIC; his only current position is the
-# CMU HCII lab. Use the lab's name (not "Carnegie Mellon University"); current job title = Research Assistant.
-CURRENT_COMPANY = "Augmented Design Capability Studio"
-CURRENT_TITLE = "Research Assistant"
+# Personal-project names that must never be entered as an employer (profile experience.forbidden_patterns).
+FORBIDDEN_EMPLOYER_PATTERNS = re.compile(r"a^")
+ALLOWED_EMPLOYERS: tuple[str, ...] = ()
+CURRENT_COMPANY = ""
+CURRENT_TITLE = ""
 _CURRENT_TITLE_Q = re.compile(
     r"current (job )?(title|position|role|job)\b|present (job )?(title|position)|"
     r"(job )?title (at|with) (your )?current|目前(的)?职位|现任职位", re.I)
@@ -794,7 +773,7 @@ _EMPLOYER_Q = re.compile(
 
 
 def is_forbidden_employer(value: str) -> bool:
-    """True if value names Lucina / other personal projects that must not be employers."""
+    """True if value names a personal project that must not be entered as an employer."""
     return bool(FORBIDDEN_EMPLOYER_PATTERNS.search(value or ""))
 
 
@@ -828,8 +807,8 @@ def sanitize_employer_value(value: str, *, current: bool = False) -> Optional[st
     if is_forbidden_employer(v) or (current and not v):
         return CURRENT_COMPANY
     if current and v:
-        # Current company is the lab only (PwC / SDIC are past internships). Keep the value only if it names the lab.
-        if re.search(r"augmented design", v, re.I):
+        # Keep the value only when it already names the configured current employer.
+        if CURRENT_COMPANY and CURRENT_COMPANY.lower() in v.lower():
             return None
         return CURRENT_COMPANY
     return None
@@ -846,19 +825,9 @@ def is_location_question(text: str) -> bool:
 
 
 # ------------------------------------------------- multi-entry (repeatable) sections
-# Canonical work-experience entries, most recent first. Only these three are ever entered as employers.
-EXPERIENCE_ENTRIES = (
-    {"company": "PricewaterhouseCoopers (PwC)", "short": "PwC", "title": "IT Consulting Intern",
-     "location": "Shenzhen, China", "start": "2026-07", "end": "2026-09", "current": False},
-    {"company": "SDIC Securities", "short": "SDIC Securities",
-     "title": "Assistant to Chief Analyst, Chemical Industry Research",
-     "location": "Shenzhen, China", "start": "2026-06", "end": "2026-07", "current": False},
-    {"company": "Carnegie Mellon University Human-Computer Interaction Institute — Augmented Design Capability Studio",
-     "short": "CMU HCII", "title": "Research Assistant", "location": "Pittsburgh, PA, USA",
-     "start": "2026-01", "end": "", "current": True},  # Ryan is still in the lab (2026-11-14): currently work here, no end date
-)
-# How many entries to open per section kind when the form starts with fewer (education: CMU only).
-ENTRY_TARGETS = {"experience": len(EXPERIENCE_ENTRIES), "education": 1}
+# Work-experience rows from the profile, most recent first. _bind() fills these.
+EXPERIENCE_ENTRIES: tuple[dict, ...] = ()
+ENTRY_TARGETS = {"experience": 0, "education": 1}
 
 _KIND_RE = (
     ("education", re.compile(r"academic (experience|history|background)|education", re.I)),
@@ -958,8 +927,7 @@ def is_other_roles_question(text: str) -> bool:
     return bool(_OTHER_ROLES_Q.search(text or ""))
 
 
-# Commute / residence / relocation (Ryan, 2026-11-12, AGENTS.md): Yes for ANY work city. Supersedes the older
-# FORM_ANSWERS line that only allowed "currently live within commuting distance" = Yes for Pittsburgh.
+# Commute / relocation. The yes/no scope comes from form_answers relocate_scope (E7).
 _COMMUTE_Q = re.compile(
     r"\bcommut\w*|\brelocat\w*|\bwithin (a )?(reasonable )?(driving|commuting) distance|"
     r"\b(live|reside|located|based) (in|near|within|around)\b.{0,60}\b(area|city|office|location|distance|region|metro)|"
@@ -968,14 +936,34 @@ _COMMUTE_Q = re.compile(
     r"\bwork (on-?site|in[- ]person|in office)\b.{0,40}\b(able|willing|can you|are you)", re.I)
 
 
+COMMUTE_SCOPE = "any_city"
+COMMUTE_CITIES: tuple[str, ...] = ()
+COMMUTE_NO_ACTION = "no"
+
+
+def commute_decision(label: str) -> str:
+    """Yes, No, or pending for a commute / relocate / local question, from form_answers."""
+    scope = (COMMUTE_SCOPE or "any_city").strip().lower()
+    if scope in {"any", "any_city", "yes"}:
+        return "Yes"
+    if scope in {"no"}:
+        return "No"
+    if scope in {"pending"}:
+        return "pending"
+    text = label or ""
+    if any(re.search(re.escape(c), text, re.I) for c in COMMUTE_CITIES if c):
+        return "Yes"
+    return "No" if COMMUTE_NO_ACTION.strip().lower() in {"no", "n"} else "pending"
+
+
 def is_commute_question(text: str) -> bool:
     """Yes/No question about commuting, living near / being local to the office, relocating, or working on-site.
-    Not: relocation assistance / package / reimbursement questions (those are not a yes-for-any-city answer)."""
+    Not: relocation assistance / package / reimbursement questions."""
     t = text or ""
     return bool(_COMMUTE_Q.search(t)) and not re.search(r"assistance|package|reimburs|stipend|benefit|bonus|expense", t, re.I)
 
 
-# Restrictive covenants: non-compete / non-solicit / NDA / confidentiality agreements binding him -> No (Ryan, 2026-11-12)
+# Restrictive covenants: non-compete / non-solicit / NDA / confidentiality agreements binding him -> No (the applicant, 2026-11-12)
 _COVENANT_Q = re.compile(
     r"non[- ]?compet\w*|non[- ]?solicit\w*|restrictive covenant|\bNDA\b|non[- ]?disclosure agreement|"
     r"confidentiality (agreement|obligation)|(bound by|subject to|party to) (any )?(an? )?(agreement|contract|covenant)", re.I)
@@ -988,7 +976,7 @@ def is_restrictive_covenant_question(text: str) -> bool:
     return bool(_COVENANT_Q.search(t)) and not re.search(r"willing to (sign|enter|abide)|agree to|will you sign|acknowledge|please sign", t, re.I)
 
 
-# Postgraduate enrollment after this internship (Ryan, 2026-11-14): No. Not a graduation-date question.
+# Postgraduate enrollment after this internship. The answer is form_answers postgrad_after_internship (E8).
 _POSTGRAD_INTENT_Q = re.compile(
     r"(intend|plan|planning|expect|going) to (enroll|pursue|attend|complete|begin|start).{0,60}"
     r"(post-?graduate|graduate degree|master'?s|ph\.?d|\bMBA\b)"
@@ -1012,14 +1000,12 @@ def affirmative_option(options: list[str]) -> Optional[str]:
     return None
 
 
-# graduation date / year / class standing — tied to the uploaded resume template
-# 2028 templates (default, and every non-SWE direction): May 2028.
-# 2029 SWE template (sophomore-allowed jobs): June 2029, matching the resume.
-DEFAULT_GRAD_YEAR = 2028
-GRAD_YEAR = "2028"  # backward-compatible alias; prefer effective_grad_year()
-NO_GRAD_YEAR_PENDING = "no 2028 graduation year option"
-GRAD_MONTH_BY_YEAR = {2028: 5, 2029: 6}
-CLASS_STANDING_BY_YEAR = {2028: "Junior", 2029: "Sophomore"}
+# graduation date / year / class standing — tied to the uploaded resume and profile education years
+DEFAULT_GRAD_YEAR = 0
+GRAD_YEAR = ""
+NO_GRAD_YEAR_PENDING = "no graduation year option"
+GRAD_MONTH_BY_YEAR: dict[int, int] = {}
+CLASS_STANDING_BY_YEAR: dict[int, str] = {}
 MONTH_NAMES = {1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6: "June",
                7: "July", 8: "August", 9: "September", 10: "October", 11: "November", 12: "December"}
 MONTH_ABBR = {1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun",
@@ -1066,19 +1052,19 @@ def class_standing_for_year(year: Optional[int] = None) -> str:
 
 
 def infer_grad_year_from_resume_path(path: str) -> Optional[int]:
-    """2029 only for the SWE mother template `SWE\\Ryan Zhou Resume.pdf`; everything else is 2028."""
+    """Graduation year of a mother-template PDF, from me/templates.toml. Unknown paths use the profile default."""
     if not (path or "").strip():
         return None
     try:
         from .p2.selector import grad_year_from_pdf
         return grad_year_from_pdf(path)
     except Exception:
-        p = path.replace("/", "\\").lower()
-        return 2029 if p.endswith(r"\swe\ryan zhou resume.pdf") else 2028
+        return DEFAULT_GRAD_YEAR or None
 
 
 def effective_grad_year(explicit=None, resume_path: str = "") -> int:
-    if explicit in (2028, 2029) or str(explicit).strip() in ("2028", "2029"):
+    years = set(GRAD_MONTH_BY_YEAR)
+    if explicit is not None and str(explicit).strip().isdigit() and int(str(explicit).strip()) in years:
         return int(explicit)
     return infer_grad_year_from_resume_path(resume_path) or DEFAULT_GRAD_YEAR
 
@@ -1353,14 +1339,7 @@ _CURRENT_LOC_Q = re.compile(r"current(ly)? (location|city|based|located|reside)|
                             r"city and state of residence|location \(city\)|^location$|^city$|home address", re.I)
 _ANY_LOC_OPT = re.compile(r"^\s*(either|any|both|all( of the above| locations)?|no preference|open to (any|all)|flexible|anywhere)\b", re.I)
 _NOT_A_LOC_OPT = re.compile(r"none of the above|^\s*none\b|^\s*other\b|not (open|willing|interested)|prefer not|^\s*no\b|n/?a\b|^\s*(select|choose)(\s+one)?\b", re.I)
-LOCATION_RANKING = [  # FORM_ANSWERS: posted location first, then this order
-    ("Bay Area", r"san francisco|\bsf\b|bay area|san jose|palo alto|mountain view|menlo park|sunnyvale|santa clara|redwood city|"
-                 r"oakland|berkeley|cupertino|san mateo|foster city|burlingame|san bruno|fremont|milpitas|silicon valley"),
-    ("Chicago", r"chicago"),
-    ("New York", r"new york|\bnyc\b|\bny\b|brooklyn|manhattan|jersey city"),
-    ("Pittsburgh", r"pittsburgh"),
-    ("Los Angeles", r"los angeles|\bla\b|santa monica|culver city|playa vista|pasadena"),
-]
+LOCATION_RANKING: list[tuple[str, str]] = []  # filled from filters [p2.location]
 
 
 def is_location_preference_question(text: str) -> bool:
@@ -1384,7 +1363,7 @@ def posted_locations(job_context: str) -> list[str]:
 
 
 def rank_location_option(options: list[str], job_context: str = "") -> Optional[str]:
-    """Single choice: an 'either / any' option, else the posted location, else Bay Area > Chicago > New York > Pittsburgh > LA."""
+    """Single choice: an 'either / any' option, else the posted location, else the configured city ranking."""
     opts = [o for o in options or [] if o and not _NOT_A_LOC_OPT.search(o) and not re.fullmatch(r"\s*(select|choose)\.*\s*", o, re.I)]
     for o in opts:
         if _ANY_LOC_OPT.search(o):
@@ -1421,7 +1400,7 @@ def preferred_location_slot(label: str) -> Optional[int]:
 
 
 def ranked_location_options(options: list[str], job_context: str = "") -> list[str]:
-    """Distinct real locations in preference order (posted, then Bay Area > Chicago > NY > Pittsburgh > LA, then the rest).
+    """Distinct real locations in preference order (posted location, then the configured ranking, then the rest).
     Skips Either/Any and None/Other so Preferred Location 1/2/3 can be filled with different cities."""
     opts = [o for o in options or [] if o and not _NOT_A_LOC_OPT.search(o)
             and not re.fullmatch(r"\s*(select|choose)\.*\s*", o, re.I)
@@ -1451,10 +1430,10 @@ def pick_preferred_location(options: list[str], job_context: str = "", slot: Opt
     return None
 
 
-# ------------------------------------------------------------------ export control (Ryan, 2026-11-09)
-EXPORT_CITIZENSHIP_ANSWER = "China, citizen since birth (2006); Guinea-Bissau, permanent resident since 2018"
-EXPORT_CITIZENSHIP_COUNTRY = "China"          # citizen since birth (2006)
-EXPORT_RESIDENCY_COUNTRY = "Guinea-Bissau"    # permanent resident since 2018
+# ------------------------------------------------------------------ export control (profile work_auth)
+EXPORT_CITIZENSHIP_ANSWER = ""
+EXPORT_CITIZENSHIP_COUNTRY = ""
+EXPORT_RESIDENCY_COUNTRY = ""
 _EMBARGO_NAMES = re.compile(r"north korea|\bdprk\b|syria|\biran\b|cuba|crimea|embargoed|sanctioned countr", re.I)
 _EXPORT_CTX = re.compile(r"export|deemed export|\bEAR\b|\bITAR\b|licens", re.I)
 _CITIZEN_WORDS = re.compile(r"citizen|nationalit|permanent resid|national of", re.I)
@@ -1467,7 +1446,7 @@ _ADULT_Q = re.compile(r"\b(18|eighteen)\s*(years|yrs)?(\s*of\s*age)?\s*(old\s*)?
 
 
 def is_adult_question(label: str) -> bool:
-    """'Are you 18 years of age or older?' Ryan was born in 2006 (his export-control answer), so: Yes."""
+    """'Are you 18 years of age or older?' The answer is profile work_auth.age_18_or_older (C8)."""
     return bool(_ADULT_Q.search(label or ""))
 
 
@@ -1478,9 +1457,8 @@ def positive_option(options):
     return None
 
 
-# Ryan's own countries (citizen of China since birth; permanent resident of Guinea-Bissau). A "listed countries" export
-# question that names one of them is a Yes, never the embargo No (HPE 2026-11-14: list of 31 countries incl. China(PRC)).
-_OWN_COUNTRIES = re.compile(r"\bchina\b|\bPRC\b|people'?s republic of china|guinea[- ]bissau", re.I)
+# Countries from the profile. A listed-countries export question that names one of them is Yes, not the embargo No.
+_OWN_COUNTRIES = re.compile(r"a^")
 
 
 def lists_own_country(label: str) -> bool:
@@ -1489,15 +1467,14 @@ def lists_own_country(label: str) -> bool:
 
 
 def is_listed_own_country_question(label: str) -> bool:
-    """'Are you a citizen / permanent resident of any of: ..., China(PRC), Cuba, ...?' -> Yes (China citizen)."""
+    """A citizenship/residency list that names one of the applicant's countries -> Yes, not the embargo No."""
     t = label or ""
     return bool(lists_own_country(t) and (_CITIZEN_WORDS.search(t) or re.search(r"resident|reside|passport", t, re.I))
                 and (_EMBARGO_NAMES.search(t) or re.search(r"(any|one) of (the|these) (following |listed )?countr|countries listed|listed below", t, re.I)))
 
 
 def is_embargoed_country_question(label: str) -> bool:
-    """'Are you a citizen/national/resident of Cuba, Iran, North Korea, Syria ...?' -> No (only when China / Guinea-Bissau
-    are not in the list)."""
+    """Embargoed-country citizenship question. Not this question when the list names one of the applicant's countries."""
     t = label or ""
     if lists_own_country(t):
         return False
@@ -1530,7 +1507,7 @@ def country_option(options: list[str], country: str = EXPORT_CITIZENSHIP_COUNTRY
 
 
 def export_country_targets(label: str) -> list[str]:
-    """Countries for a select-style export question: China (citizen) and/or Guinea-Bissau (permanent resident)."""
+    """Countries for a select-style export question: citizenship country and/or residency country from the profile."""
     t = label or ""
     asks_cit = bool(re.search(r"citizen|nationalit|national of", t, re.I))
     asks_pr = bool(re.search(r"permanent resid", t, re.I))
@@ -1542,13 +1519,28 @@ def export_country_targets(label: str) -> list[str]:
     return out
 
 
-# ------------------------------------------------------------------ names (Ryan, 2026-11-14)
-# Legal name LinFeng Zhou; preferred first name Ryan. A name field never gets "LinFeng (Ryan) Zhou" (the resume display
-# form): legal / generic full-name fields get the legal name, preferred-name fields get Ryan.
-LEGAL_FIRST_NAME = "LinFeng"
-LAST_NAME = "Zhou"
-PREFERRED_FIRST_NAME = "Ryan"
-LEGAL_FULL_NAME = f"{LEGAL_FIRST_NAME} {LAST_NAME}"
+# ------------------------------------------------------------------ names (profile identity)
+LEGAL_FIRST_NAME = ""
+LAST_NAME = ""
+PREFERRED_FIRST_NAME = ""
+PREFERRED_LAST_NAME = ""
+LEGAL_FULL_NAME = ""
+USE_PREFERRED_NAME = False
+PHONE_DISPLAY = ""
+SCHOOL_NAME = ""
+WORK_AUTH_ANSWER = "yes"
+WORK_AUTH_STRICT_ANSWER = "yes"
+STEM_OPT_ANSWER = "yes"
+ADULT_ANSWER = "yes"
+HISPANIC_ANSWER = "no"
+DRUG_TEST_ANSWER = "yes"
+BACKGROUND_ANSWER = "no"
+POSTGRAD_ANSWER = "no"
+SMS_ANSWER = "yes"
+OTHER_ROLES_ANSWER = "yes"
+COVENANT_ANSWER = "no"
+AI_NOTETAKER = "opt_in"
+AI_MATCHING = "allow"
 
 _NAME_LABEL_CLEAN = re.compile(r"\s*\((as (it )?(appears|shown)|e\.g\.|optional|if applicable)[^)]*\)|[*:：]+|\s+", re.I)
 _PREF_CTX = re.compile(r"prefer|nick ?name|goes? by|known as|chosen name", re.I)
@@ -1588,8 +1580,24 @@ def name_field_kind(label: str, context: str = "") -> Optional[str]:
 
 
 def name_value(kind: str) -> Optional[str]:
-    return {"preferred_first": PREFERRED_FIRST_NAME, "preferred_last": LAST_NAME, "first": LEGAL_FIRST_NAME,
+    pref_last = PREFERRED_LAST_NAME or LAST_NAME
+    return {"preferred_first": PREFERRED_FIRST_NAME, "preferred_last": pref_last, "first": LEGAL_FIRST_NAME,
             "last": LAST_NAME, "full": LEGAL_FULL_NAME}.get(kind)
+
+
+def _yn(value: str) -> str:
+    s = (value or "").strip().lower()
+    if s in {"yes", "y", "true", "opt_in", "allow"}:
+        return "Yes"
+    if s in {"no", "n", "false", "opt_out"}:
+        return "No"
+    return "pending"
+
+
+def work_auth_decision(label: str) -> str:
+    """Yes, No, or pending. Stricter 'any employer / unlimited' wording uses the unrestricted answer (C3)."""
+    strict = bool(re.search(r"unrestricted|any employer|unlimited duration", label or "", re.I))
+    return _yn(WORK_AUTH_STRICT_ANSWER if strict else WORK_AUTH_ANSWER)
 
 
 def is_preferred_name_toggle(label: str) -> bool:
@@ -1634,7 +1642,7 @@ def unique_chips(chips: list[str]) -> list[str]:
     return out
 
 
-# Hispanic / Latino ethnicity: Ryan is not Hispanic or Latino (t138u, 2026-11-14) -> No, never the decline option.
+# Hispanic / Latino. The answer and whether decline is allowed come from form_answers (E14).
 _HISPANIC_Q = re.compile(r"\b(hispanic|latino|latina|latinx)\b", re.I)
 _DECLINE_OPT = re.compile(r"decline|prefer not|do not wish|don'?t wish|not (to )?(disclose|specify|answer)|choose not", re.I)
 
@@ -1672,3 +1680,81 @@ _SKILLS_LABEL = re.compile(r"\bskills?\b", re.I)
 def is_skills_label(label: str) -> bool:
     """Workday 'Type to Add Skills' / 'Skills' tag list (partial selection is fine)."""
     return bool(_SKILLS_LABEL.search(label or "")) and not re.search(r"\blanguage", label or "", re.I)
+
+
+def _bind() -> None:
+    """Copy the loaded applicant into the module globals the enforcers already read."""
+    global GITHUB_URL, MAJOR_EXACT, MAJOR_FALLBACK, MAJOR_FALLBACKS, MAJOR_FALLBACK_PATTERNS
+    global DEFAULT_HOURLY, FORBIDDEN_EMPLOYER_PATTERNS, ALLOWED_EMPLOYERS, CURRENT_COMPANY, CURRENT_TITLE
+    global EXPERIENCE_ENTRIES, ENTRY_TARGETS, DEFAULT_GRAD_YEAR, GRAD_YEAR, NO_GRAD_YEAR_PENDING
+    global GRAD_MONTH_BY_YEAR, CLASS_STANDING_BY_YEAR, LOCATION_RANKING
+    global EXPORT_CITIZENSHIP_ANSWER, EXPORT_CITIZENSHIP_COUNTRY, EXPORT_RESIDENCY_COUNTRY, _OWN_COUNTRIES
+    global LEGAL_FIRST_NAME, LAST_NAME, PREFERRED_FIRST_NAME, PREFERRED_LAST_NAME, LEGAL_FULL_NAME
+    global USE_PREFERRED_NAME, PHONE_DISPLAY, SCHOOL_NAME
+    global HOW_HEARD_PREFER, HOW_HEARD_LEAF, HOW_HEARD_NEVER
+    global COMMUTE_SCOPE, COMMUTE_CITIES, COMMUTE_NO_ACTION
+    global WORK_AUTH_ANSWER, WORK_AUTH_STRICT_ANSWER, STEM_OPT_ANSWER, ADULT_ANSWER, HISPANIC_ANSWER
+    global DRUG_TEST_ANSWER, BACKGROUND_ANSWER, POSTGRAD_ANSWER, SMS_ANSWER, OTHER_ROLES_ANSWER
+    global COVENANT_ANSWER, AI_NOTETAKER, AI_MATCHING
+    from .applicant import load
+    from . import policy
+    policy.clear_caches()
+    a = load()
+    GITHUB_URL = a.github
+    MAJOR_EXACT = a.major_exact
+    MAJOR_FALLBACKS = tuple(a.major_fallbacks)
+    MAJOR_FALLBACK = MAJOR_FALLBACKS[0] if MAJOR_FALLBACKS else ""
+    MAJOR_FALLBACK_PATTERNS = tuple(a.major_fallback_patterns)
+    hourly = a.form.get("default_hourly") or {}
+    DEFAULT_HOURLY = {str(k): float(v) for k, v in hourly.items()}
+    FORBIDDEN_EMPLOYER_PATTERNS = re.compile(a.forbidden_employer_pattern, re.I)
+    ALLOWED_EMPLOYERS = tuple(a.allowed_employers)
+    CURRENT_COMPANY = a.current_company
+    CURRENT_TITLE = a.current_title
+    EXPERIENCE_ENTRIES = tuple(a.experience_entries)
+    ENTRY_TARGETS = {"experience": len(EXPERIENCE_ENTRIES), "education": a.education_entries}
+    by_year = a.grad_by_year
+    GRAD_MONTH_BY_YEAR = {y: month for y, (month, _st) in by_year.items()}
+    CLASS_STANDING_BY_YEAR = {y: st for y, (_month, st) in by_year.items()}
+    DEFAULT_GRAD_YEAR = a.grad_year
+    GRAD_YEAR = str(a.grad_year)
+    NO_GRAD_YEAR_PENDING = f"no {a.grad_year} graduation year option"
+    LOCATION_RANKING = policy.location_order()
+    EXPORT_CITIZENSHIP_ANSWER = a.export_answer
+    EXPORT_CITIZENSHIP_COUNTRY = a.citizenship_countries[0] if a.citizenship_countries else ""
+    EXPORT_RESIDENCY_COUNTRY = a.residency_countries[0] if a.residency_countries else ""
+    own = "|".join(f"(?:{p})" for p in a.own_country_patterns) or r"a^"
+    _OWN_COUNTRIES = re.compile(own, re.I)
+    LEGAL_FIRST_NAME = a.legal_first
+    LAST_NAME = a.legal_last
+    PREFERRED_FIRST_NAME = a.preferred_first
+    PREFERRED_LAST_NAME = a.preferred_last
+    LEGAL_FULL_NAME = a.legal_full
+    USE_PREFERRED_NAME = a.use_preferred_name
+    PHONE_DISPLAY = a.phone_display
+    SCHOOL_NAME = a.school
+    form = a.form
+    HOW_HEARD_PREFER = tuple(str(x) for x in (form.get("how_heard_prefer") or []))
+    HOW_HEARD_LEAF = tuple(str(x) for x in (form.get("how_heard_leaf") or HOW_HEARD_PREFER))
+    never = str(form.get("how_heard_never") or "")
+    HOW_HEARD_NEVER = re.compile(never if never.strip() else r"a^", re.I)
+    COMMUTE_SCOPE = str(form.get("relocate_scope") or "any_city")
+    COMMUTE_CITIES = tuple(str(x) for x in (form.get("relocate_yes_cities") or []))
+    COMMUTE_NO_ACTION = str(form.get("relocate_no_action") or "no")
+    auth = a.profile.get("work_auth") or {}
+    WORK_AUTH_ANSWER = str(auth.get("work_authorized") or "pending")
+    WORK_AUTH_STRICT_ANSWER = str(auth.get("work_authorized_unrestricted") or WORK_AUTH_ANSWER)
+    STEM_OPT_ANSWER = str(auth.get("stem_opt_extension") or "pending")
+    ADULT_ANSWER = str(auth.get("age_18_or_older") or "pending")
+    HISPANIC_ANSWER = str(form.get("hispanic_latino") or "pending")
+    DRUG_TEST_ANSWER = str(form.get("drug_test") or "pending")
+    BACKGROUND_ANSWER = str(form.get("background_default") or "pending")
+    POSTGRAD_ANSWER = str(form.get("postgrad_after_internship") or "pending")
+    SMS_ANSWER = str(form.get("sms_consent") or "pending")
+    OTHER_ROLES_ANSWER = str(form.get("consider_other_roles") or "pending")
+    COVENANT_ANSWER = str(form.get("noncompete_bound") or "no")
+    AI_NOTETAKER = str(form.get("ai_notetaker") or "pending")
+    AI_MATCHING = str(form.get("ai_matching") or "allow")
+
+
+_bind()

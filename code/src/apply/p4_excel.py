@@ -1,4 +1,4 @@
-"""Write a P4 run's staged Excel rows into the LIVE workbooks, in place (run on Ryan's PC, or called by the
+"""Write a P4 run's staged Excel rows into the LIVE workbooks, in place (run on the applicant's PC, or called by the
 orchestrator when it runs there).  No copies, no backups; dedupe first; read back.  Never prints a password.
 
     python -m apply.p4_excel <stage_dir> [--project <data root>] [--secrets-json <tmp file>] [--dry-check]
@@ -6,7 +6,7 @@ orchestrator when it runs there).  No copies, no backups; dedupe first; read bac
 
 <stage_dir> is <run_dir>/pc_stage from apply.orchestrate: tracker_rows.json, account_rows.json, archive/applications/.
 * archive/applications/ is copied into <project>/applications (existing files are left alone), so the tracker's
-  relative links ../applications/<YYYY>/<date>_<Company>_<id>/{Ryan%20Zhou%20Resume.pdf,jd.txt,...} resolve.
+  relative links ../applications/<YYYY>/<date>_<Company>_<id>/{Avery%20Example%20Resume.pdf,jd.txt,...} resolve.
   The I (jd) link is not written here: it is an outbox change (bin/apply tracker apply-outbox).
 * tracker rows: apply.tracker_write.append_applications (status Applied; G = submit date; N/P relative links).
   Rows already present (url key / job id / company+title) are skipped.
@@ -55,8 +55,8 @@ def write_stage(stage: Path, project: Path, secrets_json: str = "", dry_check: b
     from . import accounts, tracker_write
     from .p2 import tracker_read
     stage, project = Path(stage), Path(project)
-    tracker = project / "tracking" / "tech投递2027.xlsx"
-    acct_xlsx = project / "tracking" / "公司账号.xlsx"
+    tracker = project / "tracking" / "applications.xlsx"
+    acct_xlsx = project / "tracking" / "accounts.xlsx"
     rows = json.loads((stage / "tracker_rows.json").read_text(encoding="utf-8")) if (stage / "tracker_rows.json").exists() else []
     accts = json.loads((stage / "account_rows.json").read_text(encoding="utf-8")) if (stage / "account_rows.json").exists() else []
     secrets = {}
@@ -75,7 +75,7 @@ def write_stage(stage: Path, project: Path, secrets_json: str = "", dry_check: b
         acc_todo = []
         for a in accts:
             if a["company"].strip().lower() in have:
-                res["account_skipped"].append({"company": a["company"], "why": "company already in 公司账号"})
+                res["account_skipped"].append({"company": a["company"], "why": "company already in the accounts workbook"})
                 continue
             pw = _shared_password() if a.get("password_source") == "shared" else secrets.get(a.get("job_key", ""), "")
             if not pw:

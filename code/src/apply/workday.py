@@ -2,7 +2,7 @@
 
 Workday pages are driven by their stable data-automation-id attributes. Each wizard step is read into the same
 Snapshot/Field model the generic runner uses, so the AnswerPlanner and every code-level FORM_ANSWERS rule
-(AI-use pending, SSN, transcript, source, major, export control, experience entries = PwC / SDIC / CMU HCII ...)
+(AI-use pending, SSN, transcript, source, major, export control, experience entries = PwC / SDIC / the lab ...)
 apply unchanged. Passwords are never logged.
 """
 from __future__ import annotations
@@ -274,7 +274,7 @@ def authenticate(page, creds: Credentials, on_created: Optional[Callable[[Creden
                  prefer_signin: bool = False) -> AuthOutcome:
     """From the Workday sign-in / create-account screen to the application wizard.
 
-    Create Account first (Ryan's shared password; site-suggested or generated strong password if the site rejects it
+    Create Account first (the applicant's shared password; site-suggested or generated strong password if the site rejects it
     for complexity). If the account already exists, sign in. on_created(creds) is called right after a new account
     is accepted (so 公司账号.xlsx gets the password actually used). Email verification links come from get_link.
     """
@@ -545,7 +545,7 @@ def read_step(page) -> tuple[Snapshot, str]:
 
 def _open_listbox(page, key: str):
     # a prompt / listbox left open by the previous field would be read as this select's options
-    # (GM 2026-11-15: Degree "options" were the School prompt's ['Carnegie Mellon University'] -> pending)
+    # (GM 2026-11-15: Degree "options" were the School prompt's ['Example University'] -> pending)
     dismiss_popups(page)
     btn = page.locator(f'[data-wd-key="{key}"] button[aria-haspopup="listbox"]').first
     try:
@@ -608,7 +608,7 @@ _PROMPT_OPTS = '[role="listbox"]:visible [role="option"], [data-automation-id="p
 
 
 def _search_prompt(page, inp, w: str, before: list[str], timeout_ms: int = 6000, loose: bool = False):
-    """Type a search into a Workday prompt and wait for the RESULTS, not the stale list. Panera/Highmark/CMU 2026-11-14:
+    """Type a search into a Workday prompt and wait for the RESULTS, not the stale list. Panera/Highmark/the school 2026-11-14:
     reading 1.2 s after Enter still saw the alphabetical list, so 'Statistics' was 'not found' and the major fell back to
     Mathematics (the late results showed up on the next open). Polls until a match appears or the list stops changing."""
     inp.fill(w)
@@ -1088,7 +1088,7 @@ class WorkdayFiller:
             waited += 300
 
     def _upgrade_major(self, f: Field, c, current: str, chain: list[str]) -> Optional[str]:
-        """A saved draft keeps the old fallback (BMS 2026-11-14: Mathematics). If a better family in Ryan's order
+        """A saved draft keeps the old fallback (BMS 2026-11-14: Mathematics). If a better family in the applicant's order
         (ML > Statistics > CS > Math) exists, swap it in; if nothing better is offered, put the old value back."""
         fam = rules._major_family(current)
         better = [w for w in chain if (rules._major_family(w) if rules._major_family(w) is not None else 9) < (fam if fam is not None else 9)]
@@ -1460,11 +1460,11 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
         is_review = bool(re.search(r"^review", step, re.I)) or re.fullmatch(r"submit", nxt_text or "", re.I) is not None
         if re.search(r"assessment", step, re.I) and _visible(page, 'button:has-text("Take Assessment"), a:has-text("Take Assessment")'):
             # third-party questionnaire (e.g. WOTC tax-credit screening, often asks SSN / date of birth) in a popup:
-            # never filled automatically; the draft is saved so Ryan can finish it.
+            # never filled automatically; the draft is saved so the applicant can finish it.
             body = _body_text(page)
             what = "WOTC tax-credit questionnaire" if re.search(r"WOTC|work opportunity tax", body, re.I) else "assessment"
             pending[f"{step}:assessment"] = {"field": f"Take Assessment ({what})", "page": step_no, "step": step, "required": True,
-                                             "reason": "third-party assessment in a popup (may ask SSN / date of birth); Ryan completes it, then Review → Submit"}
+                                             "reason": "third-party assessment in a popup (may ask SSN / date of birth); the applicant completes it, then Review → Submit"}
             _shot(page, run_dir, f"pending-step{step_no}")
             return done(rules.PENDING, f"Workday step '{step}' needs a third-party {what}; draft saved, not submitted")
         if is_review or on_review(page):
@@ -1503,7 +1503,7 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
                 info["stuck_fallback"] = True
                 if not actions or all(a.action == "skip" for a in actions):
                     # nothing to try: fall through to the sweep so an empty required field still ends PENDING
-                    # (named for Ryan), but never press Next again for a fallback that changed nothing
+                    # (named for the applicant), but never press Next again for a fallback that changed nothing
                     fb["outcome"] = "no fix proposed"
                     actions, fb_nofix = [], True
             else:
@@ -1536,7 +1536,7 @@ def run_workday(page, url: str, ctx, planner, res, run_dir: Path, done, submit: 
             history.append(f"attempt {attempt + 1}: {len(results)} filled, {len(bad)} mismatches: "
                            + "; ".join(f"{r.label[:60]} -> {r.note or r.actual}" for r in bad)[:800])
             if any(p["required"] and p["step"] == step for p in pending.values()):
-                res.errors.append(f"required item(s) left for Ryan on Workday step '{step}'")
+                res.errors.append(f"required item(s) left for the applicant on Workday step '{step}'")
                 _shot(page, run_dir, f"pending-step{step_no}")
                 return done(rules.PENDING)
             # pre-page-turn sweep on a FRESH read of this step: every required field (in every entry block) must hold a value

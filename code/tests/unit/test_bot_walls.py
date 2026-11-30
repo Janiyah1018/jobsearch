@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.browser
+
 from apply import rules
 from apply.answer_planner import AnswerPlanner, Context
 from apply.form_reader import read_page
@@ -54,7 +56,7 @@ def test_rules_bot_block_reason():
 @pytest.mark.parametrize("mock,needle", [("datadome.html", "DataDome"), ("cloudflare.html", "Cloudflare")])
 def test_wall_before_form_is_blocked(page, tmp_path, mock, needle):
     res = _run(page, (MOCK / mock).as_uri(), tmp_path, submit=True)
-    assert res.status == rules.BLOCKED and res.ryan_status == "未提交"
+    assert res.status == rules.BLOCKED and res.applicant_status == "未提交"
     assert needle in res.reason and not res.submit_clicked and res.resubmit_safe
     assert Path(res.screenshot).name == "debug-blocked.png" and Path(res.screenshot).exists()
 
@@ -70,7 +72,7 @@ def test_reader_flags_hcaptcha_challenge_only_when_puzzle_shown(page):
                                                ("hcaptcha", rules.CAPTCHA, "debug-captcha.png")])
 def test_after_submit_ends_without_retry(page, tmp_path, mode, status, shot):
     res = _run(page, (MOCK / "submit_outcomes.html").as_uri() + f"?mode={mode}", tmp_path, submit=True)
-    assert res.status == status and res.ryan_status == "未提交", (res.errors, res.reason)
+    assert res.status == status and res.applicant_status == "未提交", (res.errors, res.reason)
     assert res.submit_clicked and not res.submitted and not res.resubmit_safe
     assert page.evaluate("window.__clicks") == 1  # submit clicked exactly once
     assert "not retried" in res.reason
@@ -80,5 +82,5 @@ def test_after_submit_ends_without_retry(page, tmp_path, mode, status, shot):
 
 def test_mock_confirmation_still_detected(page, tmp_path):
     res = _run(page, (MOCK / "submit_outcomes.html").as_uri(), tmp_path, submit=True)
-    assert res.status == rules.SUBMITTED and res.ryan_status == "已提交"
+    assert res.status == rules.SUBMITTED and res.applicant_status == "已提交"
     assert Path(res.screenshot).name == "submission-confirmation.png"

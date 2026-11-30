@@ -1,0 +1,31 @@
+# H1 H3. Public GitHub internship lists. placeholder = false so tests can load them.
+placeholder = false
+
+[schedule]
+timezone = "America/New_York"
+discovery = "manual" # H3: manual | daily | weekly
+discovery_time = ""
+mail_sync = "09:00" # K5, daily when mail_sync_enabled
+mail_sync_enabled = false
+enabled = false
+
+[[feeds]]
+repository = "SimplifyJobs/Summer2027-Internships"
+url = "https://github.com/SimplifyJobs/Summer2027-Internships"
+branch = "dev"
+paths = ["README.md", "README-Off-Season.md"]
+purpose = "Primary aggregated internship list."
+
+[[feeds]]
+repository = "jobright-ai/2026-Software-Engineer-Internship"
+url = "https://github.com/jobright-ai/2026-Software-Engineer-Internship"
+branch = "master"
+paths = ["README.md"]
+purpose = "Supplementary SWE list."
+
+[[feeds]]
+repository = "vanshb03/Summer2027-Internships"
+url = "https://github.com/vanshb03/Summer2027-Internships"
+branch = "dev"
+paths = ["README.md"]
+purpose = "Supplementary summer list."

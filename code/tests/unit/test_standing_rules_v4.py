@@ -154,7 +154,7 @@ def test_voluntary_disability_self_id_not_treated_as_wotc():
     assert a.enforced != "wotc"
 
 
-# --- US work authorization = Yes (Ryan 2026-11-15); sponsorship untouched ---
+# --- US work authorization = Yes (the applicant 2026-11-15); sponsorship untouched ---
 MOTO = ("As required by the Immigration Reform and Control Act of 1986 (IRCA), Motorola has a legal obligation to employ only "
         "persons who can establish identity and authorization to work in the United States. Do you currently have unrestricted "
         "employment authorization that will allow you to work with any employer in the United States for an unlimited duration?")

@@ -7,7 +7,7 @@ fields with errors, the last failed fills -- and proposes field fixes. The propo
 * it goes through `answer_planner.enforce`, so every code-level standing rule (AI-use pending, SSN, salary, names,
   covenants, export control, major chain, ...) still wins;
 * it may only touch fields that are blocking (error text, required-and-empty, or a failed fill on this step);
-* it may never answer a field that is pending for Ryan, and it may only re-answer a field that the planner already
+* it may never answer a field that is pending for the applicant, and it may only re-answer a field that the planner already
   tried on this step or that a code rule (enforced) answers; any other answer becomes "pending" (required) or "skip";
 * it never writes new free text (essays) unless re-fixing a text the planner already wrote;
 * it never clicks anything: the wizard loop fills the actions and presses Save and Continue through the usual path,
@@ -201,9 +201,9 @@ def propose(planner, snap, step: str, history: list[str], page_errors: list[str]
         if f.key not in blocking:
             out.append(PlannedAction(f.key, "skip", None, "fallback: field is not blocking"))
             continue
-        if pk in pending:  # a decision left for Ryan stays his
-            out.append(PlannedAction(f.key, "pending", None, pending[pk].get("reason") or "pending for Ryan"))
-            record["dropped"].append(f"{f.label[:60]}: pending for Ryan")
+        if pk in pending:  # a decision left for the applicant stays his
+            out.append(PlannedAction(f.key, "pending", None, pending[pk].get("reason") or "pending for the applicant"))
+            record["dropped"].append(f"{f.label[:60]}: pending for the applicant")
             continue
         if pa.enforced in FORMAT_RULES and pa.action == "select" and f.type in CHOICE_TYPES and f.options \
                 and not _is_option(pa.value, f.options):
@@ -223,7 +223,7 @@ def propose(planner, snap, step: str, history: list[str], page_errors: list[str]
                 continue
         if pa.action in ("fill", "select", "check", "uncheck") and not pa.enforced and f.label not in tried:
             # an answer nobody (rules / planner) gave before: not the fallback's call
-            why = "fallback: question not answered by the planner or a standing rule; left for Ryan"
+            why = "fallback: question not answered by the planner or a standing rule; left for the applicant"
             out.append(PlannedAction(f.key, "pending" if f.required else "skip", None, why))
             record["dropped"].append(f"{f.label[:60]}: new answer not covered by rules")
             continue

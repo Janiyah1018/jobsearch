@@ -1,4 +1,4 @@
-"""Single entry point for every pipeline operation (any agent, any machine, or Ryan in a terminal).
+"""Single entry point for every pipeline operation (any agent, any machine, or the applicant in a terminal).
 
     python -m apply <command> [args...]        # or: bin/apply <command> ...
     python -m apply help                        # this list

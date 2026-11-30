@@ -1,0 +1,27 @@
+# K3 K4 J1. Mailboxes, noise, aliases. No tokens in this file.
+placeholder = false
+
+notify_on = ["oa", "interview", "offer"] # K4
+language = "en" # K4
+
+# Extra From: patterns treated as campus noise (regex fragments). Generic @lists. and
+# "activities board" matching also stays in the classifier.
+campus_noise = ["campusboard@", "campus-events@example.edu"]
+
+[[accounts]]
+address = "avery.example@example.edu"
+token_file = "gmail-token.json"
+primary = true
+
+[[accounts]]
+address = "old.example@example.com"
+token_file = "gmail-token-old.json"
+primary = false
+
+# Employer name aliases for mail matching only. The fixture keeps two groups so the
+# word-boundary regression (a short alias must not match a longer unrelated word) stays tested.
+[[aliases]]
+names = ["catl", "宁德时代", "contemporary amperex", "contemporary amperex technology"]
+
+[[aliases]]
+names = ["futu", "富途", "futu holdings", "富途证券"]

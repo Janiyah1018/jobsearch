@@ -8,11 +8,15 @@ from typing import Optional
 
 from apply.p2 import tracker_read
 
-# Bidirectional employer aliases for mail matching only (tracker name <-> email name).
-COMPANY_ALIAS_GROUPS = (
-    frozenset({"catl", "宁德时代", "contemporary amperex", "contemporary amperex technology"}),
-    frozenset({"futu", "富途", "futu holdings", "富途证券"}),
-)
+def alias_groups() -> tuple[frozenset, ...]:
+    """Employer aliases from me/mail.toml. Empty when the applicant listed none."""
+    from apply.applicant import load
+    groups = []
+    for row in load().mail.get("aliases") or []:
+        names = [str(n).lower() for n in (row.get("names") or []) if str(n).strip()]
+        if len(names) >= 2:
+            groups.append(frozenset(names))
+    return tuple(groups)
 
 REQ_PATTERNS = [
     re.compile(r"\bJR[-_]?(\d+)\b", re.I),
@@ -132,7 +136,7 @@ def alias_group(name: str) -> frozenset[str]:
     if not n:
         return frozenset()
     nk, cjk = tracker_read.company_key(n), _cjk(n)
-    for g in COMPANY_ALIAS_GROUPS:
+    for g in alias_groups():
         for alias in g:
             if nk and tracker_read.company_key(alias) == nk:
                 return g

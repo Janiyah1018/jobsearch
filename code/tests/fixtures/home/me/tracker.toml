@@ -1,0 +1,29 @@
+# K1 K2. English filenames. Column letters are the engine's workbook schema.
+placeholder = false
+
+applications_filename = "applications.xlsx"
+accounts_filename = "accounts.xlsx"
+header_row = 5
+first_data_row = 6
+status_values = ["Applied", "OA", "Interview", "Rejected", "Offer"]
+
+# Column letters on the first sheet. Do not rename these without updating the xlsx writer.
+[columns]
+company = "D"
+link = "E"
+title = "F"
+app_day = "G"
+due = "H"
+jd = "I"
+email = "J"
+status = "L"
+note = "M"
+resume_pdf = "N"
+resume_word = "O"
+screenshot = "P"
+application_link = "Q"
+
+[accounts_columns]
+company = "D"
+email = "E"
+password = "F"

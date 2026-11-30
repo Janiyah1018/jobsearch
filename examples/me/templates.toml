@@ -1,0 +1,62 @@
+# F1 F2. Paths are relative to $JOBAPPLY_HOME. PDFs are not in git.
+placeholder = true
+
+[default_for_direction]
+SWE = "SWE-2028"
+AI = "AI"
+"Data Engineer" = "DataEngineer"
+"General Data" = "GeneralData"
+
+[swe_by_grad_year]
+2028 = "SWE-2028"
+2029 = "SWE-2029"
+
+[templates.AI]
+p2_key = "AI"
+direction = "AI"
+role_category = "AI"
+tailored_family = "AI"
+pdf = "resumes/templates/AI/Example Resume.pdf"
+docx = "resumes/templates/AI/Example Resume.docx"
+graduation = "2028-05"
+archive_category = "AI"
+
+[templates.SWE-2028]
+p2_key = "SWE_2028"
+direction = "SWE"
+role_category = "SWE"
+tailored_family = "SWE"
+pdf = "resumes/templates/SWE-2028/Example Resume.pdf"
+docx = "resumes/templates/SWE-2028/Example Resume.docx"
+graduation = "2028-05"
+archive_category = "SWE"
+
+[templates.SWE-2029]
+p2_key = "SWE_2029"
+direction = "SWE"
+role_category = "SWE"
+tailored_family = "SWE"
+pdf = "resumes/templates/SWE-2029/Example Resume.pdf"
+docx = "resumes/templates/SWE-2029/Example Resume.docx"
+graduation = "2029-06"
+archive_category = "SWE"
+
+[templates.DataEngineer]
+p2_key = "Data Engineer"
+direction = "Data Engineer"
+role_category = "DATA"
+tailored_family = "DataEngineer"
+pdf = "resumes/templates/DataEngineer/Example Resume.pdf"
+docx = "resumes/templates/DataEngineer/Example Resume.docx"
+graduation = "2028-05"
+archive_category = "Data"
+
+[templates.GeneralData]
+p2_key = "General Data"
+direction = "General Data"
+role_category = "DATA"
+tailored_family = "GeneralData"
+pdf = "resumes/templates/GeneralData/Example Resume.pdf"
+docx = "resumes/templates/GeneralData/Example Resume.docx"
+graduation = "2028-05"
+archive_category = "Data"

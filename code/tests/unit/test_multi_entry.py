@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.browser
+
 from apply import rules
 from apply.answer_planner import AnswerPlanner, Context, enforce
 from apply.form_filler import FormFiller
@@ -32,7 +34,7 @@ def page(browser):
 
 
 def _ctx():
-    return Context(all_info="School: Carnegie Mellon University", form_answers="", resume_text="", role_category="SWE",
+    return Context(all_info="School: Example University", form_answers="", resume_text="", role_category="SWE",
                    salary=rules.choose_salary("SWE"), job_context="Mock - SWE Intern", resume_path="/tmp/x.pdf")
 
 
@@ -59,7 +61,7 @@ def test_add_button_classification():
 
 
 def test_experience_entries_never_lucina():
-    assert [e["short"] for e in rules.EXPERIENCE_ENTRIES] == ["PwC", "SDIC Securities", "CMU HCII"]
+    assert [e["short"] for e in rules.EXPERIENCE_ENTRIES] == ["Northwind", "Contoso Securities", "Example Studio"]
     assert not any(rules.is_forbidden_employer(e["company"] + e["title"]) for e in rules.EXPERIENCE_ENTRIES)
 
 
@@ -67,7 +69,7 @@ def test_enforce_sets_company_per_entry_and_blocks_lucina():
     fields = [Field(f"0:c{i}", 0, f"c{i}", "text", "Company Name", True, "", [], [], entry_kind="experience", entry_index=i)
               for i in range(4)]
     fields.append(Field("0:d1", 0, "d1", "textarea", "Description", False, "", [], [], entry_kind="experience", entry_index=1))
-    raw = [{"key": f.key, "action": "fill", "value": "Lucina - Personal AI Agent"} for f in fields]
+    raw = [{"key": f.key, "action": "fill", "value": "Sideproject Labs"} for f in fields]
     acts = {a.key: a for a in enforce(fields, raw, _ctx())}
     assert [acts[f"0:c{i}"].value for i in range(3)] == COMPANIES  # not all forced to the current company
     assert acts["0:c3"].action == "skip"                           # no 4th entry exists
@@ -90,7 +92,7 @@ def test_ensure_entries_adds_up_to_targets(page):
     page.goto((MOCK / "multi_entry.html").as_uri())
     snap = ensure_entries(page, read_page(page), FormFiller(page, "/tmp/x.pdf"))
     assert snap.entry_count("experience") == 3
-    assert snap.entry_count("education") == 1  # already had one, CMU only
+    assert snap.entry_count("education") == 1  # already had one, the school only
     idx = [f.entry_index for f in snap.fields if f.label == "Company"]
     assert idx == [0, 1, 2]
     # idempotent
@@ -122,5 +124,5 @@ def test_full_dry_run_fills_each_entry(page, mock, company_sel, tmp_path):
     assert companies == COMPANIES
     titles = page.eval_on_selector_all("input[name='title[]'], #we input[id^=jt]", "els => els.map(e => e.value)")
     assert titles == [e["title"] for e in rules.EXPERIENCE_ENTRIES]
-    assert "Lucina" not in page.content().split("<script")[0]
+    assert "Sideproject" not in page.content().split("<script")[0]
     assert any("EXPERIENCE_ENTRIES" in p for p in client.seen)

@@ -1,3 +1,5 @@
+import pytest
+pytestmark = pytest.mark.browser
 """Checkboxes with distinct names inside one fieldset are one checkbox_group (Ashby style), not N required boxes."""
 from pathlib import Path
 

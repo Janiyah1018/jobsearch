@@ -37,7 +37,7 @@ CONFIRM_RE = re.compile(r"thank you for (applying|your application|submitting)|a
 @dataclass
 class RunResult:
     status: str = rules.FAILED
-    ryan_status: str = ""
+    applicant_status: str = ""
     reason: str = ""          # one-line why for 未提交 / 待决定 rows
     url: str = ""
     final_url: str = ""
@@ -61,7 +61,7 @@ class RunResult:
 
     def finish(self, status: str) -> "RunResult":
         self.status = status
-        self.ryan_status = rules.map_status(status)
+        self.applicant_status = rules.map_status(status)
         return self
 
 
@@ -129,7 +129,7 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
     """confirm_submit(result, page) -> bool is an optional last gate called right before clicking Submit.
 
     Workday URLs go through workday.run_workday (account sign-up / sign-in with `credentials`, default
-    Ryan's shared password from WORKDAY_PASSWORD; on_account_created(creds) records each new account;
+    the applicant's shared password from WORKDAY_PASSWORD; on_account_created(creds) records each new account;
     get_verification_link(since_epoch, host) reads the verification email)."""
     t0 = time.time()
     page.set_default_timeout(8000)
@@ -153,7 +153,7 @@ def run_application(page, url: str, ctx: Context, planner: AnswerPlanner, submit
             res.errors.append(reason)
         res.reason = res.reason or reason or (res.errors[-1] if res.errors and status != rules.SUBMITTED else "")
         if not res.reason and status == rules.PENDING and pending:
-            res.reason = "needs Ryan: " + "; ".join(f"{p['field'][:60]} ({p['reason'][:60]})" for p in pending.values())
+            res.reason = "needs the applicant: " + "; ".join(f"{p['field'][:60]} ({p['reason'][:60]})" for p in pending.values())
         res.pending_items = list(pending.values())
         res.final_url = pg.url
         res.llm = planner.stats.as_dict()

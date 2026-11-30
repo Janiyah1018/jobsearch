@@ -57,16 +57,16 @@ def test_classify_and_pending():
     assert o.classify({"status": "SUBMITTED"}, {"stuck_fallback": {"uses": 0}}, 0)[0] == o.SUBMITTED_AUTONOMOUS
     assert o.classify({"status": "SUBMITTED"}, m_fb, 0)[0] == o.SUBMITTED_AFTER_FALLBACK
     assert o.classify({"status": "UNCONFIRMED", "reason": ""}, {}, 1)[0] == o.UNCONFIRMED
-    assert o.classify({"status": "CAPTCHA", "reason": "hCaptcha"}, {}, 1) == (o.PENDING_RYAN, "hCaptcha")
-    assert o.classify({"status": "PENDING"}, {}, 0)[0] == o.PENDING_RYAN
+    assert o.classify({"status": "CAPTCHA", "reason": "hCaptcha"}, {}, 1) == (o.PENDING_APPLICANT, "hCaptcha")
+    assert o.classify({"status": "PENDING"}, {}, 0)[0] == o.PENDING_APPLICANT
     assert o.classify({"status": "BLOCKED", "reason": "DataDome"}, {}, 1) == (o.FAILED, "DataDome")
     assert o.classify(None, None, 2)[0] == o.SKIPPED
     assert o.classify(None, None, None)[0] == o.FAILED
     items = o.pending_items({"status": "PENDING", "pending_items": [
         {"field": "Was AI used to fill this application?", "reason": "AI-use question", "page": 3, "required": True}]},
-        o.PENDING_RYAN, Path("/nonexistent"))
+        o.PENDING_APPLICANT, Path("/nonexistent"))
     assert items[0]["kind"] == "question" and items[0]["question"].startswith("Was AI used")
-    assert o.pending_items({"status": "CAPTCHA", "reason": "r"}, o.PENDING_RYAN, Path("/x"))[0]["kind"] == "captcha"
+    assert o.pending_items({"status": "CAPTCHA", "reason": "r"}, o.PENDING_APPLICANT, Path("/x"))[0]["kind"] == "captcha"
     assert o.pending_items({"status": "UNCONFIRMED"}, o.UNCONFIRMED, Path("/x"))[0]["kind"] == "unconfirmed"
 
 
@@ -88,7 +88,7 @@ def test_job_id_and_maintenance():
 def test_collect_archive_and_summary(tmp_path, monkeypatch):
     """A submitted job dir -> archive copy, tracker row with relative links, no password in outputs; run.json/jobs.json/index."""
     import argparse
-    pdf = tmp_path / "Ryan Zhou Resume.pdf"
+    pdf = tmp_path / "Avery Example Resume.pdf"
     pdf.write_bytes(b"%PDF-1.4 x")
     a = argparse.Namespace(n=1, platforms="", max_age_days=7, p2_top=40, max_fetch=10, feeds="", scraper_root="s",
                            tracker="", snapshot="", templates_dir=str(tmp_path), all_info="a", ledger_root=[],
@@ -117,7 +117,7 @@ def test_collect_archive_and_summary(tmp_path, monkeypatch):
     assert j["status"] == o.SUBMITTED_AFTER_FALLBACK and j["llm"]["requests"] == 4
     row = j["tracker_row"]
     folder = "applications/2026/2026-11-16_Acme_R123"
-    assert row["resume_rel"] == f"../{folder}/Ryan%20Zhou%20Resume.pdf"
+    assert row["resume_rel"] == f"../{folder}/Avery%20Example%20Resume.pdf"
     assert row["shot_rel"] == f"../{folder}/submission-confirmation.png"
     assert row["jd_rel"] == f"../{folder}/jd.txt" and j["artifacts"]["application_folder"] == folder
     staged = run.dir / "pc_stage" / "archive" / folder
@@ -126,7 +126,7 @@ def test_collect_archive_and_summary(tmp_path, monkeypatch):
     assert txt.startswith("URL: https://acme.wd1.myworkdayjobs.com/a/job/X/Data-Intern_R123\nFetched: ") and "Summer 2027" in txt
     meta = json.loads((staged / "meta.json").read_text())
     assert meta["jd_saved"] and meta["job_id"] == "R123" and set(meta["files"]) == {
-        "Ryan Zhou Resume.pdf", "submission-confirmation.png", "jd.txt"} and len(meta["sha256"]) == 3
+        "Avery Example Resume.pdf", "submission-confirmation.png", "jd.txt"} and len(meta["sha256"]) == 3
     from apply.tracker import outbox
     pend = outbox.pending()
     assert len(pend) == 1 and pend[0]["field"] == "I" and pend[0]["new"] == f"../{folder}/jd.txt"
@@ -137,7 +137,7 @@ def test_collect_archive_and_summary(tmp_path, monkeypatch):
     rowc = [c for c in pend if c["field"] == "ROW"][0]
     e = json.loads(rowc["new"])
     assert e["company"] == "Acme" and e["role"] == "Data Intern" and e["status"] == "Applied" and e["date"] == "2026-11-16"
-    assert e["resume_rel"] == f"../{folder}/Ryan%20Zhou%20Resume.pdf" and rowc["job_key"] == "01-acme"
+    assert e["resume_rel"] == f"../{folder}/Avery%20Example%20Resume.pdf" and rowc["job_key"] == "01-acme"
     accc = json.loads([c for c in pend if c["field"] == "ACCOUNT"][0]["new"])
     assert accc == {"company": "Acme", "email": "e@x", "password_source": "shared", "password_file": ""}
     assert "assword" not in json.dumps([c for c in pend if c["field"] == "ACCOUNT"]).replace("password_source", "").replace("password_file", "")

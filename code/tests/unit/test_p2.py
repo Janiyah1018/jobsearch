@@ -130,7 +130,7 @@ def test_runner_skips_lever_without_browser():
     res = run("https://jobs.lever.co/zoox/8b32157b-ab44-4078-85ea-1d8d7b747a20/apply",
               "/tmp/none.pdf", "SWE")
     assert res.status == rules.FAILED
-    assert res.ryan_status == rules.RYAN_NOT_SUBMITTED
+    assert res.applicant_status == rules.TRACK_NOT_SUBMITTED
     assert LEVER_SKIP_REASON in res.reason
 
 def test_same_company_and_url_key():
@@ -221,10 +221,10 @@ def test_prefilter_drops_same_posting(monkeypatch):
 
 def test_swe_template_year():
     pdf, _, year, why, key = selector.choose_template("SWE", "SWE Intern", "Sophomore program for the class of 2029.")
-    assert year == 2029 and key == "SWE_2029" and pdf.replace("\\", "/").endswith("SWE-2029/Ryan Zhou Resume.pdf")
+    assert year == 2029 and key == "SWE_2029" and pdf.replace("\\", "/").endswith("SWE-2029/Example Resume.pdf")
     assert "sophomore" in why.lower() or "2029" in why
     pdf, _, year, why, key = selector.choose_template("SWE", "SWE Intern", "Open to juniors graduating in 2028.")
-    assert year == 2028 and key == "SWE_2028" and pdf.replace("\\", "/").endswith("SWE-2028/Ryan Zhou Resume.pdf")
+    assert year == 2028 and key == "SWE_2028" and pdf.replace("\\", "/").endswith("SWE-2028/Example Resume.pdf")
     _, _, year, why, key = selector.choose_template("SWE", "SWE Intern", "Summer 2027 internship, no class year stated.")
     assert year == 2028 and key == "SWE_2028" and "unspecified" in why
     # both 2028 and sophomore / 2029 mentioned -> 2029 (matches scoring preference)
@@ -233,25 +233,25 @@ def test_swe_template_year():
     assert year == 2029 and key == "SWE_2029"
     # other directions only have the 2028 template, even if the JD allows sophomores
     pdf, _, year, why, key = selector.choose_template("AI", "ML Intern", "Sophomore program for the class of 2029.")
-    assert year == 2028 and key == "AI" and pdf.replace("\\", "/").endswith("templates/AI/Ryan Zhou Resume.pdf")
+    assert year == 2028 and key == "AI" and pdf.replace("\\", "/").endswith("templates/AI/Example Resume.pdf")
 
 
 def test_non_summer_location_rule():
-    # Non-summer away from Pittsburgh and not remote is ineligible
+    # Non-summer away from the configured city and not remote is ineligible
     v = eligibility.check("Software Engineer Intern - (Jan 2027)", "Software engineering internship starting January 2027.", "Bay Area, CA")
     assert v.status == eligibility.INELIGIBLE
-    assert any("non-summer" in r and "Pittsburgh" in r for r in v.reasons)
+    assert any("non-summer" in r and "Springfield" in r for r in v.reasons)
     v = eligibility.check("Co-op Applied AI Engineer", "A co-op in applied AI.", "New York, NY")
     assert v.status == eligibility.INELIGIBLE
     v = eligibility.check("AI Research Winter Co-Op", "Winter co-op in AI research.", "San Francisco, CA")
     assert v.status == eligibility.INELIGIBLE
-    # Remote or Pittsburgh (onsite / hybrid) is allowed
+    # Remote or the configured city (onsite / hybrid) is allowed
     v = eligibility.check("AI Research Winter Co-Op", "Winter co-op in AI research.", "Remote - US")
     assert v.status == eligibility.ELIGIBLE, v
     assert any("remote" in f.lower() for f in v.flags)
-    v = eligibility.check("Winter Co-Op Engineer", "Winter co-op.", "Pittsburgh, PA")
+    v = eligibility.check("Winter Co-Op Engineer", "Winter co-op.", "Springfield, IL")
     assert v.status == eligibility.ELIGIBLE, v
-    v = eligibility.check("Fall Intern", "Fall internship, hybrid.", "Pittsburgh, PA (Hybrid)")
+    v = eligibility.check("Fall Intern", "Fall internship, hybrid.", "Springfield, IL (Hybrid)")
     assert v.status == eligibility.ELIGIBLE, v
     v = eligibility.check("Winter Intern", "This internship is fully remote. Start in January.", "New York, NY")
     assert v.status == eligibility.ELIGIBLE, v
@@ -281,7 +281,12 @@ def test_non_summer_location_rule():
 
 
 def test_grad_year_from_pdf():
-    assert selector.grad_year_from_pdf(r"E:\求职\简历\Tech\SWE\Ryan Zhou Resume.pdf") == 2029
-    assert selector.grad_year_from_pdf(r"E:\求职\简历\Tech\SWE\Ryan Zhou Resume 28.pdf") == 2028
-    assert selector.grad_year_from_pdf(r"E:\求职\简历\Tech\AI\Ryan Zhou Resume.pdf") == 2028
+    from apply import templates
+    t29 = str(templates.all_templates()["SWE-2029"].pdf)
+    t28 = str(templates.all_templates()["SWE-2028"].pdf)
+    ai = str(templates.all_templates()["AI"].pdf)
+    assert selector.grad_year_from_pdf(t29) == 2029
+    assert selector.grad_year_from_pdf(t28) == 2028
+    assert selector.grad_year_from_pdf(ai) == 2028
     assert selector.grad_year_from_pdf("") == 2028
+    assert selector.grad_year_from_pdf(r"E:\somewhere\Resume.pdf") == 2028

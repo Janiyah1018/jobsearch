@@ -2,6 +2,8 @@
 import time
 
 import pytest
+
+pytestmark = pytest.mark.browser
 from apply import rules, workday
 from apply.submit_guard import LOCK_NAME, SubmitBlocked, SubmitGuard
 
@@ -75,7 +77,7 @@ def test_continuation_only_once_after_own_click(tmp_path):
 
 
 def test_unconfirmed_maps_to_not_submitted():
-    assert rules.map_status(rules.UNCONFIRMED) == rules.RYAN_NOT_SUBMITTED
+    assert rules.map_status(rules.UNCONFIRMED) == rules.TRACK_NOT_SUBMITTED
 
 
 # ---------------------------------------------------------------- Workday mock
@@ -98,7 +100,7 @@ def test_clicked_but_unconfirmed_is_never_retried(tmp_path, monkeypatch):
     monkeypatch.setattr(workday, "CONFIRM_WAIT_S", 3)
     res, st, *_ = _run(tmp_path, "&noconfirm=1")
     assert res.status == rules.UNCONFIRMED and st["submits"] == 1, (res.status, res.errors)
-    assert res.submit_clicked and not res.resubmit_safe and res.ryan_status == rules.RYAN_NOT_SUBMITTED
+    assert res.submit_clicked and not res.resubmit_safe and res.applicant_status == rules.TRACK_NOT_SUBMITTED
     assert (tmp_path / "run" / LOCK_NAME).exists()
     res2, st2, *_ = _run(tmp_path, "")          # same job dir again: the lock stops any second Submit
     assert st2["submits"] == 0 and res2.status == rules.FAILED and not res2.resubmit_safe, (res2.status, res2.errors)

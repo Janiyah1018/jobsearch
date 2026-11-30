@@ -1,15 +1,21 @@
-"""Where Ryan's live workbooks are (compat shim over apply.config; prefer config.path("tracker")).
+"""Workbook locations (compat shim over apply.config; prefer config.path("tracker")).
 
-The record of truth is the Excel on Ryan's Mac (repo tracking/). Writers edit it in place, read it back after the
-write, and never leave a .bak / .backup-*.xlsx / tracking/backups copy (rules/WORKFLOW.md §6). Whether this
-machine may write it live is config tracking.live_excel_write.
+The record of truth is the Excel on the machine with tracking.live_excel_write. Writers edit it in place,
+read it back, and never leave a .bak copy. Paths resolve on each access so tests can point JOBAPPLY_HOME
+at a fixture.
 """
 from pathlib import Path
 
 from . import config
 
-PROJECT = config.data_root()
-PC_PROJECT = PROJECT            # legacy name (was E:\自动投递工作流v2 on the old PC)
-PC_TRACKING = config.path("tracking_dir")
-LIVE_TRACKER: Path = config.path("tracker")
-LIVE_ACCOUNTS: Path = config.path("accounts")
+
+def __getattr__(name: str):
+    if name in {"PROJECT", "PC_PROJECT"}:
+        return config.data_root()
+    if name == "PC_TRACKING":
+        return config.path("tracking_dir")
+    if name == "LIVE_TRACKER":
+        return config.path("tracker")
+    if name == "LIVE_ACCOUNTS":
+        return config.path("accounts")
+    raise AttributeError(name)

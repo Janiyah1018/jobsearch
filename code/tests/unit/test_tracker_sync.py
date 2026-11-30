@@ -52,7 +52,7 @@ def test_apply_outbox_writes_reads_back_and_reports_conflicts(xlsx):
         outbox.make_change(k, "M", "", "11-27 拒信: Update", "mail", "rejection", append="11-27 拒信: Update"),
         outbox.make_change({"url": "https://example.com/nex", "company": "Nex", "title": "SWE Intern"}, "I", "",
                            "../applications/2026/2026-11-27_Nex_1/jd.txt", "p4", "jd"),
-        outbox.make_change(k, "L", "Interview", "Offer", "stale", "offer"),          # Ryan's cell no longer says Interview
+        outbox.make_change(k, "L", "Interview", "Offer", "stale", "offer"),          # the applicant's cell no longer says Interview
         outbox.make_change({"url": "https://example.com/other"}, "I", "", "../x/jd.txt", "p4", "jd"),  # row not appended yet
     ])
     with pytest.raises(excel_apply.RefuseWrite):                 # this machine does not own the Excel
@@ -110,8 +110,8 @@ def _mirror_rows():
 
 
 def test_daily_mail_sync_input_adapter_next_round_and_state(tmp_path, monkeypatch):
-    monkeypatch.setenv("APPLY_GMAIL_TOKEN_FILE_RYANZHOU", str(tmp_path / "none.json"))
-    monkeypatch.setenv("APPLY_GMAIL_TOKEN_FILE_ZHOURYAN63", str(tmp_path / "none2.json"))
+    monkeypatch.setenv("APPLY_GMAIL_TOKEN_FILE_EXAMPLE", str(tmp_path / "none.json"))
+    monkeypatch.setenv("APPLY_GMAIL_TOKEN_FILE_SECONDARY63", str(tmp_path / "none2.json"))
     _mirror_rows()
     state.save({"last_sync": "2026-11-27T08:55:57-0500", "processed_message_ids": [], "by_account": {}},
                config.path("mail_state"), last_sync=False)
@@ -121,19 +121,19 @@ def test_daily_mail_sync_input_adapter_next_round_and_state(tmp_path, monkeypatc
                                  "body": "Please complete the HackerRank online assessment for Coinbase within 7 days."}]))
     oa = {"category": "oa", "confidence": "high", "company": "Coinbase", "job_title": "Data Engineer Intern",
           "req_id": "", "evidence": "HackerRank"}
-    dry = daily.run([daily.accounts.ZHOURYAN], inputs={daily.accounts.ZHOURYAN: msgs}, client=_Client([oa]), dry_run=True)
+    dry = daily.run([daily.accounts.SECONDARY], inputs={daily.accounts.SECONDARY: msgs}, client=_Client([oa]), dry_run=True)
     assert dry["counts"]["next_round"] == 1 and outbox.pending() == []
     assert dry["accounts"][0]["since"] == "2026-11-27" and dry["accounts"][0]["would_enqueue"][0]["new"] == "OA"
-    res = daily.run([daily.accounts.ANDREW, daily.accounts.ZHOURYAN], inputs={daily.accounts.ZHOURYAN: msgs},
+    res = daily.run([daily.accounts.PRIMARY, daily.accounts.SECONDARY], inputs={daily.accounts.SECONDARY: msgs},
                     client=_Client([oa]))
     assert res["notify"] and "Coinbase" in res["message"] and "OA" in res["message"]
-    assert res["needs_input"][0]["account"] == daily.accounts.ANDREW and "after:2026/11/26" in res["needs_input"][0]["gmail_query"]
+    assert res["needs_input"][0]["account"] == daily.accounts.PRIMARY and "after:2026/11/26" in res["needs_input"][0]["gmail_query"]
     assert {(c["field"], c["new"]) for c in outbox.pending()} >= {("L", "OA")}
     st = state.load(config.path("mail_state"))
-    assert "x1" in st["by_account"][daily.accounts.ZHOURYAN]["processed_message_ids"]
-    assert st["by_account"][daily.accounts.ZHOURYAN]["last_sync"].startswith("2026") 
-    assert st["by_account"][daily.accounts.ANDREW]["last_sync"] == "2026-11-27T08:55:57-0500"   # skipped account keeps its start
-    again = daily.run([daily.accounts.ZHOURYAN], inputs={daily.accounts.ZHOURYAN: msgs}, client=_Client([]))
+    assert "x1" in st["by_account"][daily.accounts.SECONDARY]["processed_message_ids"]
+    assert st["by_account"][daily.accounts.SECONDARY]["last_sync"].startswith("2026") 
+    assert st["by_account"][daily.accounts.PRIMARY]["last_sync"] == "2026-11-27T08:55:57-0500"   # skipped account keeps its start
+    again = daily.run([daily.accounts.SECONDARY], inputs={daily.accounts.SECONDARY: msgs}, client=_Client([]))
     assert again["counts"]["next_round"] == 0 and again["accounts"][0]["skipped_processed"] == 1 and not again["notify"]
 
 
@@ -145,7 +145,7 @@ def test_rejection_is_silent(tmp_path, monkeypatch):
                                              "body": "Unfortunately we will not be moving forward with your Coinbase application."}]}))
     rej = {"category": "rejection", "confidence": "high", "company": "Coinbase", "job_title": "Data Engineer Intern",
            "req_id": "", "evidence": "unfortunately"}
-    res = daily.run([daily.accounts.ZHOURYAN], inputs={daily.accounts.ZHOURYAN: msgs}, client=_Client([rej]))
+    res = daily.run([daily.accounts.SECONDARY], inputs={daily.accounts.SECONDARY: msgs}, client=_Client([rej]))
     assert not res["notify"] and res["message"] == "" and res["counts"]["silent"] == 1
     assert any(c["new"] == "Rejected" for c in outbox.pending())
 
@@ -157,12 +157,12 @@ def test_need_bodies_lists_only_job_candidates(tmp_path):
         {"id": "a", "from": "Coinbase Recruiting <r@coinbase.com>", "subject": "Your Coinbase application", "body": ""},
         {"id": "b", "from": "Promo <x@shop.com>", "subject": "50% off", "snippet": "unsubscribe", "body": ""},
     ]))
-    out = daily.need_bodies(p, daily.accounts.ZHOURYAN)
+    out = daily.need_bodies(p, daily.accounts.SECONDARY)
     assert [m["id"] for m in out["need_body"]] == ["a"] and out["envelopes"] == 2
 
 
 def test_apply_outbox_can_correct_company_name(xlsx):
-    """Ryan confirmed row-17 'strip' should be 'Stripe'; D is a regular text cell."""
+    """the applicant confirmed row-17 'strip' should be 'Stripe'; D is a regular text cell."""
     mirror.pull(xlsx)
     k = _key(mirror.load())
     assert k["company"] == "Nex"
@@ -188,7 +188,7 @@ def test_apply_outbox_appends_rows_then_links_and_accounts(xlsx, tmp_path, monke
     config.reload()
     mirror.pull(xlsx)
     row = {"company": "Acme", "url": "https://acme.wd1.myworkdayjobs.com/x/job/Y/Intern_R9", "role": "SWE Intern",
-           "status": "Applied", "note": "Workday confirmed", "resume_rel": "../applications/2026/2026-11-28_Acme_R9/Ryan%20Zhou%20Resume.pdf",
+           "status": "Applied", "note": "Workday confirmed", "resume_rel": "../applications/2026/2026-11-28_Acme_R9/Avery%20Example%20Resume.pdf",
            "shot_rel": "../applications/2026/2026-11-28_Acme_R9/submission-confirmation.png",
            "submitted_at": "2026-11-28T10:00:00-05:00", "job_key": "01-acme"}
     dup = dict(row, url="https://example.com/nex", company="Nex", role="SWE Intern", job_key="02-nex")   # already row 6

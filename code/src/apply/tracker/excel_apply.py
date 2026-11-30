@@ -1,7 +1,7 @@
-"""Apply pending outbox changes to the live tracker in place (the machine that owns the Excel, i.e. Ryan's Mac).
+"""Apply pending outbox changes to the live tracker in place (the machine that owns the Excel, i.e. the applicant's Mac).
 
 Per change: find the row (row number + identity, else url, else company+title); the cell must still equal the change's
-`old`, otherwise Ryan edited it by hand -> outcome `conflict`, cell untouched, reported. Writes L / M / D as text and I as
+`old`, otherwise the applicant edited it by hand -> outcome `conflict`, cell untouched, reported. Writes L / M / D as text and I as
 a hyperlink. Before writing, one snapshot of the workbook goes to paths.history_dir (kept: tracking.history_keep).
 After writing, every touched cell and the row identity (D, F, G) are read back; then outcomes are recorded and the
 mirror (.data/state/applications.jsonl) is pulled again from the Excel. A change whose row is not in the Excel yet (e.g. an
@@ -235,10 +235,12 @@ def _plan_accounts(acct_xlsx: Path, acct_ch: list[dict]) -> tuple[list[dict], li
 def apply_outbox(xlsx: Optional[Path] = None, dry_run: bool = False, force: bool = False) -> dict:
     """Order: new rows (ROW) and accounts (ACCOUNT) first, then cell changes (L/M/I/D), so an I link queued with a
     submission finds the row appended in the same run."""
+    from apply.inbox import ingest
+    ingested = ingest()
     xlsx = Path(xlsx or config.path("tracker"))
     acct_xlsx = Path(config.path("accounts"))
     pend = outbox.pending()
-    res = {"tracker": str(xlsx), "dry_run": dry_run, "pending_before": len(pend), "appended": [], "accounts": [],
+    res = {"tracker": str(xlsx), "dry_run": dry_run, "inbox": ingested, "pending_before": len(pend), "appended": [], "accounts": [],
            "dropped": [], "applied": [], "conflicts": [], "waiting": [], "history_snapshot": "", "mirror_pulled": False}
     if not pend:
         return res
@@ -246,7 +248,7 @@ def apply_outbox(xlsx: Optional[Path] = None, dry_run: bool = False, force: bool
         raise RefuseWrite(f"tracker not on this machine: {xlsx}")
     if not dry_run and not force and not config.flag("tracking", "live_excel_write"):
         raise RefuseWrite("this machine does not own the Excel (config tracking.live_excel_write = false); "
-                          "set it in config/local.toml on Ryan's Mac, or use --dry-run")
+                          "set it in config/local.toml on the applicant's Mac, or use --dry-run")
     rows_ch = [c for c in pend if c.get("field") == "ROW"]
     acct_ch = [c for c in pend if c.get("field") == "ACCOUNT"]
     cell_ch = [c for c in pend if c.get("field") not in ("ROW", "ACCOUNT")]
@@ -314,7 +316,7 @@ def apply_outbox(xlsx: Optional[Path] = None, dry_run: bool = False, force: bool
             res["applied"].append({"id": w["id"], "row": w["_row"], "field": w["field"], "new": w.get("new", "")})
         touched = True
     for c in p["conflicts"]:
-        outbox.record_outcome(c["id"], "conflict", "Excel cell differs from the change's old value (Ryan's edit wins)",
+        outbox.record_outcome(c["id"], "conflict", "Excel cell differs from the change's old value (the applicant's edit wins)",
                               row=c["row"], excel_now=c["excel_now"])
     if touched or p["conflicts"]:
         res.update(mirror.pull(xlsx) | {"mirror_pulled": True})

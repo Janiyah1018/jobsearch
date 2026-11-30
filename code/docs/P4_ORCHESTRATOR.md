@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # P4 orchestrator (`apply.orchestrate`)
 
 For any coding agent (Grok Bot, Claude Code, Codex) and for the dashboard Claude will build on top. Read `code/AGENTS.md`,

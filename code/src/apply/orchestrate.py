@@ -10,7 +10,7 @@ Excel (live only where config tracking.live_excel_write is on, else staged) -> m
 * --submit clicks Submit once per job through job_runner -> runner -> final_gate -> SubmitGuard (the only Submit path).
 * Never applies twice: tracker + mail_sync snapshot (url key / job id / company+title), every earlier job dir with
   run/submit.attempted or a submit-mode job.json, and exclude_urls.txt files under the ledger roots.
-  UNCONFIRMED is never retried. Captchas / Ryan-only questions are reported as pending_ryan.
+  UNCONFIRMED is never retried. Captchas / the applicant-only questions are reported as pending_applicant.
 * Never prints secrets: the Workday password file value, DEEPSEEK_API_KEY, the 公司账号 PW column.
 """
 from __future__ import annotations
@@ -44,17 +44,18 @@ JOB_TIMEOUT_S = int(config.get("run", "job_timeout_s", 2400))
 # job status enum (jobs.json "status")
 SUBMITTED_AUTONOMOUS = "submitted_autonomous"
 SUBMITTED_AFTER_FALLBACK = "submitted_after_fallback"
-PENDING_RYAN = "pending_ryan"
+PENDING_APPLICANT = "pending_applicant"
 UNCONFIRMED = "unconfirmed"
 FAILED = "failed"
 SKIPPED = "skipped"
 PLANNED = "planned"      # dry run: selected, nothing opened
 READY = "ready"          # --fill-only: every step filled, stopped before Submit
-STATUSES = [SUBMITTED_AUTONOMOUS, SUBMITTED_AFTER_FALLBACK, PENDING_RYAN, UNCONFIRMED, FAILED, SKIPPED, PLANNED, READY]
+STATUSES = [SUBMITTED_AUTONOMOUS, SUBMITTED_AFTER_FALLBACK, PENDING_APPLICANT, UNCONFIRMED, FAILED, SKIPPED, PLANNED, READY]
 
 # P2 template key -> (template PDF, role category, archive category). Built from config/templates.json only.
 TEMPLATES = {t.p2_key: (str(t.pdf), t.role_category, t.archive_category) for t in tpl_mod.all_templates().values()}
-TEMPLATES.setdefault("SWE", TEMPLATES["SWE_2028"])
+_default_swe = tpl_mod.for_direction("SWE")
+TEMPLATES.setdefault("SWE", (str(_default_swe.pdf), _default_swe.role_category, _default_swe.archive_category))
 
 # selection review (ported from the trial 3/4 make_list.py). BLOCKING kinds skip the job; others are informational.
 REVIEW_CHECKS = [
@@ -359,14 +360,14 @@ def classify(result: dict | None, metrics: dict | None, rc: int | None) -> tuple
     if st == "UNCONFIRMED":
         return UNCONFIRMED, reason or "Submit clicked once, no confirmation page or receipt email; never retried"
     if st in ("PENDING", "CAPTCHA", "LOGIN_REQUIRED"):
-        return PENDING_RYAN, reason
+        return PENDING_APPLICANT, reason
     if st == "READY_TO_SUBMIT":
         return READY, reason
     return FAILED, reason or st
 
 
 def pending_items(result: dict | None, status: str, job_dir: Path) -> list[dict]:
-    """Ryan-facing items: {kind, question, reason, page, required, screenshot}."""
+    """the applicant-facing items: {kind, question, reason, page, required, screenshot}."""
     if not result:
         return []
     st = result.get("status", "")
@@ -444,8 +445,10 @@ def archive_submitted(job: dict, result: dict, job_dir: Path, archive: Path, jd:
     folder = archive / rel_folder
     folder.mkdir(parents=True, exist_ok=True)
     files = {}
-    shutil.copy2(job["resume_pdf"], folder / "Ryan Zhou Resume.pdf")
-    files["resume"] = "Ryan Zhou Resume.pdf"
+    from .applicant import load as _load_applicant
+    resume_name = _load_applicant().archive_resume_name
+    shutil.copy2(job["resume_pdf"], folder / resume_name)
+    files["resume"] = resume_name
     shot = None
     if result.get("screenshot") and Path(result["screenshot"]).exists():
         shot = folder / "submission-confirmation.png"
@@ -474,9 +477,9 @@ def archive_submitted(job: dict, result: dict, job_dir: Path, archive: Path, jd:
     note = f'{plat} confirmed: "{conf}"' if conf else f"{plat}: submitted (receipt email)"
     jd_rel = rel(folder / "jd.txt") if jd_saved else ""
     row = {"company": job["company"], "url": job["url"], "role": job["title"], "status": "Applied", "note": note,
-           "resume_rel": rel(folder / "Ryan Zhou Resume.pdf"), "shot_rel": rel(shot) if shot else "", "jd_rel": jd_rel,
+           "resume_rel": rel(folder / resume_name), "shot_rel": rel(shot) if shot else "", "jd_rel": jd_rel,
            "submitted_at": result.get("submit_clicked_at", ""), "job_key": job["job_key"]}
-    return {"tracker_row": row, "resume_archive": str(folder / "Ryan Zhou Resume.pdf"),
+    return {"tracker_row": row, "resume_archive": str(folder / resume_name),
             "confirmation_archive": str(shot) if shot else "", "application_folder": rel_folder.as_posix(),
             "jd_rel": jd_rel}
 
@@ -518,7 +521,7 @@ class Run:
                        "llm_model": str(config.get("llm", "openai_model" if str(config.get("llm", "backend", "deepseek")).lower() == "openai" else "deepseek_model", "")),
                        "headless": a.headless,
                        "job_timeout_s": a.job_timeout},
-            "phases": {}, "counts": {}, "cost": {}, "pending_for_ryan": [], "excel": {}, "snapshot": {}, "error": None,
+            "phases": {}, "counts": {}, "cost": {}, "pending_for_applicant": [], "excel": {}, "snapshot": {}, "error": None,
             "outputs": {"run_json": str(self.dir / "run.json"), "jobs_json": str(self.dir / "jobs.json"),
                         "summary_md": str(self.dir / "summary.md"), "index": str(self.root / "index.jsonl")},
         }
@@ -739,13 +742,15 @@ class Run:
             j["artifacts"].update(arc)
             if arc.get("jd_rel"):   # tracker column I -> jd.txt, applied by `bin/apply tracker apply-outbox` once the row exists
                 from .tracker import outbox
-                outbox.enqueue([outbox.make_change({"company": j["company"], "title": j["title"], "url": j["url"]}, "I", "",
+                written_i = outbox.enqueue([outbox.make_change({"company": j["company"], "title": j["title"], "url": j["url"]}, "I", "",
                                                    arc["jd_rel"], f"p4:{self.run_id}/{j['job_key']}", "jd")])
+                from .inbox import stage as _stage_inbox
+                _stage_inbox(self.run_id, written_i, self.dir / "pc_stage" / "archive")
 
     # -- 5. Excel + 6. snapshot
     def excel(self) -> None:
         """Queue tracker rows (ROW) and new ATS accounts (ACCOUNT) in the outbox (.data/state/changes/). The machine that owns
-        the Excel (Ryan's Mac) applies them with `bin/apply tracker apply-outbox`; the application folders staged under
+        the Excel (the applicant's Mac) applies them with `bin/apply tracker apply-outbox`; the application folders staged under
         pc_stage/archive/applications/ are copied to <data root>/applications/ there (copy_archive below when this
         machine is that machine)."""
         with self.phase("excel") as ph:
@@ -761,6 +766,8 @@ class Run:
             changes = [outbox.row_change(j["tracker_row"], f"p4:{self.run_id}/{j['job_key']}") for j in rows]
             changes += [outbox.account_change(a, f"p4:{self.run_id}/{j['job_key']}") for j, a in accts]
             written = outbox.enqueue(changes)
+            from .inbox import stage as _stage_inbox
+            _stage_inbox(self.run_id, written, stage / "archive")
             for j in rows:
                 j["artifacts"]["outbox_row_change"] = next((c["id"] for c in written if c.get("job_key") == j["job_key"]), "")
             copied = []
@@ -800,7 +807,7 @@ class Run:
                 pend.append({"kind": "failed", "question": "", "reason": j["reason"], "job_key": j["job_key"],
                              "company": j["company"], "title": j["title"], "url": j["url"], "page": None, "required": None,
                              "screenshot": (j["artifacts"].get("screenshots") or [""])[-1]})
-        self.run["pending_for_ryan"] = pend
+        self.run["pending_for_applicant"] = pend
         self.run["status"] = "error" if error else "ok"
         self.run["error"] = error
         self.run["ended_at"] = iso()
@@ -810,13 +817,13 @@ class Run:
         line = {"schema_version": SCHEMA_VERSION, "run_id": self.run_id, "mode": self.mode, "status": self.run["status"],
                 "started_at": self.run["started_at"], "ended_at": self.run["ended_at"], "duration_s": self.run["duration_s"],
                 "run_dir": str(self.dir), "counts": self.run["counts"], "cost_usd": self.run["cost"]["est_cost_usd"],
-                "pending_for_ryan": len(pend), "excel": self.run["excel"].get("status", "")}
+                "pending_for_applicant": len(pend), "excel": self.run["excel"].get("status", "")}
         with open(self.root / "index.jsonl", "a", encoding="utf-8") as fh:
             fh.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
 def scrape_feeds(scraper_root: Path) -> tuple[list[dict], list[dict]]:
-    """Ryan's scraper (src/workflow.py fetch_source/parse_feed) over config/sources.json; Lever dropped. No LLM."""
+    """the applicant's scraper (src/workflow.py fetch_source/parse_feed) over config/sources.json; Lever dropped. No LLM."""
     import importlib.util
     from concurrent.futures import ThreadPoolExecutor
     spec = importlib.util.spec_from_file_location("p4_scraper_workflow", scraper_root / "src" / "workflow.py")
@@ -826,7 +833,8 @@ def scrape_feeds(scraper_root: Path) -> tuple[list[dict], list[dict]]:
         wf.STATE_DIR = str(config.path("scraper_state"))   # <project>/.data/scraper
     except KeyError:
         pass
-    sources = json.loads((scraper_root / "config" / "sources.json").read_text(encoding="utf-8"))
+    from .applicant import load as _load_applicant
+    sources = {"feeds": list(_load_applicant().sources.get("feeds") or [])}
     tasks = [(f, p) for f in sources["feeds"] for p in f["paths"]]
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(lambda t: wf.fetch_source(scraper_root, *t), tasks))
@@ -853,9 +861,9 @@ def summary_md(run: dict, jobs: list[dict]) -> str:
     for j in jobs:
         out.append(f"| {j.get('seq', '–')} | {j['company']} | [{j['title']}]({j['url']}) | {j['platform']} | {j['status']} | "
                    f"{(j.get('reason') or '').replace('|', '/')[:160]} |")
-    if run["pending_for_ryan"]:
-        out += ["", "## Pending for Ryan", ""]
-        for p in run["pending_for_ryan"]:
+    if run["pending_for_applicant"]:
+        out += ["", "## Pending for the applicant", ""]
+        for p in run["pending_for_applicant"]:
             out.append(f"- **{p['company']}** — {p['title']}: [{p['kind']}] {p.get('question') or ''} {p.get('reason') or ''}".rstrip())
     if run.get("error"):
         out += ["", f"**Error:** {run['error']}"]
@@ -884,12 +892,14 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--dry-run", action="store_true", help="default: scrape + P2 + select + dedupe; no browser, no LLM")
     m.add_argument("--fill-only", action="store_true", help="P1 without Submit (real sites; may create accounts/drafts)")
     m.add_argument("--submit", action="store_true", help="real submission (one Submit per job via SubmitGuard)")
-    ap.add_argument("--n", type=int, default=10, help="jobs to select (default 10)")
+    from . import policy as _policy
+    _batch = _policy.batch()
+    ap.add_argument("--n", type=int, default=int(_batch.get("p4_n", 10)), help="jobs to select")
     ap.add_argument("--platforms", default="", help="comma list, e.g. workday or greenhouse,ashby (default: all three)")
     ap.add_argument("--directions", default="", help="comma list of P2 directions to keep, e.g. SWE (default: all)")
-    ap.add_argument("--max-age-days", type=int, default=7, help="feed freshness window (default 7)")
-    ap.add_argument("--p2-top", type=int, default=40, help="P2 ranked list size the selection walks (default 40)")
-    ap.add_argument("--max-fetch", type=int, default=450, help="P2 JD fetch cap (default 450)")
+    ap.add_argument("--max-age-days", type=int, default=int(_batch.get("max_age_days", 7)), help="feed freshness window")
+    ap.add_argument("--p2-top", type=int, default=int(_batch.get("p4_top", 40)), help="P2 ranked list size the selection walks")
+    ap.add_argument("--max-fetch", type=int, default=int(_batch.get("p4_jd_fetch_cap", 450)), help="P2 JD fetch cap")
     ap.add_argument("--feeds", default="", help="reuse a feed_jobs.json instead of scraping")
     ap.add_argument("--allow-flags", default="", help="review-flag kinds NOT to skip on, e.g. season")
     ap.add_argument("--run-root", default=str(config.path("p4_runs")))
@@ -949,7 +959,7 @@ def cmd_run(argv) -> int:
         lock.unlink(missing_ok=True)
     c = run.run["counts"]
     print("DONE", run.run_id, json.dumps({"selected": c["selected"], "by_status": {k: v for k, v in c["by_status"].items() if v},
-                                          "pending_for_ryan": len(run.run["pending_for_ryan"]),
+                                          "pending_for_applicant": len(run.run["pending_for_applicant"]),
                                           "cost_usd": run.run["cost"]["est_cost_usd"], "excel": run.run["excel"].get("status")}),
           flush=True)
     print(str(run.dir / "summary.md"))

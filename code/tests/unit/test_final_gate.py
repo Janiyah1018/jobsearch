@@ -27,7 +27,7 @@ def test_later_attempt_on_same_step_fixes_earlier_failure():
 
 
 def test_required_pending_on_any_step_blocks():
-    pending = {"My Information:x:": {"field": "AI use", "reason": "Ryan answers", "step": "My Information", "required": True}}
+    pending = {"My Information:x:": {"field": "AI use", "reason": "the applicant answers", "step": "My Information", "required": True}}
     res = _res([])
     assert not final_gate.check(res, pending)
     assert "AI use" in res.errors[0]

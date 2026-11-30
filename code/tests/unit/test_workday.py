@@ -1,5 +1,5 @@
 """Workday flow on a local mock tenant: account creation (+complexity fallback, existing account), email-verification
-link, wizard with listbox / prompt / radio / date widgets, experience entries limited to PwC / SDIC / CMU HCII,
+link, wizard with listbox / prompt / radio / date widgets, experience entries limited to PwC / SDIC / the lab,
 export-control standing answers, pending rules, single Submit, and the 公司账号.xlsx record."""
 import json
 import zipfile
@@ -7,6 +7,8 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.browser
 from apply import accounts, rules, workday
 from apply.accounts import Credentials
 from apply.answer_planner import AnswerPlanner, Context, LLMStats
@@ -14,7 +16,7 @@ from apply.runner import run_application
 
 MOCK = (Path(__file__).resolve().parent / "mock_forms" / "workday_mock.html").read_text()
 HOST = "https://acme.wd1.myworkdayjobs.com"
-JOB = HOST + "/acme/job/Pittsburgh/Software-Engineer-Intern_R1?reset=1"
+JOB = HOST + "/acme/job/Springfield/Software-Engineer-Intern_R1?reset=1"
 
 
 class WDClient:
@@ -31,31 +33,31 @@ class WDClient:
             act = lambda a, v=None: out.append({"key": k, "action": a, "value": v})
             if e and e["section"] == "experience":
                 ent = rules.experience_entry(e["index"]) or {}
-                if "company" in l: act("fill", "Lucina Personal AI Agent")
+                if "company" in l: act("fill", "Sideproject Labs")
                 elif "title" in l: act("fill", ent.get("title"))
                 elif "location" in l: act("fill", ent.get("location"))
                 elif l.startswith("from"): act("fill", ent["start"][5:] + "/" + ent["start"][:4])
                 elif "currently" in l: act("uncheck")
                 else: act("skip")
             elif e and e["section"] == "education":
-                if "school" in l: act("select", "Carnegie Mellon University")
+                if "school" in l: act("select", "Example University")
                 elif "degree" in l: act("select", "Bachelor's Degree")
                 elif "field" in l: act("select", "Statistics")
                 else: act("skip")
             elif "hear" in l: act("select", "LinkedIn")
             elif "previously worked" in l: act("select", "No")
-            elif "first name" in l: act("fill", "LinFeng")
-            elif "last name" in l: act("fill", "Zhou")
+            elif "first name" in l: act("fill", "Nope")
+            elif "last name" in l: act("fill", "Nope")
             elif l == "state": act("select", "Pennsylvania")
             elif "country phone code" in l: act("select", "United States (+1)")
-            elif "phone" in l: act("fill", "412-680-9048")
+            elif "phone" in l: act("fill", "555-010-0199")
             elif f["type"] == "file": act("upload_resume")
             elif "export" in l: act("pending")
             elif "cuba" in l: act("select", "Yes")
             elif "ai tools" in l: act("fill", "I use ChatGPT daily")
             elif l == "gender": act("select", "Male")
             elif "terms" in l: act("check")
-            elif l == "name": act("fill", "LinFeng Zhou")
+            elif l == "name": act("fill", "Nope Name")
             elif l == "date": act("fill", date.today().strftime("%m/%d/%Y"))
             elif "disability" in l: act("select", "No, I do not have a disability and have not had one in the past")
             else: act("skip")
@@ -76,9 +78,9 @@ def _xlsx(path: Path):
         z.writestr("xl/styles.xml", "<styleSheet/>")
 
 
-def _run(tmp_path, query="", password="Ryan-Shared#2027", submit=True, gate=lambda r, p: True):
+def _run(tmp_path, query="", password="Test-Shared#2027", submit=True, gate=lambda r, p: True):
     from playwright.sync_api import sync_playwright
-    resume = tmp_path / "Ryan Zhou Resume.pdf"
+    resume = tmp_path / "Avery Example Resume.pdf"
     resume.write_bytes(b"%PDF-1.4\n%%EOF\n")
     xlsx = tmp_path / "accounts.xlsx"
     _xlsx(xlsx)
@@ -97,7 +99,7 @@ def _run(tmp_path, query="", password="Ryan-Shared#2027", submit=True, gate=lamb
 
         res = run_application(page, JOB + query, ctx, AnswerPlanner(ctx, client=WDClient()), submit=submit,
                               run_dir=tmp_path / "run", confirm_submit=gate,
-                              credentials=Credentials("ryanzhou@andrew.cmu.edu", password),
+                              credentials=Credentials("avery.example@example.edu", password),
                               on_account_created=created,
                               get_verification_link=lambda since, host: page.evaluate("window.__verifyUrl || null"))
         state = page.evaluate("() => JSON.parse(localStorage.getItem('wd'))")
@@ -117,12 +119,12 @@ def test_full_flow_creates_account_verifies_and_submits_once(tmp_path):
     assert res.status == rules.SUBMITTED and res.submitted, (res.status, res.errors, res.pending_items)
     assert st["submits"] == 1 and st["creates"] == 1 and not st.get("bot")   # honeypot never filled
     assert recorded == [(7, "shared")]
-    assert _pw_cell(xlsx, 7) == st["account"]["pw"] == "Ryan-Shared#2027"
-    assert accounts.account_rows(xlsx)[-1] == ("Acme (Workday)", "ryanzhou@andrew.cmu.edu")
-    # experience: exactly PwC, SDIC, CMU HCII (parsed Lucina entry removed); only the lab entry is "I currently work here"
+    assert _pw_cell(xlsx, 7) == st["account"]["pw"] == "Test-Shared#2027"
+    assert accounts.account_rows(xlsx)[-1] == ("Acme (Workday)", "avery.example@example.edu")
+    # experience: exactly PwC, SDIC, the lab (parsed Lucina entry removed); only the lab entry is "I currently work here"
     assert [w["company"] for w in st["work"]] == [e["company"] for e in rules.EXPERIENCE_ENTRIES]
     assert st["work"][0]["start"] == "07/2026" and [w["current"] for w in st["work"]] == [False, False, True]
-    assert st["edu"][0]["school"] == "Carnegie Mellon University" and st["edu"][0]["degree"] == "Bachelor's Degree"
+    assert st["edu"][0]["school"] == "Example University" and st["edu"][0]["degree"] == "Bachelor's Degree"
     assert st["edu"][0]["field"] == "Machine Learning"          # major fallback
     assert st["source"] == "Other Job Board"                    # Job board category -> leaf
     assert st["export"] == rules.EXPORT_CITIZENSHIP_ANSWER and st["embargo"] == "No"
@@ -138,7 +140,7 @@ def test_password_rejected_for_complexity_uses_generated_and_records_it(tmp_path
     assert res.status == rules.SUBMITTED, (res.status, res.errors)
     assert recorded == [(7, "generated")]
     used = st["account"]["pw"]
-    assert len(used) >= 20 and used != "Ryan-Shared#2027"
+    assert len(used) >= 20 and used != "Test-Shared#2027"
     assert _pw_cell(xlsx, 7) == used
     assert used not in json.dumps(res.__dict__, default=str)    # never in the run result / logs
 
@@ -200,9 +202,9 @@ def test_pre_next_sweep_stops_on_unfillable_required_field(tmp_path):
     assert any("Badge Number" in p["field"] for p in res.pending_items), res.pending_items
 
 
-def test_preferred_first_name_ryan_and_phone_code_chip_not_duplicated(tmp_path):
-    """Vanderlande / Salesforce 2026-11-14: preferred First Name kept 'LinFeng'; Country Phone Code read back doubled."""
+def test_preferred_first_name_and_phone_code_chip_not_duplicated(tmp_path):
+    """Vanderlande / Salesforce 2026-11-14: preferred First Name kept 'Avery'; Country Phone Code read back doubled."""
     res, st, *_ = _run(tmp_path, "&pref=1")
     assert res.status == rules.SUBMITTED and st["submits"] == 1, (res.status, res.errors)
-    assert st["legalFirst"] == "LinFeng" and st["prefFirst"] == "Ryan", st
+    assert st["legalFirst"] == rules.LEGAL_FIRST_NAME and st["prefFirst"] == rules.PREFERRED_FIRST_NAME, st
     assert st["phoneChips"] == ["United States of America (+1)"], st["phoneChips"]

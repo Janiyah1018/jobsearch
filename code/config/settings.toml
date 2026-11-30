@@ -3,50 +3,55 @@
 # Module: src/apply/config.py. Print the resolved values with:  python -m apply config
 
 [paths]
-data_root = ".."                                 # project root (parent of code/); the paths below are relative to it
+# Data root is $JOBAPPLY_HOME (default ~/Documents/jobapply), not this file.
+# Everything below is relative to that root. Do not set data_root here.
 tracking_dir = "tracking"
-tracker = "tracking/tech投递2027.xlsx"            # Ryan's record (Mac). env APPLY_TRACKER / APPLY_LIVE_TRACKER
-accounts = "tracking/公司账号.xlsx"               # env APPLY_ACCOUNTS
+tracker = "tracking/applications.xlsx"            # env APPLY_TRACKER / APPLY_LIVE_TRACKER
+accounts = "tracking/accounts.xlsx"               # env APPLY_ACCOUNTS
 applications_dir = "applications"                # applications/<year>/<date>_<company>_<job id>/
 resumes_dir = "resumes"
 tailored_dir = "resumes/tailored"                # resumes/tailored/<template family>/<company>/
-profile_dir = "profile"
-all_info = "profile/all_info.txt"                # env APPLY_ALL_INFO
-state_dir = ".data/state"
-attempts = ".data/state/attempts.jsonl"           # dedupe ledger (append-only). env APPLY_ATTEMPTS
-applications_mirror = ".data/state/applications.jsonl"  # working copy of the tracker (code/bin/apply tracker pull)
-changes_dir = ".data/state/changes"               # outbox of tracker changes, append-only (apply.tracker.outbox)
-history_dir = ".data/state/history"               # workbook snapshot before each apply-outbox write
-mail_state = ".data/state/mail_state.json"        # env APPLY_MAIL_STATE
-runs_dir = ".data/runs"
-p4_runs = ".data/runs/p4"                         # env APPLY_P4_RUN_ROOT
-mail_sync_dir = ".data/runs/mail_sync"
-tracker_snapshot = ".data/runs/mail_sync/tracker_rows.json"  # env APPLY_TRACKER_SNAPSHOT
-template_text_cache = ".data/runs/cache/template_text" # text extracted from template PDFs for P2 (rebuildable)
+cover_letters_dir = "cover_letters"
+inbox_dir = "inbox_from_bot"                     # bot bundles the Mac ingests
+logs_dir = "logs"
+profile_dir = "me"
+all_info = "me/profile.md"                       # env APPLY_ALL_INFO (narrative + facts)
+state_dir = "state"
+attempts = "state/attempts.jsonl"                # dedupe ledger (append-only). env APPLY_ATTEMPTS
+applications_mirror = "state/applications.jsonl" # working copy of the tracker (code/bin/apply tracker pull)
+changes_dir = "state/changes"                    # outbox of tracker changes, append-only
+history_dir = "state/history"                    # workbook snapshot before each apply-outbox write
+mail_state = "state/mail_state.json"             # env APPLY_MAIL_STATE
+runs_dir = "state/runs"
+p4_runs = "state/runs/p4"                        # env APPLY_P4_RUN_ROOT
+mail_sync_dir = "state/runs/mail_sync"
+tracker_snapshot = "state/runs/mail_sync/tracker_rows.json"  # env APPLY_TRACKER_SNAPSHOT
+template_text_cache = "state/runs/cache/template_text" # text extracted from template PDFs for P2 (rebuildable)
 legacy_ledger_roots = []                         # extra old run dirs to scan for job.json / exclude_urls.txt
-scraper_state = ".data/scraper"                  # scraper source cache / sqlite (was scraper/state)
-secrets_local_dir = ".data/secrets"              # Ryan's local password workbook (密码.xlsx); never read by code
-form_answers = "rules/FORM_ANSWERS.md"
-rules_dir = "rules"
+scraper_state = "state/scraper"                  # scraper source cache / sqlite
+secrets_local_dir = "state/secrets"              # optional local notes; code never reads passwords from here
+form_answers = "me/form_answers.md"
+rules_dir = "rules"                              # generic writing rules shipped with the code, resolved from the repo when needed
 archive_dir = "archive"
+# resume manifest is applicant data (relative to the data root), not code
+templates_manifest = "me/templates.toml"         # env APPLY_TEMPLATES_MANIFEST
 # code-anchored (relative to code/)
-templates_manifest = "config/templates.json"     # env APPLY_TEMPLATES_MANIFEST
 scraper_root = "scraper"                         # env APPLY_SCRAPER_ROOT
 
 [tracking]
-# Write the live Excel in place from this machine. Off by default everywhere: until the Mac sync command
-# exists (HANDOFF TODO) P4 only stages rows under .data/runs/p4/<run>/pc_stage/.
+# Live Excel writes are per machine. Off everywhere unless this machine's local.toml sets it true
+# (the laptop that owns tracking/applications.xlsx). Other machines only append the outbox.
 live_excel_write = false
 history_keep = 30                                # snapshots kept in paths.history_dir
 
 [secrets]
 # Locations only; values never go in any config file. Bare names resolve inside `dir`.
-dir = "~/.secrets/apply-v2"                       # env APPLY_SECRETS_DIR
-workday_password_file = "workday-password.txt"    # or env WORKDAY_PASSWORD
-gmail_token_file = "gmail-token.json"             # ryanzhou@andrew.cmu.edu (read-only scope)
-gmail_token_file_zhouryan63 = "gmail-token-zhouryan63.json"
-openai_key_file = "openai-key.txt"                # or env OPENAI_API_KEY
-deepseek_key_file = "deepseek-key.txt"            # or env DEEPSEEK_API_KEY
+# Kept outside JOBAPPLY_HOME because that folder may be synced (iCloud).
+dir = "~/.jobapply-secrets"                      # env JOBAPPLY_SECRETS or APPLY_SECRETS_DIR
+workday_password_file = "workday-password.txt"   # or env WORKDAY_PASSWORD
+gmail_token_file = "gmail-token.json"            # read-only scope; per-mailbox names are in me/mail.toml
+openai_key_file = "openai-key.txt"               # or env OPENAI_API_KEY
+deepseek_key_file = "deepseek-key.txt"           # or env DEEPSEEK_API_KEY
 
 [llm]
 backend = "deepseek"                              # deepseek | openai   (env APPLY_LLM_BACKEND)
@@ -55,10 +60,11 @@ deepseek_base_url = "https://api.deepseek.com"    # env DEEPSEEK_BASE_URL
 openai_model = "gpt-5.4"                          # env OPENAI_MODEL
 
 [browser]
-profile_dir = "~/.apply-v2-profile"               # dedicated profile, never Ryan's daily one (env APPLY_PROFILE_DIR)
+profile_dir = "~/.jobapply-profile"              # dedicated automation profile, never the daily browser (env APPLY_PROFILE_DIR)
 display = ""                                      # Linux VM only, e.g. ":2" (env APPLY_DISPLAY)
 channel = ""                                      # e.g. "chrome"; empty = Playwright chromium (env APPLY_BROWSER_CHANNEL)
 headless = false
 
 [run]
 job_timeout_s = 2400
+user_agent = "jobapply/1.0"

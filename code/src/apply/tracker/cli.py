@@ -11,7 +11,7 @@ from . import excel_apply, mirror, outbox
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="bin/apply tracker")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("pull", help="Excel -> .data/state/applications.jsonl (+ .data/runs/mail_sync/tracker_rows.json); Ryan's edits win")
+    p = sub.add_parser("pull", help="Excel -> .data/state/applications.jsonl (+ .data/runs/mail_sync/tracker_rows.json); the applicant's edits win")
     p.add_argument("--xlsx", default="")
     sub.add_parser("status", help="outbox counts and pending changes")
     a = sub.add_parser("apply-outbox", help="write pending changes into the Excel in place, read back, pull")

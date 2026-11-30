@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.browser
+
 from apply.answer_planner import PlannedAction
 from apply.form_filler import FormFiller
 from apply.form_reader import read_page
@@ -41,14 +43,14 @@ def test_filler_selects_suggestion_and_sets_selected_location(page):
     snap = read_page(page)
     f = next(x for x in snap.fields if x.type == "location_autocomplete")
     filler = FormFiller(page, resume_path="/tmp/does-not-matter.pdf")
-    results = filler.apply(snap, [PlannedAction(f.key, "fill", "Pittsburgh", "test")])
+    results = filler.apply(snap, [PlannedAction(f.key, "fill", "Springfield", "test")])
     assert len(results) == 1
     assert results[0].ok, results[0].note or results[0].actual
-    assert "Pittsburgh, PA" in results[0].actual
+    assert "Springfield, PA" in results[0].actual
     state = page.evaluate("""() => ({
       location: document.getElementById('location-input').value,
       selected: document.getElementById('selected-location').value,
     })""")
-    assert state["location"] == "Pittsburgh, PA, USA"
-    assert "Pittsburgh, PA, USA" in state["selected"]
+    assert state["location"] == "Springfield, PA, USA"
+    assert "Springfield, PA, USA" in state["selected"]
     assert state["selected"].startswith("{")

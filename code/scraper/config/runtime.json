@@ -1,8 +1,8 @@
 {
-  "_note": "Legacy settings of the old scraper main flow (workflow.py import_history/assess). Paths relative to the scraper root (code/scraper). P4 only uses fetch_source/parse_feed + sources.json.",
-  "application_excel": "../../tracking/tech投递2027.xlsx",
+  "_note": "Legacy settings of the old scraper main flow. P4 does not use this file. Live tracker paths come from $JOBAPPLY_HOME via apply.config. assess() and prepare_review() are retired.",
+  "application_excel": "../../tracking/applications.xlsx",
   "application_sheet": null,
-  "account_excel": "../../tracking/公司账号.xlsx",
+  "account_excel": "../../tracking/accounts.xlsx",
   "openai_model": "gpt-5.4",
   "max_review_tokens": 2500,
   "submission_enabled": false,

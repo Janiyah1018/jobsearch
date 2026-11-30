@@ -1,4 +1,4 @@
-"""Resume mother templates: the one definition is config/templates.json (see its _note).
+"""Resume mother templates: the one definition is ``$JOBAPPLY_HOME/me/templates.toml``.
 
 P2 needs each template's text; it is extracted from the PDF with pypdf and cached under
 paths.template_text_cache keyed by the PDF's SHA-256 (rebuildable, not tracked).
@@ -12,6 +12,11 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import config
+
+try:
+    import tomllib as _toml
+except ModuleNotFoundError:  # pragma: no cover
+    import tomli as _toml  # type: ignore
 
 
 @dataclass(frozen=True)
@@ -41,7 +46,8 @@ def _manifest_path() -> Path:
 
 @lru_cache(maxsize=4)
 def _load(manifest: str, data_root: str) -> tuple[dict, dict[str, Template]]:
-    d = json.loads(Path(manifest).read_text(encoding="utf-8"))
+    text = Path(manifest).read_text(encoding="utf-8")
+    d = _toml.loads(text) if str(manifest).endswith(".toml") else json.loads(text)
     base = Path(data_root)
     out = {}
     for k, t in d["templates"].items():

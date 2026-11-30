@@ -7,7 +7,12 @@ import re
 import urllib.parse
 import urllib.request
 
-H = {"User-Agent": "Mozilla/5.0 Ryan-Local-Internship-Workflow/0.2", "Accept": "application/json"}
+def _headers() -> dict:
+    from .. import config
+    return {"User-Agent": str(config.get("run", "user_agent", "jobapply/1.0")), "Accept": "application/json"}
+
+
+H = _headers()
 
 
 def _get(u: str) -> dict:

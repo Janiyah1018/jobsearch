@@ -4,7 +4,7 @@ Workday re-uses field keys (wd0, wd1, ...) on every wizard step, so answers are 
 never per key alone: a failure on step 1 cannot be hidden by a later step's field with the same key.
 
 Blocks (-> PENDING, nothing clicked) when:
-  * any required item is still pending for Ryan (any step);
+  * any required item is still pending for the applicant (any step);
   * the LATEST fill of any field on any step/page reported ok=False (wrong or empty value left on the form).
 """
 from __future__ import annotations

@@ -7,7 +7,7 @@ from apply.answer_planner import LLMStats
 
 
 def _res(status, **kw):
-    r = SimpleNamespace(url="https://x/job", status=status, ryan_status=rules.map_status(status), reason=kw.get("reason", ""),
+    r = SimpleNamespace(url="https://x/job", status=status, applicant_status=rules.map_status(status), reason=kw.get("reason", ""),
                         pending_items=kw.get("pending", []), submit_clicked=status == rules.SUBMITTED,
                         pages=[{"page": 1, "heading": "Apply", "attempts": 1, "advanced": True}])
     return r
@@ -50,7 +50,7 @@ def test_summary_buckets(tmp_path):
             metrics.set_intervention(tmp_path / name, iv)
     assert metrics_summary.main([str(tmp_path)]) == 0
     s = json.loads((tmp_path / "summary.json").read_text())["summary"]
-    assert s["buckets"] == {"self_submitted": 1, "submitted_with_help": 1, "pending_ryan": 1, "not_submitted": 1}
+    assert s["buckets"] == {"self_submitted": 1, "submitted_with_help": 1, "pending_applicant": 1, "not_submitted": 1}
     assert s["total_llm_requests"] == 4 and (tmp_path / "summary.csv").exists()
 
 

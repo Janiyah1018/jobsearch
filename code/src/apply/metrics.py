@@ -21,7 +21,7 @@ PRICING_SOURCE = "https://api-docs.deepseek.com/quick_start/pricing (read 2026-1
 PRICING = {  # model -> {"peak"|"offpeak": (cache_hit, cache_miss, output)} USD per 1M tokens
     "deepseek-flash": {"peak": (0.006, 0.30, 1.20), "offpeak": (0.003, 0.15, 0.60)},
 }
-INTERVENTION_NONE = {"kind": "none", "note": ""}  # orchestrator sets kind: rerun / manual_fix / custom_script / ryan
+INTERVENTION_NONE = {"kind": "none", "note": ""}  # orchestrator sets kind: rerun / manual_fix / custom_script / human
 
 
 def is_peak(ts_utc: datetime) -> bool:
@@ -74,7 +74,7 @@ def build(res, started: float, ended: float, llm_stats=None, model: str = "", jo
         "pricing_source": PRICING_SOURCE if cost is not None else "no known price for this model; tokens only",
         "per_request": reqs,
         "outcome": getattr(res, "status", ""),
-        "ryan_status": getattr(res, "ryan_status", ""),
+        "applicant_status": getattr(res, "applicant_status", ""),
         "reason": getattr(res, "reason", ""),
         "pending_items": [{"field": p.get("field"), "reason": p.get("reason"), "required": p.get("required")}
                           for p in (getattr(res, "pending_items", []) or [])],

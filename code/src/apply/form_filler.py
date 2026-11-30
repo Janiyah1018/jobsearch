@@ -290,8 +290,10 @@ class FormFiller:
                 if body.count():
                     t = (body.first.inner_text(timeout=500) or "").strip().lower()
                     if t == "loading" or t.startswith("loading\n") or t.startswith("loading"):
-                        # still only the loading row
-                        if "pittsburgh" not in t and "," not in t:
+                        # still only the loading row (a real suggestion names the city or has a comma)
+                        from .applicant import load as _load_applicant
+                        city = _load_applicant().city.lower()
+                        if city not in t and "," not in t:
                             loading = True
             except Exception:
                 pass

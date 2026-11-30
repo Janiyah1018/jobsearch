@@ -112,7 +112,7 @@ def test_obtain_and_maintain_clearance_variants():
 def test_year_round_title_is_non_summer():
     assert e.term_kind("Software Engineer Intern (Year-Round)") == "non_summer"
     assert e.check("Software Engineer Intern (Year-Round)", "Join us.", "Troy, MI").status == e.INELIGIBLE
-    assert e.check("Software Engineer Intern (Year-Round)", "Join us.", "Pittsburgh, PA").status == e.ELIGIBLE
+    assert e.check("Software Engineer Intern (Year-Round)", "Join us.", "Springfield, IL").status == e.ELIGIBLE
 
 
 def test_curly_apostrophes_and_requires_us_person():

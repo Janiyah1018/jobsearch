@@ -4,8 +4,8 @@ import json
 from apply import rules
 from apply.answer_planner import LLMStats
 
-PERSON = {"first name": "LinFeng", "last name": "Zhou", "email": "ryanzhou@andrew.cmu.edu", "full name": "LinFeng Zhou",
-          "city": "Pittsburgh", "school": "Carnegie Mellon University", "degree": "Bachelor of Science"}
+PERSON = {"first name": "Avery", "last name": "Example", "email": "avery.example@example.edu", "full name": "Avery Example",
+          "city": "Springfield", "school": "Example University", "degree": "Bachelor of Science"}
 
 
 class FakeClient:

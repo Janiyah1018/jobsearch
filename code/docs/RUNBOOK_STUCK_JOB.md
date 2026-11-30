@@ -1,3 +1,4 @@
+<!-- HISTORY: previous-operator record, not live configuration. -->
 # 卡住岗位排查手册（RUNBOOK_STUCK_JOB）
 
 适用于任何接手的编码 agent（Grok Bot、Claude Code、Codex）：P1 某个岗位结果是 `PENDING`（待决定）或 `FAILED` / `LOGIN_REQUIRED` / `CAPTCHA` / `UNCONFIRMED`（未提交）时，按下面顺序做。开始前先读 `AGENTS.md`（站立规则）和 `rules/FORM_ANSWERS.md`（标准答案）。时间一律写 America/New_York（ET）。
